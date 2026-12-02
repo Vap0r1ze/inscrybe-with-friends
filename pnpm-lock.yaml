@@ -85,8 +85,8 @@ dependencies:
     specifier: ^8.0.9
     version: 8.1.2
   tone:
-    specifier: ^14.7.77
-    version: 14.9.17
+    specifier: 14.7.77
+    version: 14.7.77
   toposort:
     specifier: ^2.0.2
     version: 2.0.2
@@ -4581,8 +4581,8 @@ packages:
       is-number: 7.0.0
     dev: true
 
-  /tone@14.9.17:
-    resolution: {integrity: sha512-+Qb7M4NMua+tb5Z52+MEVmjye0fjJuIFBePx423pqr9E6/lHDqZAG+fUAvo+Ujm48q0s9bVLRAyT1ETJJglNtg==}
+  /tone@14.7.77:
+    resolution: {integrity: sha512-tCfK73IkLHyzoKUvGq47gyDyxiKLFvKiVCOobynGgBB9Dl0NkxTM2p+eRJXyCYrjJwy9Y0XCMqD3uOYsYt2Fdg==}
     dependencies:
       standardized-audio-context: 25.3.77
       tslib: 2.9.1
