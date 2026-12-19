@@ -87,6 +87,7 @@ export default function EditDecks() {
             deckToCreate = { main: [], side: getSideDeckPrintIds(rulesets[selectedRuleset].sideDecks[defaultSideDeck]) };
             setDeck(deckToCreate);
             setSelectedSideDeck(defaultSideDeck);
+            setSelectedDeckId(null);
             deckNameToCreate = '';
         }
 
@@ -99,7 +100,7 @@ export default function EditDecks() {
         };
         setDeckName(deckNameToCreate);
 
-        saveDeck(selectedDeckId ?? undefined, {
+        saveDeck(undefined, {
             name: deckNameToCreate,
             ruleset: selectedRuleset,
             cards: deckToCreate,
