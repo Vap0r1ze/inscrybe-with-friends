@@ -574,7 +574,7 @@ const SIGIL_EFFECTS = {
                 if (event.cause === 'sac') return;
                 const { evolution = 'opossum' } = this.cardPrint;
 
-                this.createEvent('transform', {
+                this.createEvent('play', {
                     pos: this.fieldPos!,
                     card: this.initCard(evolution),
                 });
@@ -885,7 +885,7 @@ const SIGIL_EFFECTS = {
     },
     dropRubyOnDeath: {
         runAs: 'played',
-        postSettle: {
+        preSettleRead: {
             perish() {
                 this.createEvent('play', {
                     pos: this.fieldPos!,
