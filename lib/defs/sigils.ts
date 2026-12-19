@@ -568,6 +568,7 @@ const SIGIL_EFFECTS = {
         },
     },
     frozen: {
+        runAfter: ['doubleDeath'],
         runAs: 'played',
         preSettleRead: {
             perish(event) {
@@ -884,6 +885,7 @@ const SIGIL_EFFECTS = {
         },
     },
     dropRubyOnDeath: {
+        runAfter: ['doubleDeath'],
         runAs: 'played',
         preSettleRead: {
             perish() {
