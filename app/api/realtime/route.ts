@@ -46,7 +46,7 @@ export async function GET(request: NextRequest) {
     return new Response(stream, {
         headers: {
             'Cache-Control': 'no-cache, no-transform',
-            'Connection': 'keep-alive',
+            Connection: 'keep-alive',
             'Content-Type': 'text/event-stream',
         },
     });
