@@ -1,31 +1,36 @@
+import { isLocalDevelopment } from '@/lib/environment';
 import { FightSide } from '@/lib/engine/Fight';
 import { FightHost } from '@/lib/engine/Host';
 import { zFightSides, zPlayerDecks } from '@/lib/online/z';
 import { entries } from '@/lib/utils';
 import { RedisClientType, createClient } from 'redis';
+import { Cache, memoryCache } from './memory-cache';
 
 const globalForRedis = global as unknown as {
     redis?: RedisClientType
     redisConnected?: WeakSet<RedisClientType>
 };
 
-export const redis = globalForRedis.redis ?? createClient({
+const remoteRedis = globalForRedis.redis ?? createClient({
     url: process.env.REDIS_URL,
 });
+export const redis: Cache = isLocalDevelopment
+    ? memoryCache
+    : remoteRedis as unknown as Cache;
 
-if (process.env.NODE_ENV !== 'production') {
-    globalForRedis.redis = redis;
-}
+if (!isLocalDevelopment) {
+    if (process.env.NODE_ENV !== 'production') globalForRedis.redis = remoteRedis;
 
-if (!globalForRedis.redisConnected?.has(redis)) {
-    globalForRedis.redisConnected ??= new WeakSet();
-    globalForRedis.redisConnected.add(redis);
-    redis.on('error', (error) => {
-        if (error.message === 'Socket closed unexpectedly') return;
-        if (error.code === 'ENOTFOUND') return console.log('⚠️ DNS lookup failed for Redis, retrying...');
-        console.error('❌ Redis error:', error);
-    });
-    redis.connect();
+    if (!globalForRedis.redisConnected?.has(remoteRedis)) {
+        globalForRedis.redisConnected ??= new WeakSet();
+        globalForRedis.redisConnected.add(remoteRedis);
+        remoteRedis.on('error', (error) => {
+            if (error.message === 'Socket closed unexpectedly') return;
+            if (error.code === 'ENOTFOUND') return console.log('Redis DNS lookup failed; retrying...');
+            console.error('Redis error:', error);
+        });
+        remoteRedis.connect();
+    }
 }
 
 const k = {

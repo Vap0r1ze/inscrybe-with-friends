@@ -20,6 +20,8 @@ yarn-error.log*
 # local dev files
 .env*.local
 dump.rdb
+prisma/dev.db
+prisma/dev.db-*
 scripts/seed
 
 # vercel

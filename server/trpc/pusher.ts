@@ -1,6 +1,6 @@
 import { protectedProcedure, router } from '@/server/trpc';
 import { z } from 'zod';
-import { pusherServer } from '../pusher';
+import { authenticateUser, authorizeChannel } from '../pusher';
 import { entries } from '@/lib/utils';
 import { TRPCError } from '@trpc/server';
 import { prisma } from '../db';
@@ -38,7 +38,7 @@ export const pusherRouter = router({
                 }
             }
 
-            return pusherServer.authorizeChannel(input.socketId, input.channelName);
+            return authorizeChannel(input.socketId, input.channelName);
         }),
 
     // Get user data
@@ -47,7 +47,7 @@ export const pusherRouter = router({
             socketId: z.string(),
         }))
         .query(async ({ ctx, input }) => {
-            const authUser = pusherServer.authenticateUser(input.socketId, {
+            const authUser = authenticateUser(input.socketId, {
                 id: ctx.session.user.id,
                 name: ctx.session.user.name,
                 image: ctx.session.user.image,

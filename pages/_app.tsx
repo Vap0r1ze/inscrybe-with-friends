@@ -10,6 +10,7 @@ import { trpc } from '@/lib/trpc';
 import { isClient } from '@/lib/utils';
 import { Navbar } from '@/components/nav/Navbar';
 import { pusherClient } from '@/lib/pusher';
+import { isLocalDevelopment } from '@/lib/environment';
 
 const App: AppType<{ session: any }> = ({ Component, pageProps, ...appProps }) => {
     const version = process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) || 'dev';
@@ -26,7 +27,10 @@ const App: AppType<{ session: any }> = ({ Component, pageProps, ...appProps }) =
         });
 
         if (!session) {
-            if (isClient) signIn('discord');
+            if (isClient) {
+                if (isLocalDevelopment) window.location.replace('/auth/signin');
+                else signIn('discord');
+            }
             return <div></div>;
         }
 
