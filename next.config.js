@@ -5,6 +5,15 @@ const nextConfig = {
     },
     reactStrictMode: true,
 
+    // Keep preview deployments (like the dev domain) out of search engines.
+    async headers() {
+        if (process.env.VERCEL_ENV === 'production') return [];
+        return [{
+            source: '/:path*',
+            headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
+        }];
+    },
+
     transpilePackages: ['next-auth'],
     webpack: (config, { isServer }) => {
         config.module.rules.push({
