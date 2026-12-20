@@ -8,7 +8,18 @@ declare namespace NodeJS {
         NEXT_PUBLIC_PUSHER_KEY: string;
         NEXT_PUBLIC_PUSHER_CLUSTER: string;
 
+        DATABASE_URL: string;
+        REDIS_URL: string;
+        LOCAL_DATABASE_URL?: string;
+
+        /** Set to `local` by `pnpm dev:local`. */
+        APP_MODE?: string;
+        NEXT_PUBLIC_APP_MODE?: string;
+
+        LOGTAIL_TOKEN?: string;
+
         CRON_SECRET: string;
+        VERCEL_AUTOMATION_BYPASS_SECRET?: string;
     }
 }
 

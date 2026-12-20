@@ -22,6 +22,7 @@ yarn-error.log*
 dump.rdb
 prisma/dev.db
 prisma/dev.db-*
+prisma/local.schema.prisma
 scripts/seed
 screenshots/
 
