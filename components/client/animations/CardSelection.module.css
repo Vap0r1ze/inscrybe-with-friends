@@ -16,14 +16,14 @@
     transition: transform var(--event-draw-duration, 0.5s), margin 0.2s ease-out;
 }
 
-.card.selected,
-.cards:not(.disabled) .card:hover {
+.card.selected {
     z-index: 5;
 }
 
 /* Only a real hover spreads the hand: a touch leaves :hover stuck on the tapped card. */
 @media (hover: hover) {
     .cards:not(.disabled) .card:hover {
+        z-index: 5;
         margin: 0 max(0px, calc((44em * var(--c-sel-len) - var(--c-sel-w) + var(--c-sel-pad)) / (var(--c-sel-len) - 1)));
     }
 }
