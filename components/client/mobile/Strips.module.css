@@ -22,12 +22,6 @@
         flex: none;
         display: flex;
         align-items: center;
-        padding-top: 1em;
-    }
-
-    .playerStrip {
-        padding-top: 0;
-        padding-bottom: 1em;
     }
 
     .panel {

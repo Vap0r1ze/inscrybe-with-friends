@@ -7,6 +7,9 @@ import { Text } from '../ui/Text';
 import { Settings } from './Settings';
 import { Breadcrumbs } from './Breadcrumbs';
 import { DiscordPopup } from './popups/DiscordPopup';
+import { Fullscreen } from './Fullscreen';
+import { useRouter } from 'next/router';
+import { isGamePage } from '@/lib/routes';
 
 export interface NavbarProps {
     className?: string;
@@ -16,6 +19,7 @@ export function Navbar({ className }: NavbarProps) {
         refetchOnWindowFocus: false,
     });
     const user = session?.user;
+    const router = useRouter();
 
     return <div className={classNames(styles.nav, className)}>
         <Link href="/" className={styles.logo} aria-label="Home" />
@@ -25,6 +29,7 @@ export function Navbar({ className }: NavbarProps) {
             <Avatar name={user.name} image={user.image} light />
             <Text size={12} className={styles.userName}>{user.name}</Text>
         </div>}
+        {isGamePage(router.pathname) && <Fullscreen />}
         <Settings />
         <DiscordPopup />
     </div>;

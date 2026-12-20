@@ -11,6 +11,8 @@ import { isClient } from '@/lib/utils';
 import { Navbar } from '@/components/nav/Navbar';
 import { pusherClient } from '@/lib/pusher';
 import { isLocalDevelopment } from '@/lib/environment';
+import { isGamePage } from '@/lib/routes';
+import classNames from 'classnames';
 
 const App: AppType<{ session: any }> = ({ Component, pageProps, ...appProps }) => {
     const version = process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) || 'dev';
@@ -54,7 +56,10 @@ const App: AppType<{ session: any }> = ({ Component, pageProps, ...appProps }) =
             pusherClient.signin();
         };
 
-        return <div className={styles.play} onClick={() => Tone.start()}>
+        // Game pages shrink the pixel unit on phones so the whole board fits the visible height
+        const fitsScreen = isGamePage(appProps.router.pathname);
+
+        return <div className={classNames(styles.play, fitsScreen && styles.fit)} onClick={() => Tone.start()}>
             <SessionProvider>
                 <div className={styles.main}>
                     <Component {...pageProps} />

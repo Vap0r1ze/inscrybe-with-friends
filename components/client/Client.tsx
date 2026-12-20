@@ -48,9 +48,13 @@ export const Client = memo(function Client({ id, className, debug, deckName = nu
                 <ClientContext.Provider value={id}>
                     <DeckNameContext.Provider value={deckName}>
                         <LeftInfo />
+                        <div className={classNames(styles.gap, styles.stripGap)} />
                         <OpponentStrip />
+                        <div className={classNames(styles.gap, styles.boardGap)} />
                         <Board />
+                        <div className={classNames(styles.gap, styles.boardGap)} />
                         <PlayerStrip />
+                        <div className={classNames(styles.gap, styles.stripGap)} />
                         <RightInfo />
                         <NSlice
                             className={styles.middle}

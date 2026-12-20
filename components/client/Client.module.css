@@ -23,6 +23,11 @@
     grid-area: middle;
 }
 
+/* Spacing around the phone strips and board */
+.gap {
+    display: none;
+}
+
 /* Phones: one column, top to bottom: opponent strip, board, your strip, separator, hand and dock.
    Desktop-only parts (side panels, debug) hide themselves; the strips only exist here. */
 @media (max-width: 600px) {
@@ -35,6 +40,21 @@
 
     .middle {
         flex: none;
+    }
+
+    /* Leftover height goes to this spacing first (it is the first to shrink and the first to
+       come back), and only once it is back in full to the hand, which grows with flex-grow 1. */
+    .gap {
+        display: block;
+        flex: 1000 1 0;
+    }
+
+    .stripGap {
+        max-height: 6em;
+    }
+
+    .boardGap {
+        max-height: 4em;
     }
 }
 

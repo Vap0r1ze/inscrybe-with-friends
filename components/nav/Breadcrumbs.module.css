@@ -1,11 +1,17 @@
 .crumbs {
     display: flex;
-    gap: 4em;
+    /* 4 game pixels; the crumbs set the text size of 14 */
+    gap: calc(4em / 14);
     padding: 0;
+    font-size: 14em;
+    white-space: nowrap;
+    min-width: 0;
+    overflow: hidden;
 }
 
 .crumb,
 .sep {
+    flex: none;
     color: var(--ui-dark);
 }
 
@@ -18,13 +24,23 @@
     color: var(--ui);
 }
 
-.crumbs {
-    white-space: nowrap;
-    min-width: 0;
+/* The current page shrinks and ends with an ellipsis when the bar runs out of room */
+.crumb.current {
+    flex: 0 1 auto;
+    /* Room for the ellipsis at least */
+    min-width: 1em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transform: translateY(-10%);
+}
+
+.crumb.current > span {
+    display: inline;
+    transform: none;
 }
 
 @media (max-width: 600px) {
     .crumbs {
-        font-size: 0.86em;
+        font-size: calc(14em * 0.86);
     }
 }

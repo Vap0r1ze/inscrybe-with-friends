@@ -1,9 +1,10 @@
 .play {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 26em calc(100vh - 26em);
+    grid-template-rows: 26em minmax(0, 1fr);
     grid-template-areas: "nav" "main";
     height: 100vh;
+    height: 100dvh;
 
     filter: url(#abberation) url(#bloom);
     font-size: 0.1875em;
@@ -53,5 +54,11 @@
 @media (max-width: 600px) {
     .play {
         font-size: 0.125em;
+    }
+
+    /* Game pages: shrink below 2px per game pixel when the whole game (412 game pixels tall,
+       navbar included) would not fit the visible height, e.g. with the browser bars showing */
+    .play.fit {
+        font-size: min(0.125em, calc(100dvh / 412));
     }
 }

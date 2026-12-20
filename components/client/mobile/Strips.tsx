@@ -32,7 +32,7 @@ export const PlayerStrip = memo(function PlayerStrip() {
     const sheet = useBattleSheet();
     const points = useFight(fight => fight.points);
 
-    return <section className={`${styles.strip} ${styles.playerStrip}`} aria-label="You">
+    return <section className={styles.strip} aria-label="You">
         <SpriteBorder className={`${styles.panel} ${styles.player}`} sheet={sheet} name="boardRight" slice={[13, 14, 13, 0]}>
             <div className={styles.lives}><Lives side="player" /></div>
             <Status className={styles.status} side="player" />

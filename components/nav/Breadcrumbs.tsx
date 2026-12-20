@@ -62,7 +62,8 @@ export function Breadcrumbs() {
     const crumbs = paths.slice(0, -1);
     const current = paths.at(-1);
 
-    const size = 14;
+    // Text size is set on the crumbs (so the ellipsis matches it); each Text uses 1em of it.
+    const size = 1;
     const pathEls: ReactNode[] = [];
 
     for (const crumb of crumbs) {

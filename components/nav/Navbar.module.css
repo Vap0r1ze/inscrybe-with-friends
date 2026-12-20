@@ -20,7 +20,12 @@
 }
 
 @media (max-width: 600px) {
-    .userName {
+    .nav {
+        gap: 4em;
+    }
+
+    /* Phones show only the avatar (doubled class to beat Text's own display rule) */
+    .user .userName {
         display: none;
     }
 }
