@@ -16,6 +16,7 @@ import { Text } from '../ui/Text';
 import { Badge } from './mobile/Strips';
 import { DeckNameContext } from './DeckNameContext';
 import { LONG_PRESS_MS } from '@/hooks/useLongPress';
+import { CardOrPrint } from '@/lib/engine/Card';
 
 export const PHONE_QUERY = '(max-width: 600px)';
 const HAND_PADDING = 20;
@@ -27,7 +28,14 @@ export const Hand = memo(function Hand() {
     const isPhone = useMediaQuery(PHONE_QUERY) ?? false;
     const isPlayTurn = useFight(fight => fight.turn.side === 'player' && fight.turn.phase === 'play');
     const canDraw = useFight(fight => fight.turn.side === 'player' && fight.turn.phase === 'draw');
-    const hand = useFight(fight => fight.hands.player);
+    const realHand = useFight(fight => fight.hands.player);
+    const handSize = useFight(fight => fight.players.player.handSize);
+    // Watchers get no cards, only a count: show that many backs
+    const hidden = realHand.length < handSize;
+    const hand = useMemo<CardOrPrint[]>(() => hidden ? Array.from({ length: handSize }, () => ({
+        print: 'squirrel',
+        state: { health: 0, power: 0, sigils: [], flipped: true },
+    })) : realHand, [hidden, handSize, realHand]);
     const deckCounts = [
         useFight(fight => fight.players.player.deckSizes.main),
         useFight(fight => fight.players.player.deckSizes.side),
@@ -49,10 +57,10 @@ export const Hand = memo(function Hand() {
         return fight.waitingFor.req.choices;
     });
     const choices = useMemo(() => {
-        if (!choiceDeck || !choiceIdxs) return null;
+        if (!choiceDeck || !choiceIdxs?.length) return null;
         return choiceIdxs.map(idx => ({ print: choiceDeck[idx] }));
     }, [choiceDeck, choiceIdxs]);
-    const canPlay = isPlayTurn && !choices;
+    const canPlay = isPlayTurn && !choices && !hidden;
 
     // The scrub already handled the touch; the click the browser sends after it must not toggle again.
     const touchHandledAt = useRef(0);

@@ -13,7 +13,7 @@ import { endGame, handlePacket, newTick } from '../games';
 
 const publicUser = { select: { id: true, name: true, image: true } } as const;
 
-// Watchers see the board from the 'player' side
+// Watchers see the board from the 'player' side, with both hands hidden
 const SPECTATOR_SIDE: FightSide = 'player';
 
 export const gameRouter = router({
@@ -49,7 +49,7 @@ export const gameRouter = router({
             if (!host) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Game host not found' });
 
             const viewSide = side ?? SPECTATOR_SIDE;
-            const outboundFight = translateFight(host.fight, viewSide, host.decks);
+            const outboundFight = translateFight(host.fight, viewSide, host.decks, !side);
 
             let initPacket: FightPacket | null = null;
             if (input.includeInitPacket) {
@@ -65,7 +65,7 @@ export const gameRouter = router({
             return {
                 ...base,
                 fight: outboundFight,
-                initPacket: initPacket && translatePacket(initPacket, viewSide),
+                initPacket: initPacket && translatePacket(initPacket, viewSide, true, !side),
             };
         }),
     // Live games you're in, then your last few finished ones
@@ -145,7 +145,7 @@ export const gameRouter = router({
                 for (const [side, packet] of entries(outboundPackets)) {
                     triggerFightPacket(sides[side], input.gameId, packet);
                 }
-                triggerSpectatorPacket(input.gameId, translatePacket(serverPacket, SPECTATOR_SIDE));
+                triggerSpectatorPacket(input.gameId, translatePacket(serverPacket, SPECTATOR_SIDE, true, true));
 
                 const aliveSides = FIGHT_SIDES.filter(side => (
                     host.fight.players[side].deaths < host.fight.opts.lives

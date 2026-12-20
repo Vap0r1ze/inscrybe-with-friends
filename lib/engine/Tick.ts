@@ -34,8 +34,8 @@ export type FightPacket = {
     settled: Event[];
 };
 
-export function translatePacket(packet: FightPacket, side: FightSide, forClient = true) {
-    const events = clone(packet.settled).map(e => translateEvent(e, side, forClient)).filter(e => e != null) as Event[];
+export function translatePacket(packet: FightPacket, side: FightSide, forClient = true, hideBoth = false) {
+    const events = clone(packet.settled).map(e => translateEvent(e, side, forClient, hideBoth)).filter(e => e != null) as Event[];
     return { settled: events };
 }
 

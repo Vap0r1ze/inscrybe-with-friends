@@ -240,27 +240,29 @@ export function isEventType<const T>(types: T[], event: Event): event is Extract
 }
 
 export function translateEvent(event: Event, side: FightSide, forClient: false): Event;
-export function translateEvent(event: Event, side: FightSide, forClient?: boolean): Event | null;
-export function translateEvent(event: Event, side: FightSide, forClient: boolean = true): Event | null {
+export function translateEvent(event: Event, side: FightSide, forClient?: boolean, hideBoth?: boolean): Event | null;
+/** `hideBoth` keeps both sides' hands secret, for watchers. */
+export function translateEvent(event: Event, side: FightSide, forClient: boolean = true, hideBoth = false): Event | null {
     const shouldFlip = side === 'opposing';
     // confidential events
+    const isOwn = (owner: FightSide) => !hideBoth && owner === side;
     if (forClient) {
-        if (event.type === 'draw' && event.side !== side) {
+        if (event.type === 'draw' && !isOwn(event.side)) {
             delete event.source;
             delete event.card;
-        } else if (event.type === 'newSigil' && event.pos[0] === 'hand' && event.pos[1][0] !== side) {
+        } else if (event.type === 'newSigil' && event.pos[0] === 'hand' && !isOwn(event.pos[1][0])) {
             return null;
-        } else if (event.type === 'play' && event.fromHand && event.fromHand[0] !== side) {
+        } else if (event.type === 'play' && event.fromHand && !isOwn(event.fromHand[0])) {
             event.fromHand[1] = 0; // hide index
-        } else if (event.type === 'mustPlay' && event.side !== side) {
+        } else if (event.type === 'mustPlay' && !isOwn(event.side)) {
             event.card = 0; // hide index
         }
-        if ((event.type === 'request' || event.type === 'response') && event.side !== side) {
+        if ((event.type === 'request' || event.type === 'response') && !isOwn(event.side)) {
             if (event.req.type === 'chooseDraw') {
                 event.req.choices = [];
             }
         }
-        if (event.type === 'response' && event.side !== side) {
+        if (event.type === 'response' && !isOwn(event.side)) {
             if (event.res.type === 'chooseDraw') {
                 event.res.idx = -1;
             }

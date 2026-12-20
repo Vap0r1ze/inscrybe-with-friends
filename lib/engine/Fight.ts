@@ -86,8 +86,9 @@ export function createFight<Side extends FightSide = never>(opts: FightOptions, 
 /**
  * The fight as one side's client sees it. Pass the host's shuffled piles to send that side's real
  * pile sizes (fights saved before deckSizes was tracked hold 0 there); the opponent's stay hidden.
+ * `hideOwn` also hides this side's hand and deck list, for watchers.
  */
-export function translateFight<Side extends FightSide>(hostFight: Fight<FightSide>, side: Side, hostDecks?: Record<FightSide, ShuffledDecks>): Fight<'player'> {
+export function translateFight<Side extends FightSide>(hostFight: Fight<FightSide>, side: Side, hostDecks?: Record<FightSide, ShuffledDecks>, hideOwn = false): Fight<'player'> {
     const { opts, points, turn, waitingFor, field, players, mustPlay, hands, decks } = hostFight;
     const opposingSide = side === 'player' ? 'opposing' : 'player';
     const deckSizes = hostDecks
@@ -113,13 +114,13 @@ export function translateFight<Side extends FightSide>(hostFight: Fight<FightSid
             opposing: { ...players[opposingSide], deckSizes: fromEntries(DECK_TYPES.map(type => [type, 0])) },
         },
         mustPlay: {
-            player: mustPlay[side],
+            player: hideOwn ? null : mustPlay[side],
         },
         hands: {
-            player: hands[side],
+            player: hideOwn ? [] : hands[side],
         },
         decks: {
-            player: decks[side],
+            player: hideOwn ? fromEntries(DECK_TYPES.map(type => [type, []])) : decks[side],
         },
     };
 }
