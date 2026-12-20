@@ -142,7 +142,7 @@ export const Board = memo(function Board() {
                 <div key={i} data-hover-target className={styles.cardSlot} onClick={() => onTryPlay(i)}>
                     <Sprite className={styles.cardSlotBase} sheet={battleTheme} name="slot" />
                     <Sprite className={styles.cardSlotHover} sheet={battleTheme} name="slotHover" />
-                    {canPlay && <HoverBorder color="--ui" alwaysPlay={isTouch} />}
+                    {canPlay && !isTouch && <HoverBorder color="--ui" />}
                 </div>
             ))}
             <div className={styles.played} data-can-activate={(isPlayTurn && !pending) || null}>
