@@ -1,6 +1,6 @@
 import styles from './Card.module.css';
 import classNames from 'classnames';
-import { memo } from 'react';
+import { CSSProperties, memo, ReactNode, useCallback } from 'react';
 import { CardPrint, CardState, FieldPos, getCardPower } from '@/lib/engine/Card';
 import { CircuitSlot, getCircuit } from '@/lib/engine/field';
 import { CostSprite } from './CostSprite';
@@ -13,6 +13,7 @@ import { openInRulebook } from '@/hooks/useRulebook';
 import { SigilButton } from '../inputs/SigilButton';
 import { useClient } from '@/hooks/useClientStore';
 import { rulesets } from '@/lib/defs/prints';
+import { useLongPress } from '@/hooks/useLongPress';
 
 const horizonalSigils: Sigil[] = [
     'squirrelStrafe',
@@ -79,9 +80,9 @@ export const CardSprite = memo(function CardSprite({
                 <div className={styles.face}>
                     <Sprite sheet={Spritesheets.cards} name={face} />
                 </div>
-                <div className={styles.portrait} onContextMenu={() => openInRulebook(`print:${portrait}`)}>
+                <RulebookSpot className={styles.portrait} tag={`print:${portrait}`}>
                     <Sprite sheet={Spritesheets.portraits} name={portrait} />
-                </div>
+                </RulebookSpot>
                 {print.frame && <div className={styles.face}>
                     <Sprite sheet={Spritesheets.cards} name={print.frame} />
                 </div>}
@@ -101,16 +102,16 @@ export const CardSprite = memo(function CardSprite({
                     <Asset path="/assets/no-sac.png" />
                 </div>}
                 <div className={styles.sigils}>
-                    {print.sigils?.map((sigil, i) => <div key={i} className={classNames(styles.sigil, {
+                    {print.sigils?.map((sigil, i) => <RulebookSpot key={i} className={classNames(styles.sigil, {
                         [styles.backward]: state?.backward && horizonalSigils.includes(sigil),
                         [styles.upsideDown]: isOpposing && verticalSigils.includes(sigil),
                     })} style={{
                         marginLeft: `${(print.sigils!.length % 2) ? 0 : 1}em`,
-                    }} onContextMenu={() => openInRulebook(`sigil:${sigil}`)}>
+                    }} tag={`sigil:${sigil}`}>
                         {sigil.startsWith('activated')
                             ? <SigilButton sigil={sigil} onClick={() => onActivate?.(sigil)} />
                             : <Sprite sheet={Spritesheets.sigils} name={sigil} />}
-                    </div>)}
+                    </RulebookSpot>)}
                 </div>
                 {!noCost && print.cost && <div className={styles.cost}>
                     <CostSprite cost={print.cost} />
@@ -131,3 +132,18 @@ export const CardSprite = memo(function CardSprite({
         </div>
     </div>;
 });
+
+interface RulebookSpotProps {
+    tag: string;
+    className?: string;
+    style?: CSSProperties;
+    children?: ReactNode;
+}
+/** Part of a card that opens its rulebook entry: right-click with a mouse, hold with a finger. */
+function RulebookSpot({ tag, className, style, children }: RulebookSpotProps) {
+    const open = useCallback(() => openInRulebook(tag), [tag]);
+    const longPress = useLongPress(open);
+    return <div className={className} style={style} onContextMenu={open} {...longPress}>
+        {children}
+    </div>;
+}

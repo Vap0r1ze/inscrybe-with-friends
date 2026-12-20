@@ -44,6 +44,8 @@ export function checkInvariants(host: FightHost): string[] {
                 fail(`${side} ${deckType} deck has duplicate indexes`);
             if (remaining.some(idx => fight.decks[side][deckType][idx] == null))
                 fail(`${side} ${deckType} deck has an index with no card`);
+            if (player.deckSizes[deckType] !== remaining.length)
+                fail(`${side} ${deckType} deckSize is ${player.deckSizes[deckType]} but ${remaining.length} cards are left`);
         }
     }
 

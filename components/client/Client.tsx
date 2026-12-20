@@ -12,13 +12,17 @@ import { DebugEvents, DebugInfo } from './Debug';
 import { NSlice } from '../ui/NSlice';
 import { useBattleSheet } from '@/hooks/useBattleTheme';
 import classNames from 'classnames';
+import { OpponentStrip, PlayerStrip } from './mobile/Strips';
+import { DeckNameContext } from './DeckNameContext';
 
 export interface ClientProps {
     id: string
     className?: string
     debug?: boolean
+    /** Name of the viewing player's deck, if known (shown over Hoarder's deck on phones). */
+    deckName?: string | null
 }
-export const Client = memo(function Client({ id, className, debug }: ClientProps) {
+export const Client = memo(function Client({ id, className, debug, deckName = null }: ClientProps) {
     const battleTheme = useBattleSheet();
     const client = useClientStore(state => state.clients[id]);
 
@@ -42,25 +46,29 @@ export const Client = memo(function Client({ id, className, debug }: ClientProps
                 ...animationVars,
             } as CSSProperties}>
                 <ClientContext.Provider value={id}>
-                    <LeftInfo />
-                    <Board />
-                    <RightInfo />
-                    <NSlice
-                        className={styles.middle}
-                        sheet={battleTheme}
-                        name="middle"
-                        cols={[0]}
-                        rows={[4]}
-                    />
-                    <Hand />
-                    {debug && <><DebugEvents /><DebugInfo /></>}
-                    {client.errors[0] != null && <div className={styles.errorBackdrop} onClick={onDismissError}>
-                        <div className={styles.error} onClick={e => e.stopPropagation()}>
-                            <Box>
-                                <Text size={12}>{client.errors[0]}</Text>
-                            </Box>
-                        </div>
-                    </div>}
+                    <DeckNameContext.Provider value={deckName}>
+                        <LeftInfo />
+                        <OpponentStrip />
+                        <Board />
+                        <PlayerStrip />
+                        <RightInfo />
+                        <NSlice
+                            className={styles.middle}
+                            sheet={battleTheme}
+                            name="middle"
+                            cols={[0]}
+                            rows={[4]}
+                        />
+                        <Hand />
+                        {debug && <><DebugEvents /><DebugInfo /></>}
+                        {client.errors[0] != null && <div className={styles.errorBackdrop} onClick={onDismissError}>
+                            <div className={styles.error} onClick={e => e.stopPropagation()}>
+                                <Box>
+                                    <Text size={12}>{client.errors[0]}</Text>
+                                </Box>
+                            </div>
+                        </div>}
+                    </DeckNameContext.Provider>
                 </ClientContext.Provider>
             </div> : <Box className={styles.missing}>
                 <Text size={20}>CLIENT MISSING</Text>

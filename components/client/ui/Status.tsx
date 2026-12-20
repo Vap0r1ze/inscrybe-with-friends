@@ -7,9 +7,10 @@ import { FightSide } from '@/lib/engine/Fight';
 import { Sprite } from '../../sprites/Sprite';
 import { Number } from '../../sprites/Number';
 import { memo } from 'react';
+import classNames from 'classnames';
 import { useBattleSheet } from '@/hooks/useBattleTheme';
 
-export const Status = memo(function Status({ side }: { side: FightSide }) {
+export const Status = memo(function Status({ side, className }: { side: FightSide, className?: string }) {
     const battleTheme = useBattleSheet();
     const player = useFight(fight => fight.players[side]);
     const lanes = useFight(fight => fight.field[side]);
@@ -27,7 +28,7 @@ export const Status = memo(function Status({ side }: { side: FightSide }) {
 
     const bloods = getBloods(prints, lanes);
 
-    return <div className={styles.status}>
+    return <div className={classNames(styles.status, className)}>
         <div className={styles.statusRow}>
             <div className={styles.bones}>
                 <Sprite sheet={battleTheme} name="bones" />

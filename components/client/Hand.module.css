@@ -16,6 +16,10 @@
     max-width: calc(100% - 100em);
 }
 
+.dock {
+    display: contents;
+}
+
 .decks {
     display: flex;
     justify-content: space-between;
@@ -25,10 +29,25 @@
     z-index: 4;
 }
 
+.deck {
+    position: relative;
+}
+
+/* The card back sprite has a 1px transparent margin: sit flush with the visible card. */
+.deckBadge {
+    right: 1em;
+    bottom: 1em;
+}
+
 .noDraw {
     pointer-events: none;
     /* opacity: 0.5; */
     filter: brightness(0.7);
+}
+
+.buttons,
+.choicesHeader {
+    display: none;
 }
 
 .choices {
@@ -37,4 +56,96 @@
     right: 44em;
     top: -15em;
     z-index: 5;
+}
+
+/* Phones: one column. The hand fills the space, the piles, bell and hammer sit in a dock below it,
+   and Hoarder's deck opens as a sheet over both. */
+@media (max-width: 600px) {
+    .hand {
+        flex: 1 0 auto;
+        flex-direction: column;
+        align-items: stretch;
+        min-height: 128em;
+    }
+
+    .hand.canDraw {
+        box-shadow: none;
+    }
+
+    .hand.canDraw .cardsArea {
+        box-shadow: 0 0 0 1em var(--ui) inset;
+    }
+
+    .cardsArea {
+        flex: 1;
+        max-width: none;
+        min-height: 62em;
+        display: flex;
+        align-items: center;
+        padding: 6em 6em 2em;
+        touch-action: none;
+    }
+
+    .cardsArea > * {
+        width: 100%;
+    }
+
+    .dock {
+        flex: none;
+        display: flex;
+        gap: 3em;
+        padding: 4em;
+        background: var(--client-bg);
+        border-top: 1em solid var(--ui-dark);
+    }
+
+    .decks {
+        width: auto;
+        padding: 0;
+        gap: 3em;
+    }
+
+    .buttons {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 1em;
+    }
+
+    .hammer {
+        width: 91em;
+    }
+
+    .choosing .cardsArea,
+    .choosing .dock {
+        filter: brightness(0.7);
+    }
+
+    .choices {
+        inset: 0;
+        top: 0;
+        left: 0;
+        right: 0;
+        display: flex;
+        flex-direction: column;
+        background: var(--client-bg);
+    }
+
+    .choicesHeader {
+        flex: none;
+        display: flex;
+        justify-content: space-between;
+        padding: 4em 6em 3em;
+        color: var(--ui);
+    }
+
+    .choiceCards {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        align-content: start;
+        padding: 0 0 12em;
+        scrollbar-width: none;
+    }
 }

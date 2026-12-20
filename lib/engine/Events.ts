@@ -64,6 +64,8 @@ export const eventSettlers: {
     draw(fight, event) {
         if (event.card) fight.hands[event.side].push(event.card);
         fight.players[event.side].handSize++;
+        // only draws from a pile carry a source; created cards don't
+        if (event.source) fight.players[event.side].deckSizes[event.source]--;
     },
     perish(fight, event) {
         const [side, lane] = event.pos;

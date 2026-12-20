@@ -33,3 +33,26 @@
 .prompt .card:hover {
     transform: translate(var(--c-dx), -16em);
 }
+
+.card.peek {
+    z-index: 6;
+    transform: translate(var(--c-dx), -14em) scale(1.25);
+    transform-origin: bottom center;
+    transition: transform 0.08s ease-out;
+}
+
+/* Hoarder's deck on phones: every card at full size, in rows, scrolling */
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, 44em);
+    justify-content: center;
+    gap: 3em;
+}
+
+.grid .card,
+.grid .card.selected,
+.cards.grid:not(.disabled) .card:hover,
+.grid.prompt .card:hover {
+    transform: none;
+    margin: 0;
+}

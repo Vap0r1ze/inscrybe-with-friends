@@ -93,10 +93,10 @@ function PlayTestPage() {
 
         if (game.forceTranslate !== currentSide) {
             useGameStore.getState().setLocalGame('playtest', game => ({ ...game, forceTranslate: currentSide }));
-            const fight = translateFight(clone(game.host.fight), currentSide);
+            const fight = translateFight(clone(game.host.fight), currentSide, game.host.decks);
             useClientStore.getState().newClient('playtest', fight);
         } else if (!useClientStore.getState().clients.playtest) {
-            const fight = translateFight(clone(game.host.fight), currentSide);
+            const fight = translateFight(clone(game.host.fight), currentSide, game.host.decks);
             useClientStore.getState().newClient('playtest', fight);
         }
     }, [game, currentSide]);
@@ -183,7 +183,7 @@ function PlayTestPage() {
                     <Text>Playing as <span style={{ textTransform: 'uppercase' }}>{currentSide}</span></Text>
                 </div>
             </Box>
-            <Client className={styles.client} key={clientNonce} id="playtest" debug={!fullscreen} />
+            <Client className={styles.client} key={clientNonce} id="playtest" debug={!fullscreen} deckName={deckStore?.[selectedDecks[currentSide] ?? '']?.name} />
             {devMode && <DevMenu id="playtest" onClose={() => setDevMode(false)} />}
         </div>}
     </div>;

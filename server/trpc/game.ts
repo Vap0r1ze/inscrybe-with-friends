@@ -86,7 +86,7 @@ export const gameRouter = router({
             const host = await kv.getHost(input.gameId);
             if (!host) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Game host not found' });
 
-            const outboundFight = translateFight(host.fight, side);
+            const outboundFight = translateFight(host.fight, side, host.decks);
 
             let initPacket: FightPacket | null = null;
             if (input.includeInitPacket) {

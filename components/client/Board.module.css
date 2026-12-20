@@ -86,6 +86,15 @@
     display: none;
 }
 
+/* Touch: the hover sprite shows while the finger is down */
+.targets .slot:active .targetHover {
+    display: block;
+}
+
+.targets .slot:active .target {
+    display: none;
+}
+
 .border {
     position: absolute;
     height: 160em;
@@ -115,4 +124,53 @@
 .opposingHand.canExceedBoard {
     left: -20em;
     right: -20em;
+}
+
+.boardTiles {
+    display: none;
+}
+
+/* Phones: the board spans the screen. Its sprite (wood, dark bands top and bottom) tiles sideways
+   behind the centered lanes; the frame and the opponent's hand move to the strips. */
+@media (max-width: 600px) {
+    .board {
+        flex: none;
+        height: 152em;
+        padding: 0;
+        align-items: center;
+        justify-content: flex-start;
+        margin: 3em 0;
+    }
+
+    .boardRow {
+        width: calc(44em * var(--lane-count));
+    }
+
+    .playerRow {
+        margin-top: 6em;
+        margin-bottom: 15em;
+    }
+
+    .boardBg,
+    .opposingHand {
+        display: none;
+    }
+
+    /* NSlice sets display: grid inline, so this needs !important. */
+    .border {
+        display: none !important;
+    }
+
+    .boardTiles {
+        display: flex;
+        justify-content: center;
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        z-index: -10;
+    }
+
+    .boardTiles > * {
+        flex: none;
+    }
 }

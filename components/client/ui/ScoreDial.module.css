@@ -1,0 +1,33 @@
+.dial {
+    position: relative;
+    width: 46em;
+    height: 34em;
+}
+
+.svg {
+    display: block;
+    width: 46em;
+    height: 27em;
+}
+
+.left,
+.right {
+    position: absolute;
+    bottom: 0;
+}
+
+.left {
+    left: 0;
+}
+
+.right {
+    right: 0;
+}
+
+.outline {
+    fill: var(--flow);
+}
+
+.fill {
+    fill: var(--ui);
+}

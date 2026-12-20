@@ -20,7 +20,7 @@ import { useBattleSheet } from '@/hooks/useBattleTheme';
 import { Projectiles } from './animations/Projectiles';
 import { triggerSound } from '@/hooks/useAudio';
 import { HiddenHand } from './ui/HiddenHand';
-import { useElementSize } from '@mantine/hooks';
+import { useElementSize, useMediaQuery } from '@mantine/hooks';
 import { useEm } from '@/hooks/dom/useEm';
 
 export const Board = memo(function Board() {
@@ -35,6 +35,8 @@ export const Board = memo(function Board() {
     const [pending] = useClientProp('pending');
     const { sendAction, sendResponse } = useClientActions();
     const [sacs, { clear: clearSacs, toggle: toggleSac }] = useSet<number>();
+    // No hover on touch screens: show the marching-ants border on everything you can tap right now.
+    const isTouch = useMediaQuery('(hover: none)') ?? false;
     const wantsTarget = useFight(fight => fight.waitingFor?.req.type === 'snipe' && fight.waitingFor.side === 'player') && !pending;
 
     const holding = holdingIdx == null ? null : hand[holdingIdx];
@@ -130,12 +132,17 @@ export const Board = memo(function Board() {
 
     return <div className={styles.board} ref={boardRef}>
         <Sprite className={styles.boardBg} sheet={battleTheme} name="board" />
+        <div className={styles.boardTiles} aria-hidden>
+            <Sprite sheet={battleTheme} name="board" />
+            <Sprite sheet={battleTheme} name="board" />
+            <Sprite sheet={battleTheme} name="board" />
+        </div>
         <div data-z-plane className={classNames(styles.boardRow, styles.playerRow)}>
             {field.player.map((card, i) => (
                 <div key={i} data-hover-target className={styles.cardSlot} onClick={() => onTryPlay(i)}>
                     <Sprite className={styles.cardSlotBase} sheet={battleTheme} name="slot" />
                     <Sprite className={styles.cardSlotHover} sheet={battleTheme} name="slotHover" />
-                    {canPlay && <HoverBorder color="--ui" />}
+                    {canPlay && <HoverBorder color="--ui" alwaysPlay={isTouch} />}
                 </div>
             ))}
             <div className={styles.played} data-can-activate={(isPlayTurn && !pending) || null}>
@@ -157,7 +164,7 @@ export const Board = memo(function Board() {
                                 </PlayedCard>
                             )}
                         </AnimatePresence>
-                        {card && hammering && <HoverBorder color={circuits.player[i] === 'circuit' ? '--flow' : '--ui'} />}
+                        {card && hammering && <HoverBorder color={circuits.player[i] === 'circuit' ? '--flow' : '--ui'} alwaysPlay={isTouch} />}
                     </div>
                 ))}
             </div>
@@ -174,7 +181,7 @@ export const Board = memo(function Board() {
                         onClick={() => toggleSac(i)}
                     >
                         <Sprite className={styles.sac} sheet={Spritesheets.cards} name="sac" />
-                        {laneCanSac[i] && <HoverBorder color="--ui" />}
+                        {laneCanSac[i] && <HoverBorder color="--ui" alwaysPlay={isTouch} />}
                     </div>
                 ))}
             </div>}

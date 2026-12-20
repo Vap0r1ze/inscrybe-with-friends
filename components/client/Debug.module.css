@@ -105,3 +105,10 @@
         width: 100%;
     }
 }
+
+@media (max-width: 600px) {
+    .events,
+    .info {
+        display: none;
+    }
+}

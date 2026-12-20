@@ -22,3 +22,9 @@
     right: 0;
     z-index: -10;
 }
+
+@media (max-width: 600px) {
+    .left {
+        display: none;
+    }
+}

@@ -2,7 +2,7 @@ import { Card } from './Card';
 import type { RulesetId } from '../defs/prints';
 import { fromEntries } from '../utils';
 import { ActionReq } from './Actions';
-import { DECK_TYPES, DeckType, DeckCards } from './Deck';
+import { DECK_TYPES, DeckType, DeckCards, ShuffledDecks } from './Deck';
 
 export enum FightFeatures {
     Anticipated = 'anticipated',
@@ -48,7 +48,7 @@ export interface PlayerState {
     deaths: number;
     bones: number;
     energy: [number, number];
-    deckSizes: Record<DeckType, number>;
+    deckSizes: Record<DeckType, number>; // cards left in each pile
     handSize: number;
     turnHammers: number;
 }
@@ -65,6 +65,8 @@ const initPlayerState = (): PlayerState => ({
 export function createFight<Side extends FightSide = never>(opts: FightOptions, sides: readonly Side[], decks: Record<Side, DeckCards>): Fight<Side> {
     const hands = fromEntries(sides.map(side => [side, []]));
     const mustPlay = fromEntries(sides.map(side => [side, null]));
+    const players = { player: initPlayerState(), opposing: initPlayerState() };
+    for (const side of sides) players[side].deckSizes = fromEntries(DECK_TYPES.map(type => [type, decks[side][type].length]));
     return {
         opts,
         points: { player: 0, opposing: 0 },
@@ -74,19 +76,23 @@ export function createFight<Side extends FightSide = never>(opts: FightOptions, 
             player: Array(opts.lanes).fill(null),
             opposing: Array(opts.lanes).fill(null),
         },
-        players: {
-            player: initPlayerState(),
-            opposing: initPlayerState(),
-        },
+        players,
         hands,
         mustPlay,
         decks,
     };
 }
 
-export function translateFight<Side extends FightSide>(hostFight: Fight<FightSide>, side: Side): Fight<'player'> {
+/**
+ * The fight as one side's client sees it. Pass the host's shuffled piles to send that side's real
+ * pile sizes (fights saved before deckSizes was tracked hold 0 there); the opponent's stay hidden.
+ */
+export function translateFight<Side extends FightSide>(hostFight: Fight<FightSide>, side: Side, hostDecks?: Record<FightSide, ShuffledDecks>): Fight<'player'> {
     const { opts, points, turn, waitingFor, field, players, mustPlay, hands, decks } = hostFight;
     const opposingSide = side === 'player' ? 'opposing' : 'player';
+    const deckSizes = hostDecks
+        ? fromEntries(DECK_TYPES.map(type => [type, hostDecks[side][type].length]))
+        : players[side].deckSizes;
     return {
         opts,
         points: {
@@ -103,8 +109,8 @@ export function translateFight<Side extends FightSide>(hostFight: Fight<FightSid
             opposing: field[opposingSide],
         },
         players: {
-            player: players[side],
-            opposing: players[opposingSide],
+            player: { ...players[side], deckSizes },
+            opposing: { ...players[opposingSide], deckSizes: fromEntries(DECK_TYPES.map(type => [type, 0])) },
         },
         mustPlay: {
             player: mustPlay[side],

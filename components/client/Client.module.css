@@ -23,6 +23,21 @@
     grid-area: middle;
 }
 
+/* Phones: one column, top to bottom: opponent strip, board, your strip, separator, hand and dock.
+   Desktop-only parts (side panels, debug) hide themselves; the strips only exist here. */
+@media (max-width: 600px) {
+    .client {
+        display: flex;
+        flex-direction: column;
+        overflow-x: hidden;
+        overflow-y: auto;
+    }
+
+    .middle {
+        flex: none;
+    }
+}
+
 .missing {
     display: flex;
     align-items: center;

@@ -61,3 +61,11 @@
 .missing {
     color: var(--blood-dark);
 }
+
+/* Phones: the same panel, as wide as the screen allows */
+@media (max-width: 600px) {
+    .rulebook {
+        width: calc(100% - 12em);
+        box-sizing: border-box;
+    }
+}

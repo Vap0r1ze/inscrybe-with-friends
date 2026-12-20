@@ -2,6 +2,10 @@
     position: relative;
     width: 44em;
     height: 58em;
+    /* Holding a card opens the rulebook on phones: keep the browser's own long-press menus out of it */
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
 }
 
 .content {

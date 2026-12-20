@@ -1,5 +1,5 @@
 import styles from './CardSelection.module.css';
-import { CSSProperties, memo, useEffect } from 'react';
+import { CSSProperties, memo, Ref, useEffect } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import classNames from 'classnames';
 import { CardOrPrint } from '@/lib/engine/Card';
@@ -9,7 +9,7 @@ import { namespacedIndexes } from '@/lib/utils';
 import { rulesets } from '@/lib/defs/prints';
 import { useFight } from '@/hooks/useClientStore';
 import { triggerSound } from '@/hooks/useAudio';
-import { useElementSize } from '@mantine/hooks';
+import { useElementSize, useMergedRef } from '@mantine/hooks';
 
 export interface CardSelectionProps {
     cards: CardOrPrint[];
@@ -18,6 +18,12 @@ export interface CardSelectionProps {
     disabled?: boolean;
     prompt?: boolean;
     padding?: number;
+    /** Card raised under a finger while scrubbing the hand (not yet selected). */
+    peek?: number | null;
+    /** Lay the cards out in a wrapping grid instead of one overlapping row. */
+    grid?: boolean;
+    className?: string;
+    ref?: Ref<HTMLDivElement>;
 }
 export const CardSelection = memo(function CardSelection({
     cards,
@@ -26,10 +32,15 @@ export const CardSelection = memo(function CardSelection({
     disabled,
     prompt,
     padding = 0,
+    peek,
+    grid,
+    className,
+    ref,
 }: CardSelectionProps) {
     const prints = useFight(fight => rulesets[fight.opts.ruleset].prints);
 
     const { ref: cardsRef, width } = useElementSize<HTMLDivElement>();
+    const setRefs = useMergedRef(cardsRef, ref);
 
     useEffect(() => {
         if (!cardsRef.current) return;
@@ -44,9 +55,10 @@ export const CardSelection = memo(function CardSelection({
         }
     };
 
-    return <div ref={cardsRef} className={classNames(styles.cards, {
+    return <div ref={setRefs} className={classNames(styles.cards, className, {
         [styles.disabled]: disabled,
         [styles.prompt]: prompt,
+        [styles.grid]: grid,
     })} style={{
         '--c-sel-len': `${cards.length}`,
         '--c-sel-pad': `${padding}em`,
@@ -61,6 +73,7 @@ export const CardSelection = memo(function CardSelection({
                     exit={{ width: 0, opacity: 0 }}
                     className={classNames(styles.card, {
                         [styles.selected]: value === i,
+                        [styles.peek]: peek === i,
                     })}
                     style={{
                         '--dxm': `${dxMid}`,

@@ -1,0 +1,82 @@
+.strip {
+    display: none;
+}
+
+/* Count badge (opponent hand, draw piles): also used on desktop */
+.badge {
+    position: absolute;
+    min-width: 12em;
+    height: 12em;
+    padding: 0 1em;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--flow);
+    color: var(--ui);
+    border: 1em solid var(--ui);
+}
+
+@media (max-width: 600px) {
+    .strip {
+        flex: none;
+        display: flex;
+        align-items: center;
+        padding-top: 1em;
+    }
+
+    .playerStrip {
+        padding-top: 0;
+        padding-bottom: 1em;
+    }
+
+    .panel {
+        width: 186em;
+        max-width: calc(100% - 4em);
+        height: 48em;
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        gap: 2em;
+    }
+
+    .opposing {
+        margin-left: auto;
+        padding: 8em 3em 8em 9em;
+    }
+
+    .player {
+        padding: 8em 9em 8em 2em;
+    }
+
+    .lives {
+        flex: none;
+        width: 24em;
+        display: flex;
+        margin-top: -4em;
+    }
+
+    .status {
+        flex: none;
+        width: 100em;
+    }
+
+    .hand {
+        flex: none;
+        position: relative;
+        width: 44em;
+        height: 32em;
+        margin-left: auto;
+    }
+
+    .handBack {
+        height: 32em;
+        overflow: hidden;
+    }
+
+    .handBadge {
+        right: -2em;
+        bottom: -2em;
+    }
+
+}

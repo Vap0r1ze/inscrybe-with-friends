@@ -22,7 +22,12 @@ export default function Game() {
         refetchOnWindowFocus: false,
     });
 
+    const user = trpc.user.getUser.useQuery(void 0, {
+        refetchOnWindowFocus: false,
+    });
+
     const gameId = lobby.data?.gameId ?? null;
+    const deckName = (user.data && lobby.data?.decks[user.data.id]) || null;
 
     const game = trpc.game.get.useQuery({ gameId: gameId!, includeInitPacket: true }, {
         refetchOnMount: true,
@@ -84,7 +89,7 @@ export default function Game() {
 
     return <div className={styles.game}> {(clientReady && gameId)
         ? <div className={styles.clientRoot}>
-            <Client className={styles.client} id={gameId} debug={debug} />
+            <Client className={styles.client} id={gameId} debug={debug} deckName={deckName} />
             {gameEndMessage && <div className={styles.gameEndBackdrop}>
                 <Box className={styles.gameEnd}>
                     <Text size={12}>{gameEndMessage}</Text>
