@@ -2,7 +2,7 @@ import superagent from 'superagent';
 
 export type LogContext = Partial<{
     gameId: string;
-    lobbyId: string;
+    challenge: string;
     userId: string;
 }>;
 export type LogEvent = {

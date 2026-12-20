@@ -32,11 +32,35 @@ export function authenticateUser(socketId: string, user: { id: string; name: str
     };
 }
 
-export function triggerLobbyRefetch(lobbyId: string, fromUser?: string) {
-    return publishChannel(`private-lobby@${lobbyId}`, 'refetch', { from: fromUser });
+export const gameChannel = (gameId: string) => `private-game@${gameId}`;
+
+export function triggerChallengeAccepted(toUser: string, code: string, gameId: string) {
+    return publishUser(toUser, 'challenge-accepted', {
+        code,
+        gameId,
+    } satisfies ChallengeAcceptedMessage);
 }
-export function triggerLobbyGameStart(lobbyId: string) {
-    return publishChannel(`private-lobby@${lobbyId}`, 'game-start', {});
+
+// Players hear about rematches on their own channel, watchers on the game's
+export function triggerRematch(toUsers: string[], message: RematchMessage) {
+    return Promise.all([
+        ...toUsers.map(userId => publishUser(userId, 'rematch', message)),
+        publishChannel(gameChannel(message.gameId), 'rematch', message),
+    ]);
+}
+
+export function triggerSpectatorPacket(gameId: string, packet: FightPacket) {
+    return publishChannel(gameChannel(gameId), 'game-packet', {
+        gameId,
+        packet,
+    } satisfies UserGamePacket);
+}
+
+export function triggerSpectatorGameEnd(gameId: string, message: string) {
+    return publishChannel(gameChannel(gameId), 'game-end', {
+        gameId,
+        message,
+    } satisfies GameEndMessage);
 }
 
 export function triggerFightPacket(toUser: string, gameId: string, packet: FightPacket) {
@@ -53,8 +77,18 @@ export function triggerGameEnd(toUser: string, gameId: string, message: string) 
     } satisfies GameEndMessage);
 }
 
-export type LobbyGameEnd = {
-    message: string;
+export type ChallengeAcceptedMessage = {
+    code: string;
+    gameId: string;
+};
+
+export type RematchMessage = {
+    gameId: string;
+    // The open rematch challenge, or null once it's gone
+    code: string | null;
+    fromId?: string;
+    // Set once the rematch has started
+    newGameId?: string;
 };
 
 export type UserGamePacket = {

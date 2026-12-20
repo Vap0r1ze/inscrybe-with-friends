@@ -16,6 +16,8 @@ interface LocalGame {
 }
 interface CloudGame {
     playedInit: boolean,
+    // Watchers can't act
+    spectating?: boolean,
 }
 interface GameStore {
     localGames: Partial<Record<string, LocalGame>>,
@@ -159,6 +161,8 @@ export const useGameStore = create(
                     return message.type === 'action'
                         ? state.sendLocalAction(gameId, message.action)
                         : state.sendLocalResponse(gameId, message.res);
+                } else if (state.cloudGames[gameId]?.spectating) {
+                    return Promise.resolve();
                 } else if (state.cloudGames[gameId]) {
                     return trpcProxy.game.actionMessage.mutate({
                         gameId,

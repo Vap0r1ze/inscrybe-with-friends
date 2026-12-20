@@ -7,66 +7,94 @@
     margin: 16em auto;
 }
 
-.playMenu .lobbies,
-.playMenu .decks {
+.column {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8em;
+}
+
+.playMenu .panel {
     margin: 0;
     padding: 8em;
     gap: 6em;
-}
-
-.lobbies {
-    flex: 1;
-    min-width: 0;
-}
-
-.decks {
-    width: 104em;
-    flex: none;
-}
-
-.header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 4em;
-}
-
-.playMenu .newLobby {
-    gap: 4em;
-    height: 18em;
-    padding: 0 6em;
-    background: var(--flow);
-    color: var(--ui);
-    cursor: pointer;
-}
-
-.lobbyList {
-    display: flex;
-    flex-direction: column;
-    gap: 3em;
 }
 
 .fetching {
     opacity: 0.8;
 }
 
-.playMenu .lobby {
-    justify-content: space-between;
-    gap: 6em;
-    height: 26em;
-    padding: 0 5em 0 6em;
+.deckRow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5em;
+    padding: 4em;
+    margin: -3em;
+    /* Many decks scroll here, so Challenge a Friend stays on screen */
+    max-height: 120em;
+    overflow-y: auto;
+}
+
+.playMenu .deck {
+    flex-direction: column;
+    gap: 3em;
+    width: 50em;
+    height: 32em;
+    padding: 0 3em;
     cursor: pointer;
 }
 
-.lobbyName {
+.playMenu .deck.picked {
+    outline: 2em solid var(--flow);
+    outline-offset: 1em;
+}
+
+.deckIcon {
+    width: 8em;
+    height: 11em;
+    box-sizing: border-box;
+    background: var(--ui-dark);
+    border: 1em solid var(--flow);
+}
+
+.playMenu .challenge {
+    align-self: flex-start;
+    height: 20em;
+    padding: 0 8em;
+    background: var(--flow);
+    color: var(--ui);
+    cursor: pointer;
+}
+
+.gameRow {
+    display: flex;
+    align-items: center;
+    gap: 4em;
+}
+
+.gameText {
     flex: 1;
     min-width: 0;
     display: flex;
+    flex-direction: column;
+    gap: 1em;
 }
 
-.players {
-    display: flex;
-    gap: 2em;
+.detail {
+    color: var(--flow-light);
+}
+
+.playMenu .rowAction {
+    flex: none;
+    height: 16em;
+    padding: 0 4em;
+    cursor: pointer;
+}
+
+.playMenu .rowAction.dark {
+    background: var(--flow);
+    color: var(--ui);
 }
 
 .playMenu .menuBtn {
@@ -79,13 +107,11 @@
 }
 
 .error {
-    text-align: center;
     color: var(--blood-dark);
 }
 
 .menuBtns {
     display: flex;
-    flex-direction: column;
     gap: 6em;
 }
 
@@ -93,24 +119,31 @@
     .playMenu {
         flex-direction: column;
         align-items: stretch;
+        gap: 4em;
         margin: 4em auto;
         max-width: calc(100% - 8em);
         width: auto;
     }
 
-    .decks {
-        width: auto;
+    .column {
+        gap: 4em;
     }
 
-    .menuBtns {
-        flex-direction: row;
+    .deckRow {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        max-height: none;
+    }
+
+    .playMenu .deck {
+        flex: none;
+    }
+
+    .playMenu .challenge {
+        align-self: stretch;
     }
 
     .menuBtns > * {
         flex: 1;
-    }
-
-    .wideOnly {
-        display: none;
     }
 }

@@ -1,0 +1,188 @@
+import styles from './[gameId].module.css';
+import { useRouter } from 'next/router';
+import { trpc } from '@/lib/trpc';
+import { useEffect, useState } from 'react';
+import { useGameStore } from '@/hooks/useGameStore';
+import { useClientStore } from '@/hooks/useClientStore';
+import { createFight } from '@/lib/engine/Fight';
+import { FightPacket } from '@/lib/engine/Tick';
+import { clone } from '@/lib/utils';
+import { Text } from '@/components/ui/Text';
+import { subscribeGameEnd, subscribeGamePacket, subscribeRematch, subscribeSpectating } from '@/lib/pusher';
+import type { RematchMessage } from '@/server/pusher';
+import { Client } from '@/components/client/Client';
+import { Button } from '@/components/inputs/Button';
+import { Select } from '@/components/inputs/Select';
+import { Box } from '@/components/ui/Box';
+
+export default function GamePage() {
+    const router = useRouter();
+    const gameId = typeof router.query.gameId === 'string' ? router.query.gameId : null;
+    if (!gameId) return null;
+    // A rematch opens a new game on this same page, so start fresh for each one
+    return <GameView key={gameId} gameId={gameId} />;
+}
+
+function GameView({ gameId }: { gameId: string }) {
+    const router = useRouter();
+    const game = trpc.game.get.useQuery({ gameId, includeInitPacket: true }, {
+        refetchOnMount: true,
+        refetchOnWindowFocus: false,
+    });
+    const data = game.data;
+    const spectating = !!data && !data.side;
+
+    const clientReady = useClientStore(state => !!state.clients[gameId]) && !game.isError;
+
+    const [debug, setDebug] = useState(false);
+    const [endMessage, setEndMessage] = useState<string | null>(null);
+    const rematchUtils = trpc.useUtils().challenges.getRematch;
+
+    const onRematch = (message: RematchMessage) => {
+        if (message.newGameId) router.push(`/play/game/${message.newGameId}`);
+        else rematchUtils.invalidate({ gameId });
+    };
+
+    useEffect(() => {
+        if (!data?.fight) return;
+
+        const cloudGame = useGameStore.getState().getCloudGame(data.id, true);
+        if (spectating) useGameStore.getState().setCloudGame(data.id, old => ({ ...old, spectating: true }));
+        const willPlayInit = data.initPacket && !cloudGame.playedInit;
+
+        let client = useClientStore.getState().clients[data.id];
+        if (!client) {
+            const fightData = clone(data.fight);
+            const fight = willPlayInit ? createFight(fightData.opts, ['player'], fightData.decks) : fightData;
+            useClientStore.getState().newClient(data.id, fight);
+            client = useClientStore.getState().clients[data.id]!;
+        }
+
+        if (willPlayInit) useGameStore.getState().handleCloudPacket(data.id, data.initPacket!);
+
+        const onPacket = (packet: FightPacket) => useGameStore.getState().handleCloudPacket(data.id, packet);
+        if (spectating) return subscribeSpectating(data.id, { onPacket, onEnd: setEndMessage, onRematch });
+        return subscribeGamePacket(data.id, onPacket);
+    }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    useEffect(() => {
+        if (!data?.side) return;
+        const unsubEnd = subscribeGameEnd(gameId, setEndMessage);
+        const unsubRematch = subscribeRematch(gameId, onRematch);
+        return () => {
+            unsubEnd();
+            unsubRematch();
+        };
+    }, [data?.side]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    // Watchers of a finished game still follow a rematch
+    useEffect(() => {
+        if (!data?.endedAt || data.side) return;
+        return subscribeSpectating(gameId, { onPacket: () => {}, onEnd: () => {}, onRematch });
+    }, [data?.endedAt, data?.side]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    useEffect(() => {
+        const onClientKeyDown = (e: KeyboardEvent) => {
+            if (e.code === 'KeyD' && e.shiftKey) setDebug(debug => !debug);
+        };
+        window.addEventListener('keydown', onClientKeyDown);
+        return () => window.removeEventListener('keydown', onClientKeyDown);
+    }, []);
+
+    const onBack = () => router.push('/play');
+
+    if (game.isLoading) return <div className={styles.center}><Text>Getting game data...</Text></div>;
+    if (!data) return <div className={styles.center}>
+        <Box className={styles.panel}>
+            <Text>{game.error?.message ?? 'Game not found'}</Text>
+            <Button className={styles.button} onClick={onBack}><Text>Back to Play</Text></Button>
+        </Box>
+    </div>;
+
+    const winner = data.players.find(p => p.id === data.winnerId);
+    const message = endMessage ?? (data.endedAt ? (winner ? `${winner.name} won!` : 'The game is over') : null);
+    const result = message && <ResultPanel gameId={gameId} message={message} players={data.players} side={data.side} onBack={onBack} />;
+
+    if (!data.fight) return <div className={styles.center}>{result}</div>;
+    if (!clientReady) return <div className={styles.center}><Text>Client missing</Text></div>;
+
+    const names = (['player', 'opposing'] as const).map(side => data.players.find(p => p.side === side)?.name ?? '?');
+    return <div className={styles.game}>
+        <div className={styles.clientRoot}>
+            <Client className={styles.client} id={gameId} debug={debug} deckName={data.deckName} />
+            {spectating && <div className={styles.watching}>
+                <Text>Watching {names[0]} vs {names[1]}</Text>
+            </div>}
+            {result && <div className={styles.backdrop}>{result}</div>}
+        </div>
+    </div>;
+}
+
+type Player = { id: string; name: string; image: string; side: 'player' | 'opposing' };
+
+function ResultPanel({ gameId, message, players, side, onBack }: {
+    gameId: string;
+    message: string;
+    players: Player[];
+    side: 'player' | 'opposing' | null;
+    onBack: () => void;
+}) {
+    const router = useRouter();
+    const session = trpc.user.getSession.useQuery(void 0, { refetchOnWindowFocus: false });
+    const myId = session.data?.user.id;
+    const isPlayer = !!side;
+
+    const rematch = trpc.challenges.getRematch.useQuery({ gameId }, { enabled: isPlayer });
+    const decks = trpc.decks.getOwn.useQuery(void 0, { enabled: isPlayer, refetchOnWindowFocus: false });
+    const [pickedDeckId, setPickedDeckId] = useState<string | null>(null);
+
+    const offer = rematch.data?.offer;
+    const them = players.find(p => p.id !== myId);
+    // Sides swap for a rematch, so whoever went second goes first
+    const nextFirst = players.find(p => p.side === 'opposing');
+    const deckId = pickedDeckId ?? rematch.data?.yourDeckId ?? null;
+
+    const offerRematch = trpc.challenges.rematch.useMutation({ onSuccess: () => rematch.refetch() });
+    const cancel = trpc.challenges.cancel.useMutation({ onSuccess: () => rematch.refetch() });
+    const accept = trpc.challenges.accept.useMutation({
+        onSuccess: ({ gameId: newGameId }) => router.push(`/play/game/${newGameId}`),
+    });
+    const error = offerRematch.error ?? cancel.error ?? accept.error;
+
+    return <Box className={styles.panel}>
+        <Text size={16}>{message}</Text>
+        {isPlayer && !offer && (
+            <Button className={styles.primary} onClick={() => offerRematch.mutate({ gameId })} disabled={offerRematch.isPending || rematch.isLoading}>
+                <Text size={12}>Rematch</Text>
+            </Button>
+        )}
+        {isPlayer && offer && offer.fromId === myId && <>
+            <Text>Waiting for {them?.name ?? 'them'} to accept the rematch...</Text>
+            <Button className={styles.button} onClick={() => cancel.mutate({ code: offer.code })} disabled={cancel.isPending}>
+                <Text>Cancel Rematch</Text>
+            </Button>
+        </>}
+        {isPlayer && offer && offer.fromId !== myId && <>
+            <Text>{them?.name ?? 'They'} want{them ? 's' : ''} a rematch. {nextFirst?.id === myId ? 'You go' : `${nextFirst?.name ?? 'They'} goes`} first this time.</Text>
+            <div className={styles.row}>
+                <Text>Your deck</Text>
+                <Select
+                    className={styles.grow}
+                    options={(decks.data ?? []).map(d => [d.id, d.name])}
+                    value={deckId ?? ''}
+                    onSelect={setPickedDeckId}
+                />
+            </div>
+            <Button
+                className={styles.primary}
+                onClick={() => deckId && accept.mutate({ code: offer.code, deckId })}
+                disabled={!deckId || accept.isPending}
+            >
+                <Text size={12}>Accept Rematch</Text>
+            </Button>
+        </>}
+        {!isPlayer && <Text>If they play again, you&apos;ll follow them to the next game.</Text>}
+        <Button className={styles.button} onClick={onBack}><Text>Back to Play</Text></Button>
+        {error && <Text className={styles.error}>{error.message}</Text>}
+    </Box>;
+}

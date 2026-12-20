@@ -21,8 +21,6 @@ model User {
 
     connections Connection[]
 
-    ownedLobbies    Lobby[]
-    playerships     Playership[]
     gamePlayerships GamePlayer[]
 
     friends  User[] @relation("Friendship")
@@ -43,33 +41,6 @@ model Connection {
     @@id([userId, provider])
 }
 
-model Lobby {
-    id        String   @id
-    createdAt DateTime @default(now())
-
-    ownerId     String
-    owner       User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-    playerships Playership[]
-
-    name    String?
-    version Int
-    options Json
-
-    @@index([ownerId])
-}
-
-model Playership {
-    lobbyId String
-    userId  String
-    lobby   Lobby  @relation(fields: [lobbyId], references: [id], onDelete: Cascade)
-    user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-    joinedAt    DateTime @default(now())
-    permissions Int      @default(0)
-
-    @@id([lobbyId, userId])
-}
-
 model Deck {
     id        String    @id @default(uuid())
     name      String
@@ -87,8 +58,8 @@ model Deck {
 }
 
 model Game {
-    id      String  @id @default(uuid())
-    lobbyId String?
+    id       String  @id @default(uuid())
+    winnerId String?
 
     createdAt DateTime  @default(now())
     endedAt   DateTime?
@@ -103,7 +74,8 @@ model GamePlayer {
     game   Game   @relation(fields: [gameId], references: [id], onDelete: Cascade)
     user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-    side String
+    side   String
+    deckId String?
 
     @@id([gameId, userId])
 }

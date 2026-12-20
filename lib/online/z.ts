@@ -41,8 +41,6 @@ export const zFightSides = z.object({
     opposing: z.string(),
 }) satisfies z.ZodType<Record<FightSide, string>>;
 
-export const zPlayerDecks = z.record(z.string(), z.string().optional()) satisfies z.ZodType<Partial<Record<string, string>>>;
-
 // export const zShuffledDecks = z.object({
 //     main: z.array(z.number()),
 //     side: z.array(z.number()),

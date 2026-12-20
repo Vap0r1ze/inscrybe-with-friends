@@ -93,3 +93,13 @@ export function getComputedColor(target: HTMLElement, cssColor: string) {
 
     return computedColor;
 }
+
+// Rough length of time for labels like "2h ago" or "23h left"
+export function formatDuration(ms: number) {
+    const minutes = Math.max(0, Math.floor(ms / 60_000));
+    if (minutes < 1) return 'now';
+    if (minutes < 60) return `${minutes}m`;
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `${hours}h`;
+    return `${Math.floor(hours / 24)}d`;
+}

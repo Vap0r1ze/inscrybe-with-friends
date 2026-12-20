@@ -1,0 +1,82 @@
+.page {
+    display: flex;
+    justify-content: center;
+    padding: 16em 8em;
+}
+
+.page .panel {
+    width: 200em;
+    max-width: 100%;
+    margin: 0;
+    padding: 8em;
+    gap: 6em;
+}
+
+.versus {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8em;
+}
+
+.side {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2em;
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    gap: 4em;
+}
+
+.page .grow {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+}
+
+.page .primary,
+.page .wide,
+.page .grow {
+    height: 18em;
+    cursor: pointer;
+}
+
+.row > .primary {
+    flex: 1;
+}
+
+.page .primary {
+    background: var(--flow);
+    color: var(--ui);
+}
+
+.link {
+    all: unset;
+    box-sizing: border-box;
+    font-family: inherit;
+    font-size: 8em;
+    height: 2em;
+    padding: 0 0.375em;
+    background: #faffe4;
+    color: var(--flow);
+    border: 0.125em solid var(--flow);
+    user-select: all;
+}
+
+.error {
+    color: var(--blood-dark);
+}
+
+@media (max-width: 600px) {
+    .page {
+        padding: 4em;
+    }
+
+    .page .panel {
+        width: 100%;
+    }
+}

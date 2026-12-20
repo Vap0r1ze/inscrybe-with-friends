@@ -17,14 +17,13 @@ const rootParts: Partial<Record<string, Part>> = {
             playtest: {
                 name: 'Playtest',
             },
-            lobby: {
-                name: 'Lobby',
+            vs: {
+                name: 'Challenge',
                 params: 1,
-                parts: {
-                    game: {
-                        name: 'Game',
-                    },
-                },
+            },
+            game: {
+                name: 'Game',
+                params: 1,
             },
             'edit-decks': {
                 name: 'Edit Decks',
