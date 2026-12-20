@@ -9,13 +9,24 @@ interface FitProps {
 function Fit({ children, size }: FitProps) {
     const [scaledSize, setSize] = useState<number>();
     const containerRef = (ref: HTMLElement | null) => {
-        if (!ref?.parentElement || scaledSize != null) return;
+        const parent = ref?.parentElement;
+        if (!ref || !parent || scaledSize != null) return;
 
-        const parentStyle = getComputedStyle(ref.parentElement);
-        const parentWidth = ref.parentElement.clientWidth - parseFloat(parentStyle.paddingLeft) - parseFloat(parentStyle.paddingRight);
+        const measure = () => {
+            // Not laid out yet (e.g. inside a hidden tab): wait until it is.
+            if (!ref.clientWidth || !parent.clientWidth) return false;
+            const parentStyle = getComputedStyle(parent);
+            const parentWidth = parent.clientWidth - parseFloat(parentStyle.paddingLeft) - parseFloat(parentStyle.paddingRight);
+            setSize(size * Math.min(1, parentWidth / ref.clientWidth));
+            return true;
+        };
+        if (measure()) return;
 
-        const ratio = parentWidth / ref.clientWidth;
-        setSize(size * Math.min(1, ratio));
+        const observer = new ResizeObserver(() => {
+            if (measure()) observer.disconnect();
+        });
+        observer.observe(parent);
+        return () => observer.disconnect();
     };
 
     return <span ref={containerRef} style={{

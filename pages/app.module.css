@@ -1,6 +1,6 @@
 .play {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 26em calc(100vh - 26em);
     grid-template-areas: "nav" "main";
     height: 100vh;
@@ -44,4 +44,11 @@
     background: var(--ui-dark);
     height: 14em;
     margin: 0 4em 0 2em;
+}
+
+/* Phones: draw at 2px per game pixel so the layouts fit 360-430px screens */
+@media (max-width: 600px) {
+    .play {
+        font-size: 0.125em;
+    }
 }

@@ -1,7 +1,9 @@
 import styles from './edit-decks.module.css';
 import { RULESET_IDS, RulesetId, isRulesetId, rulesets } from '@/lib/defs/prints';
 import { entries } from '@/lib/utils';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import classNames from 'classnames';
+import { Asset } from '@/components/sprites/Asset';
 import { isCardsDirty, useDeckSync } from '@/hooks/useDeckStore';
 import { PrintList } from '@/components/ui/PrintList';
 import { AssetButton } from '@/components/inputs/AssetButton';
@@ -20,7 +22,13 @@ function useDeck(init: DeckCards) {
     return [deck, { addCard, removeCard, setSide, setDeck }] as const;
 }
 
+// On phones the editor shows one of these at a time, picked from the tab bar
+type MobileTab = 'deck' | 'cards';
+
 export default function EditDecks() {
+    const [mobileTab, setMobileTab] = useState<MobileTab>('deck');
+    const [addedPrintId, setAddedPrintId] = useState<string | null>(null);
+    const addedTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
     const [selectedDeckId, setSelectedDeckId] = useState<string | null>(null);
     const [deckNameInput, setDeckName] = useState('');
     const [selectedRuleset, setSelectedRuleset] = useState<RulesetId>(RULESET_IDS[0]);
@@ -140,10 +148,24 @@ export default function EditDecks() {
         setSelectedSideDeck(id);
         setSide(getSideDeckPrintIds(rulesets[selectedRuleset].sideDecks[id]));
     }, []);
-    const onPrintSelect = useCallback((id: string) => addCard(id), []);
+    const onPrintSelect = useCallback((id: string) => {
+        addCard(id);
+        setAddedPrintId(id);
+        clearTimeout(addedTimer.current);
+        addedTimer.current = setTimeout(() => setAddedPrintId(null), 1500);
+    }, []);
     const onDeckPrintSelect = useCallback((id: string, idx: number) => removeCard(idx), []);
     const onClearDeck = useCallback(() => setDeck(deck => ({ ...deck, main: [] })), []);
     /* eslint-enable react-hooks/exhaustive-deps */
+
+    useEffect(() => () => clearTimeout(addedTimer.current), []);
+
+    const printCounts = useMemo(() => {
+        const counts: Partial<Record<string, number>> = {};
+        for (const id of deck.main) counts[id] = (counts[id] ?? 0) + 1;
+        return counts;
+    }, [deck.main]);
+    const addedPrint = addedPrintId ? rulesets[selectedRuleset].prints[addedPrintId] : null;
 
     const sideEntries = entries(rulesets[selectedRuleset].sideDecks);
     const deckEntries = entries(decks).sort(([, { name: a }], [, { name: b }]) => a.localeCompare(b));
@@ -151,7 +173,10 @@ export default function EditDecks() {
     // TODO: figure out how to prevent deck select from flickering on create/rename
 
     return (
-        <div className={styles.editor}>
+        <div className={classNames(styles.editor, {
+            [styles.deckTab]: mobileTab === 'deck',
+            [styles.cardsTab]: mobileTab === 'cards',
+        })}>
             <Box className={styles.controls}>
                 <div className={styles.controlsRow}>
                     <Select
@@ -172,8 +197,8 @@ export default function EditDecks() {
                         onSelect={id => onSelectDeck(id)}
                         onEdit={name => onDeckNameChange(name)}
                     />
-                    <div style={{ flex: 1 }} />
-                    <Button onClick={onClearDeck}>
+                    <div className={styles.wideOnly} style={{ flex: 1 }} />
+                    <Button className={styles.wideOnly} onClick={onClearDeck}>
                         <Text size={12}>Clear Deck</Text>
                     </Button>
                 </div>
@@ -191,17 +216,26 @@ export default function EditDecks() {
                         />
                     </div>
                     <div style={{ flex:1 }} />
-                    <Text size={14}>{`${deck.main.length}`} card{deck.main.length === 1 ? '' : 's'}</Text>
+                    <Text size={14} className={styles.wideOnly}>{`${deck.main.length}`} card{deck.main.length === 1 ? '' : 's'}</Text>
+                    <Button className={classNames(styles.narrowOnly, styles.clear)} onClick={onClearDeck}>
+                        <Text size={12}>Clear</Text>
+                    </Button>
                 </div>
             </Box>
             <div className={styles.deck}>
                 {!deck.main.length && <div className={styles.emptyDeck}>
-                    <Text size={14}>No cards in your deck, add them by selecting them on the right</Text>
+                    <Text size={14} className={styles.wideOnly}>No cards in your deck, add them by selecting them on the right</Text>
+                    <Text size={14} className={styles.narrowOnly}>No cards in your deck yet</Text>
+                    <Button className={classNames(styles.narrowOnly, styles.emptyAdd)} onClick={() => setMobileTab('cards')}>
+                        <Text size={12}>Add Cards</Text>
+                    </Button>
                 </div>}
                 <PrintList editable prints={deck.main} onSelect={onDeckPrintSelect} ruleset={selectedRuleset} />
             </div>
             <Box className={styles.sideDeck}>
-                <PrintList stacked prints={deck.side} ruleset={selectedRuleset} />
+                <div className={styles.sideDeckPrints}>
+                    <PrintList stacked prints={deck.side} ruleset={selectedRuleset} />
+                </div>
                 <div className={styles.sideDeckSelector}>
                     <Text size={14}>Side Deck:</Text>
                     <Select
@@ -212,7 +246,29 @@ export default function EditDecks() {
                 </div>
             </Box>
             <div className={styles.prints}>
-                <PrintList editable showNames onSelect={onPrintSelect} ruleset={selectedRuleset} />
+                <div className={classNames(styles.narrowOnly, styles.printsHint)}>
+                    <Text size={10}>Tap a card to add it</Text>
+                </div>
+                <PrintList editable showNames counts={printCounts} onSelect={onPrintSelect} ruleset={selectedRuleset} />
+            </div>
+            {addedPrint && <div className={styles.added} role="status">
+                <Text size={10}>Added {addedPrint.name}</Text>
+            </div>}
+            <div className={styles.tabs} role="tablist">
+                <Button
+                    className={classNames(styles.tab, { [styles.activeTab]: mobileTab === 'deck' })}
+                    onClick={() => setMobileTab('deck')}
+                >
+                    <Text size={11}>Deck</Text>
+                    <span className={styles.tabCount}><Text size={10}>{deck.main.length}</Text></span>
+                </Button>
+                <Button
+                    className={classNames(styles.tab, { [styles.activeTab]: mobileTab === 'cards' })}
+                    onClick={() => setMobileTab('cards')}
+                >
+                    <Asset path="/assets/plus.png" />
+                    <Text size={11}>Add Cards</Text>
+                </Button>
             </div>
         </div>
     );

@@ -33,7 +33,7 @@ export default function Play() {
                 <Text size={16}>Lobbies</Text>
                 <Button onClick={onCreateLobby} disabled={createLobby.isPending} className={styles.newLobby}>
                     <Asset path="/assets/plus.png" />
-                    <Text size={12}>Create Lobby</Text>
+                    <Text size={12}>Create<span className={styles.wideOnly}> Lobby</span></Text>
                 </Button>
             </div>
             <div className={classNames(styles.lobbyList, {
@@ -65,12 +65,14 @@ export default function Play() {
         </Box>
         <Box className={styles.decks}>
             <Text size={16}>Decks</Text>
-            <Button className={styles.menuBtn} onClick={() => router.push('/play/edit-decks')}>
-                <Text size={12}>Edit Decks</Text>
-            </Button>
-            <Button className={styles.menuBtn} onClick={() => router.push('/play/playtest')}>
-                <Text size={12}>Playtest</Text>
-            </Button>
+            <div className={styles.menuBtns}>
+                <Button className={styles.menuBtn} onClick={() => router.push('/play/edit-decks')}>
+                    <Text size={12}>Edit Decks</Text>
+                </Button>
+                <Button className={styles.menuBtn} onClick={() => router.push('/play/playtest')}>
+                    <Text size={12}>Playtest</Text>
+                </Button>
+            </div>
         </Box>
     </div>;
 }

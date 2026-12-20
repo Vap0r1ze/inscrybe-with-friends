@@ -15,9 +15,11 @@ export interface PrintListProps {
     stacked?: boolean;
     showNames?: boolean;
     prints?: string[];
+    // How many of each print are in the deck, shown as a badge on the card
+    counts?: Partial<Record<string, number>>;
     gap?: number;
 }
-export const PrintList = memo(function PrintList({ onSelect, editable, stacked, showNames, prints, ruleset }: PrintListProps) {
+export const PrintList = memo(function PrintList({ onSelect, editable, stacked, showNames, prints, counts, ruleset }: PrintListProps) {
     const allPrints = useMemo(() => {
         return rulesets[ruleset].prints;
     }, [ruleset]);
@@ -47,6 +49,11 @@ export const PrintList = memo(function PrintList({ onSelect, editable, stacked, 
                         <Text fit>{print.name}</Text>
                     </div>}
                     <CardSprite print={print} />
+                    {!!counts?.[id] && <div className={classNames(styles.count, {
+                        [styles.countNamed]: showNames,
+                    })}>
+                        <Text size={10}>{counts[id]}</Text>
+                    </div>}
                     <HoverBorder color="--ui" top={showNames ? -1 : 0}/>
                 </div>
             ))}

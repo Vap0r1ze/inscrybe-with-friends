@@ -14,3 +14,12 @@
     color: var(--discord-darker);
     text-decoration: underline;
 }
+
+@media (max-width: 600px) {
+    .backdrop .modal {
+        width: auto;
+        max-width: calc(100% - 16em);
+        margin-left: 8em;
+        margin-right: 8em;
+    }
+}

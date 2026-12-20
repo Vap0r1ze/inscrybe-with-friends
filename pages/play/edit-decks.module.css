@@ -1,6 +1,6 @@
 .editor {
     display: grid;
-    grid-template-columns: 1fr 194em;
+    grid-template-columns: minmax(0, 1fr) 194em;
     grid-template-rows: auto 1fr auto;
     grid-template-areas: "controls prints" "deck prints" "side prints";
 
@@ -77,4 +77,169 @@
     grid-area: prints;
     padding: 4em;
     overflow: auto;
+}
+
+/* Phone-only pieces, hidden on wider screens */
+.editor .narrowOnly,
+.tabs,
+.added {
+    display: none;
+}
+
+@media (max-width: 600px) {
+    .editor {
+        grid-template-columns: 100%;
+        grid-template-rows: auto 1fr auto auto;
+        grid-template-areas: "controls" "deck" "side" "tabs";
+    }
+
+    .editor.cardsTab {
+        grid-template-rows: 1fr auto;
+        grid-template-areas: "prints" "tabs";
+    }
+
+    .editor.deckTab .prints,
+    .editor.cardsTab .controls,
+    .editor.cardsTab .deck,
+    .editor.cardsTab .sideDeck {
+        display: none;
+    }
+
+    .editor .wideOnly {
+        display: none;
+    }
+
+    .editor span.narrowOnly {
+        display: inline-block;
+    }
+
+    .editor div.narrowOnly {
+        display: block;
+    }
+
+    .editor button.narrowOnly {
+        display: flex;
+    }
+
+    .controlsRow {
+        flex-wrap: wrap;
+        gap: 4em;
+    }
+
+    .controls .select {
+        flex: 1 1 100%;
+        width: auto;
+        height: 20em;
+        margin-right: 0;
+    }
+
+    .actions {
+        gap: 6em;
+    }
+
+    .actions > button {
+        font-size: 1em;
+        padding: 3em;
+    }
+
+    .controls .clear {
+        height: 18em;
+        padding: 0 6em;
+    }
+
+    .deck {
+        margin: 4em;
+    }
+
+    .emptyDeck {
+        flex-direction: column;
+        gap: 8em;
+    }
+
+    .editor .emptyAdd {
+        height: 22em;
+        padding: 0 8em;
+        color: var(--flow);
+    }
+
+    .editor .sideDeck {
+        flex-direction: row;
+        align-items: center;
+        gap: 6em;
+    }
+
+    /* The side deck is a preview here, so draw it at 1px per game pixel */
+    .sideDeckPrints {
+        flex: none;
+        font-size: 0.5em;
+    }
+
+    .sideDeckSelector {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2em;
+    }
+
+    .sideDeckSelector > div {
+        width: 100%;
+        height: 20em;
+    }
+
+    .printsHint {
+        padding: 2em 2em 6em;
+    }
+
+    .prints {
+        padding-bottom: 32em;
+    }
+
+    .added {
+        display: block;
+        position: fixed;
+        left: 50%;
+        bottom: 38em;
+        transform: translateX(-50%);
+        padding: 4em 8em;
+        background: var(--flow);
+        color: var(--ui);
+        border: 1em solid var(--ui);
+        white-space: nowrap;
+        pointer-events: none;
+        z-index: 5;
+    }
+
+    .tabs {
+        grid-area: tabs;
+        display: flex;
+        gap: 4em;
+        padding: 4em;
+        border-top: 1em solid var(--ui-dark);
+    }
+
+    .editor .tab {
+        flex: 1;
+        height: 23em;
+        gap: 4em;
+        cursor: pointer;
+    }
+
+    .editor .tab:not(.activeTab) {
+        background: var(--flow);
+        color: var(--ui);
+        border-color: var(--ui-dark);
+    }
+
+    .tabCount {
+        min-width: 12em;
+        height: 12em;
+        padding: 0 1em;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--flow);
+        color: var(--ui);
+        border: 1em solid var(--ui);
+    }
 }

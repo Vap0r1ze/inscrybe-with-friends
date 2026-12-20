@@ -17,3 +17,14 @@
 .crumb:hover {
     color: var(--ui);
 }
+
+.crumbs {
+    white-space: nowrap;
+    min-width: 0;
+}
+
+@media (max-width: 600px) {
+    .crumbs {
+        font-size: 0.86em;
+    }
+}

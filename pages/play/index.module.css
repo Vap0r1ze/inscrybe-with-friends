@@ -82,3 +82,35 @@
     text-align: center;
     color: var(--blood-dark);
 }
+
+.menuBtns {
+    display: flex;
+    flex-direction: column;
+    gap: 6em;
+}
+
+@media (max-width: 600px) {
+    .playMenu {
+        flex-direction: column;
+        align-items: stretch;
+        margin: 4em auto;
+        max-width: calc(100% - 8em);
+        width: auto;
+    }
+
+    .decks {
+        width: auto;
+    }
+
+    .menuBtns {
+        flex-direction: row;
+    }
+
+    .menuBtns > * {
+        flex: 1;
+    }
+
+    .wideOnly {
+        display: none;
+    }
+}

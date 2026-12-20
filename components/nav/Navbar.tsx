@@ -23,7 +23,7 @@ export function Navbar({ className }: NavbarProps) {
         <div style={{ flex: 1 }} />
         {user && <div className={styles.user}>
             <Avatar name={user.name} image={user.image} light />
-            <Text size={12}>{user.name}</Text>
+            <Text size={12} className={styles.userName}>{user.name}</Text>
         </div>}
         <Settings />
         <DiscordPopup />

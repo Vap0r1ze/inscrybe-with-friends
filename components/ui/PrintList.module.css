@@ -21,6 +21,7 @@
 }
 
 .printName {
+    overflow: hidden;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -33,4 +34,24 @@
     background: var(--ui);
     border: 1em solid var(--flow);
     cursor: help;
+}
+
+.count {
+    position: absolute;
+    top: 2em;
+    left: 0;
+    min-width: 12em;
+    height: 12em;
+    padding: 0 1em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--flow);
+    color: var(--ui);
+    border: 1em solid var(--ui);
+    pointer-events: none;
+}
+
+.count.countNamed {
+    top: 10em;
 }
