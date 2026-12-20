@@ -50,7 +50,6 @@ const App: AppType<{ session: any }> = ({ Component, pageProps, ...appProps }) =
         }
 
         if (isClient) {
-            // @ts-ignore
             window.pusherClient = pusherClient;
             pusherClient.signin();
         };

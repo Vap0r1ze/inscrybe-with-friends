@@ -1,4 +1,5 @@
-import { FieldPos, getCircuit } from '../engine/Card';
+import { FieldPos } from '../engine/Card';
+import { getCircuit } from '../engine/field';
 import { Fight } from '../engine/Fight';
 import { positions } from '../engine/utils';
 import { rulesets } from './prints';

@@ -8,7 +8,7 @@ type EventListener = (data: any) => void;
 type RealtimeChannel = {
     bind(event: string, listener: EventListener): void;
 };
-type RealtimeClient = {
+export type RealtimeClient = {
     subscribe(channel: string): RealtimeChannel;
     unsubscribe(channel: string): void;
     signin(): void;

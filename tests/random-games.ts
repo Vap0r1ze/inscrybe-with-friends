@@ -1,6 +1,6 @@
 import seedRandom from 'seed-random';
 import { Action, ActionRes } from '@/lib/engine/Actions';
-import { getBloods, getRoomOnSac } from '@/lib/engine/Card';
+import { getBloods, getRoomOnSac } from '@/lib/engine/field';
 import { DeckCards } from '@/lib/engine/Deck';
 import { INTERNAL_ERRORS, FightError } from '@/lib/engine/Errors';
 import { Event, eventSettlers } from '@/lib/engine/Events';

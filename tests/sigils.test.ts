@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { Scenario, scenario } from './harness';
-// Must come after the harness: importing sigils.ts before prints.ts hits a circular import.
 import { sigilInfos } from '@/lib/defs/sigils';
 
-// One test per sigil, written from the sigil's description in lib/defs/sigils.ts.
+// One test per sigil, written from the sigil's description in lib/defs/sigils/.
 // The description is quoted above each group, so a failing test points at a mismatch
 // between what the card says and what the engine does.
 //

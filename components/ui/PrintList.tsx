@@ -1,5 +1,5 @@
 import styles from './PrintList.module.css';
-import { rulesets } from '@/lib/defs/prints';
+import { RulesetId, rulesets } from '@/lib/defs/prints';
 import { entries } from '@/lib/utils';
 import { CardSprite } from '../sprites/CardSprite';
 import { Text } from './Text';
@@ -9,7 +9,7 @@ import { memo, useMemo } from 'react';
 import { HoverBorder } from './HoverBorder';
 
 export interface PrintListProps {
-    ruleset: string;
+    ruleset: RulesetId;
     onSelect?: (id: string, index: number) => void;
     editable?: boolean;
     stacked?: boolean;

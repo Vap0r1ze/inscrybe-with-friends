@@ -6,7 +6,7 @@ import { SigilButton } from './inputs/SigilButton';
 import { Sprite } from './sprites/Sprite';
 import { Spritesheets } from '@/lib/spritesheets';
 import { CardSprite } from './sprites/CardSprite';
-import { rulesets } from '@/lib/defs/prints';
+import { RulesetId, rulesets } from '@/lib/defs/prints';
 import { memo } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 
@@ -46,7 +46,7 @@ export function Rulebook() {
     </AnimatePresence>;
 }
 
-function EntrySeg({ segment, ruleset }: { ruleset: string, segment: EntrySegment }) {
+function EntrySeg({ segment, ruleset }: { ruleset: RulesetId, segment: EntrySegment }) {
     if (segment.type === 'text') return <>{segment.text}</>;
     if (segment.type === 'link') return (
         <span className={styles.link} onClick={() => openInRulebook(segment.tag)}>{getEntryTagDisplay(ruleset, segment.tag)}</span>
@@ -56,7 +56,7 @@ function EntrySeg({ segment, ruleset }: { ruleset: string, segment: EntrySegment
     return null;
 }
 
-const EntryDisplay = memo(function EntryDisplay({ ruleset, entry }: { ruleset: string, entry: Entry }) {
+const EntryDisplay = memo(function EntryDisplay({ ruleset, entry }: { ruleset: RulesetId, entry: Entry }) {
     const display = (() => {
         if (entry.type === 'sigil') {
             const sigil = entry.id;

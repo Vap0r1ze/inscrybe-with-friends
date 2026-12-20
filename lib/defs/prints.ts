@@ -1,6 +1,5 @@
 import { CardPrint, Ruleset, SideDeck } from '../engine/Card';
 import { MoxType } from '../engine/constants';
-import { sigilInfos } from './sigils';
 
 const RULESETS = {
     imfComp: {
@@ -1160,10 +1159,20 @@ const RULESETS = {
     },
 } satisfies Record<string, Ruleset<true>>;
 
-export const rulesets: Record<string, Ruleset> = RULESETS;
+export type RulesetId = keyof typeof RULESETS;
+export const RULESET_IDS = Object.keys(RULESETS) as [RulesetId, ...RulesetId[]];
+/** Every card id in any ruleset. */
+export type PrintId = { [R in RulesetId]: keyof typeof RULESETS[R]['prints'] & string }[RulesetId];
 
-// Check validity of references & fill in defaults
-for (const [ruleset, { prints, sideDecks, sigilParams }] of Object.entries(rulesets)) {
+export const rulesets: Record<RulesetId, Ruleset> = RULESETS;
+
+export function isRulesetId(id: string): id is RulesetId {
+    return Object.hasOwn(RULESETS, id);
+}
+
+// Check references between cards & fill in defaults. Sigil params are checked in tests/rulesets.test.ts,
+// since importing sigils here would create a circular import.
+for (const { prints, sideDecks } of Object.values(rulesets)) {
     for (const [id, card] of Object.entries(prints) as [string, CardPrint][]) {
         if (card.evolution && !Object.hasOwn(prints, card.evolution))
             throw new Error(`Card ${card.name} references invalid evolution ${card.evolution}`);
@@ -1178,11 +1187,5 @@ for (const [ruleset, { prints, sideDecks, sigilParams }] of Object.entries(rules
     for (const [, sideDeck] of Object.entries(sideDecks) as [string, SideDeck][]) {
         if (sideDeck.repeat && !Object.hasOwn(prints, sideDeck.repeat[1]))
             throw new Error(`Side deck ${sideDeck.name} references invalid print ${sideDeck.repeat[1]}`);
-    }
-    for (const [sigil, params] of Object.entries(sigilParams)) {
-        for (let i = 0; i < params.length; i++) {
-            if (sigilInfos[sigil].params?.[i] === 'print' && !prints[params[i]])
-                throw new Error(`Params for ${sigil} in ${ruleset} references invalid print ${params[i]}`);
-        }
     }
 }

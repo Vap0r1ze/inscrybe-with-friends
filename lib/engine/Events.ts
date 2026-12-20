@@ -289,3 +289,12 @@ export function translateEvent(event: Event, side: FightSide, forClient: boolean
     }
     return event;
 }
+
+/**
+ * Apply one event to a fight. The cast lives here because TypeScript can't correlate `event.type`
+ * with its settler. Clients settle onto their own one-sided view of the fight (`Fight<'player'>`).
+ */
+export function settleEvent<S extends FightSide>(fight: Fight<S>, event: Event) {
+    const settle = eventSettlers[event.type] as unknown as (fight: Fight<S>, event: Event) => void;
+    settle(fight, event);
+}

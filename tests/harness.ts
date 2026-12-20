@@ -6,14 +6,14 @@ import { FIGHT_SIDES, Fight, FightSide, Phase, createFight } from '@/lib/engine/
 import { FightHost, createFightHost, createTick } from '@/lib/engine/Host';
 import { FightTick, handleAction, handleEvents, handleResponse } from '@/lib/engine/Tick';
 import { defaultFightOptions } from '@/lib/online/z';
-import { rulesets } from '@/lib/defs/prints';
+import { RulesetId, rulesets } from '@/lib/defs/prints';
 import { Sigil } from '@/lib/defs/sigils';
 import { clone } from '@/lib/utils';
 
 type Lanes = (string | null)[];
 
 export interface ScenarioOpts {
-    ruleset?: string;
+    ruleset?: RulesetId;
     lanes?: number;
     /** Print ids per lane; `null` for an empty lane. */
     field?: Partial<Record<FightSide, Lanes>>;
@@ -76,7 +76,7 @@ export class Scenario {
         });
     }
 
-    private card(printId: string, ruleset: string): Card {
+    private card(printId: string, ruleset: RulesetId): Card {
         const { prints } = rulesets[ruleset];
         if (!prints[printId]) throw new Error(`Unknown print ${printId}`);
         return initCardFromPrint(prints, printId);

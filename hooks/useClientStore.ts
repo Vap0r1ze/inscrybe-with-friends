@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { createContext, useCallback, useContext, useMemo, useRef } from 'react';
 import { FIGHT_SIDES, Fight } from '@/lib/engine/Fight';
 import { FightPacket } from '@/lib/engine/Tick';
-import { Event, eventSettlers } from '@/lib/engine/Events';
+import { Event, settleEvent } from '@/lib/engine/Events';
 import { useGameStore } from './useGameStore';
 import { Action, ActionRes, PlayerMessage } from '@/lib/engine/Actions';
 import { clone } from '@/lib/utils';
@@ -257,8 +257,7 @@ export function useWinner() {
 function commitEvents(client: FightClient, events: Event[]) {
     const [fight, dirtyPaths] = createTrap(client.fight);
     for (const event of events) {
-        // @ts-ignore
-        eventSettlers[event.type](fight, event);
+        settleEvent(fight, event);
 
         // Fix displaced indexes
         if (client.holding != null && event.type === 'play' && event.fromHand?.[0] === 'player') {

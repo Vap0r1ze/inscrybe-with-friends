@@ -1,5 +1,5 @@
-import { rulesets } from '@/lib/defs/prints';
-import { Sigil, sigilInfos } from '@/lib/defs/sigils';
+import { RULESET_IDS, RulesetId, rulesets } from '@/lib/defs/prints';
+import { isSigil, sigilInfos } from '@/lib/defs/sigils';
 import { join } from '@/lib/utils';
 import { useMemo } from 'react';
 import { create } from 'zustand';
@@ -36,7 +36,7 @@ const BASE_ENTRIES = 'power health blood bones energy mox activate'.split(' ');
 
 interface RulebookStore {
     entry: Entry | null;
-    currentRuleset: string;
+    currentRuleset: RulesetId;
     open(entry: Entry): void;
     close(): void;
 }
@@ -44,7 +44,7 @@ interface RulebookStore {
 export const useRulebook = create<RulebookStore>(
     (set, get) => ({
         entry: null,
-        currentRuleset: Object.keys(rulesets)[0],
+        currentRuleset: RULESET_IDS[0],
         open: (entry) => set({ entry }),
         close: () => set({ entry: null }),
     }),
@@ -109,12 +109,12 @@ export function useEntryData(): EntryData | null {
     }, [entry, ruleset]);
 }
 
-export function getEntryData(entry: Entry | null, ruleset: string): EntryData | null {
+export function getEntryData(entry: Entry | null, ruleset: RulesetId): EntryData | null {
     if (!entry) return null;
     if (entry.type === 'sigil') {
-        const sigil = entry.id as Sigil;
+        const sigil = entry.id;
+        if (!isSigil(sigil)) return console.warn('Missing sigil entry: %o', sigil), null;
         const info = sigilInfos[sigil];
-        if (!info) return console.warn('Missing sigil entry: %o', sigil), null;
         const segments = info.description.split(/(\{.+?\}|\[.+?\])/).filter(s => s).map((frag): EntrySegment => {
             format: if (frag.startsWith('{')) {
                 const paramIdx = +frag.slice(1, -1);
@@ -177,16 +177,16 @@ export function getEntryData(entry: Entry | null, ruleset: string): EntryData | 
 
 export function isEntryValid(entry: Entry) {
     if (entry.type === 'base') return BASE_ENTRIES.includes(entry.id);
-    if (entry.type === 'sigil') return !!sigilInfos[entry.id];
+    if (entry.type === 'sigil') return isSigil(entry.id);
     if (entry.type === 'print') return Object.values(rulesets).some(({ prints }) => !!prints[entry.id]);
 }
 
-export function getEntryTagDisplay(ruleset: string, entryTag: string) {
+export function getEntryTagDisplay(ruleset: RulesetId, entryTag: string) {
     const match = matchEntryTag(entryTag);
     const entry = parseEntryTag(entryTag);
     if (!entry) return '(Missing Entry)';
     let text = entry.id;
-    if (entry.type === 'sigil') text = sigilInfos[entry.id]?.name;
+    if (entry.type === 'sigil' && isSigil(entry.id)) text = sigilInfos[entry.id].name;
     if (entry.type === 'print') text = rulesets[ruleset].prints[entry.id]?.name;
     if (match?.text) text = match.text;
     return text;

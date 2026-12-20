@@ -1,5 +1,5 @@
 import styles from './edit-decks.module.css';
-import { rulesets } from '@/lib/defs/prints';
+import { RULESET_IDS, RulesetId, isRulesetId, rulesets } from '@/lib/defs/prints';
 import { entries } from '@/lib/utils';
 import { useCallback, useEffect, useState } from 'react';
 import { isCardsDirty, useDeckSync } from '@/hooks/useDeckStore';
@@ -23,7 +23,7 @@ function useDeck(init: DeckCards) {
 export default function EditDecks() {
     const [selectedDeckId, setSelectedDeckId] = useState<string | null>(null);
     const [deckNameInput, setDeckName] = useState('');
-    const [selectedRuleset, setSelectedRuleset] = useState(Object.keys(rulesets)[0]);
+    const [selectedRuleset, setSelectedRuleset] = useState<RulesetId>(RULESET_IDS[0]);
     // TODO: unpair side-decks from rulesets, (add 'custom' option for when side deck isnt part of ruleset)
     const [defaultSideDeckId, defaultSideDeck] = Object.entries(rulesets[selectedRuleset].sideDecks)[0];
     const [selectedSideDeck, setSelectedSideDeck] = useState(defaultSideDeckId);
@@ -126,7 +126,7 @@ export default function EditDecks() {
         deleteDeck(id);
     };
     const onChangeRuleset = (id: string) => {
-        if (id === selectedRuleset) return;
+        if (id === selectedRuleset || !isRulesetId(id)) return;
         const defaultSideDeck = Object.keys(rulesets[id].sideDecks)[0];
         setSelectedRuleset(id);
         setSelectedSideDeck(defaultSideDeck);

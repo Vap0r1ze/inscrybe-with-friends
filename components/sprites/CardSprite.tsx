@@ -1,7 +1,8 @@
 import styles from './Card.module.css';
 import classNames from 'classnames';
 import { memo } from 'react';
-import { CardPrint, CardState, CircuitSlot, FieldPos, getCardPower, getCircuit } from '@/lib/engine/Card';
+import { CardPrint, CardState, FieldPos, getCardPower } from '@/lib/engine/Card';
+import { CircuitSlot, getCircuit } from '@/lib/engine/field';
 import { CostSprite } from './CostSprite';
 import { Asset } from './Asset';
 import { StatSprite } from './StatSprite';

@@ -12,6 +12,11 @@ declare namespace NodeJS {
     }
 }
 
+interface Window {
+    /** Exposed for debugging in the browser console. */
+    pusherClient?: import('./lib/pusher').RealtimeClient;
+}
+
 type Writeable<T> = { -readonly [P in keyof T]: T[P] };
 type OmitNever<T> = Pick<T, { [K in keyof T]: T[K] extends never ? never : K }[keyof T]>;
 type Extends<T, U extends T> = T extends U ? true : false;

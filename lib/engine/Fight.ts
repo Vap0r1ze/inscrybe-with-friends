@@ -1,4 +1,5 @@
 import { Card } from './Card';
+import type { RulesetId } from '../defs/prints';
 import { fromEntries } from '../utils';
 import { ActionReq } from './Actions';
 import { DECK_TYPES, DeckType, DeckCards } from './Deck';
@@ -23,7 +24,7 @@ export interface FightOptions {
     startingHand: number;
     lives: number;
     hammersPerTurn: number;
-    ruleset: string;
+    ruleset: RulesetId;
 }
 
 export interface Fight<InclSide extends FightSide = never> {

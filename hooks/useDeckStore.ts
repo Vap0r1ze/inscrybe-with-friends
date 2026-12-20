@@ -1,3 +1,4 @@
+import { RulesetId } from '@/lib/defs/prints';
 import { DeckCards } from '@/lib/engine/Deck';
 import { RouterOutputs, trpc } from '@/lib/trpc';
 import { create } from 'zustand';
@@ -51,7 +52,7 @@ export function isCardsDirty(deckId: string, cards?: DeckCards) {
 
 export type DeckSave = {
     name: string;
-    ruleset: string;
+    ruleset: RulesetId;
     cards: DeckCards;
 };
 export function useDeckSync() {

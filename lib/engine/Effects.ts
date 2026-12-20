@@ -3,7 +3,7 @@ import { Card, CardInfo, CardPos, CardPrint, CardState, FieldPos, HandPos, Rules
 import { Event } from './Events';
 import { FIGHT_SIDES, Fight, FightSide } from './Fight';
 import { FightTick } from './Tick';
-import { Sigil, SigilParamMap, SigilPos, sigils } from '../defs/sigils';
+import { Sigil, SigilPos, sigils } from '../defs/sigils';
 import { positions } from './utils';
 import { ErrorType, FightError } from './Errors';
 import { rulesets } from '../defs/prints';
@@ -12,7 +12,8 @@ import { array as toposort } from 'toposort';
 
 export type EffectTargets = Partial<Record<Exclude<EffectTarget, 'global'>, CardPos>>;
 export type EffectTarget = 'played' | 'drawn' | 'attackee' | 'opposing' | 'global';
-export type EffectTriggers<S extends Sigil = never> = {
+/** `Params` is the sigil's param values, e.g. `[string]` for `params: ['print']`. */
+export type EffectTriggers<Params = never> = {
     requests?: {
         [T in Event['type']]?: {
             callFor(this: NoopCardContext, event: Event<T>): [FightSide, ActionReq] | null;
@@ -20,14 +21,14 @@ export type EffectTriggers<S extends Sigil = never> = {
         };
     };
     preSettleWrite?: {
-        [T in Event['type']]?: (this: CardContext, event: Event<T>, params: SigilParamMap[S]) => void;
+        [T in Event['type']]?: (this: CardContext, event: Event<T>, params: Params) => void;
     };
     preSettleRead?: {
-        [T in Event['type']]?: (this: ReaderCardContext, event: Readonly<Event<T>>, params: SigilParamMap[S]) => void;
+        [T in Event['type']]?: (this: ReaderCardContext, event: Readonly<Event<T>>, params: Params) => void;
     };
     postSettle?: {
         // TODO: type as Readonly<SettledEvent<T>>
-        [T in Event['type']]?: (this: ReaderCardContext, event: Readonly<Event<T>>, params: SigilParamMap[S]) => void;
+        [T in Event['type']]?: (this: ReaderCardContext, event: Readonly<Event<T>>, params: Params) => void;
     };
 };
 export type ActiveSigils = Record<keyof EffectTriggers, SigilPos[]>;
@@ -36,8 +37,10 @@ export type ReaderCardContext = Omit<CardContext, 'cancel' | 'cancelDefault'>;
 export type NoopCardContext = Omit<ReaderCardContext, 'createEvent'>;
 export type CardContext = EffectContext & {
     pos: CardPos;
-    readonly fieldPos?: FieldPos;
-    readonly handPos?: HandPos;
+    /** Where the card is on the field. Throws if the card is in a hand. */
+    readonly fieldPos: FieldPos;
+    /** Where the card is in its owner's hand. Throws if the card is on the field. */
+    readonly handPos: HandPos;
     readonly cardPrint: Readonly<CardPrint>;
     readonly card: Readonly<Card>;
     readonly side: FightSide;
@@ -60,6 +63,23 @@ export type EffectContext = {
     getCard(pos: FieldPos): Readonly<Card> | null;
     getPower(pos: FieldPos): number | null;
 };
+/** Events can carry marks (see `tryMark`) as symbol keys, so an effect only runs once per event. */
+type Markable = Event & Partial<Record<symbol, boolean>>;
+
+/** Copies `tryMark` marks to another event, e.g. when an event is put back on the queue. */
+export function copyMarks(from: Event, to: Event) {
+    for (const key of Object.getOwnPropertySymbols(from)) (to as Markable)[key] = (from as Markable)[key];
+}
+
+type HookKind = 'preSettleWrite' | 'preSettleRead' | 'postSettle';
+
+/** Calls a sigil's hook for an event, passing the ruleset's params for that sigil. */
+export function runSigilHook(kind: HookKind, ctx: CardContext, sigil: Sigil, event: Event, params: unknown) {
+    // Each hook is typed for its own event type and params; the active-sigil lookup guarantees they match.
+    const hook = sigils[sigil][kind]?.[event.type] as ((this: CardContext, event: Event, params: unknown) => void) | undefined;
+    hook?.call(ctx, event, params);
+}
+
 export type EffectSignals = { event: boolean, default: boolean, prepend: Event[] };
 
 export function createEffectContext(tick: FightTick, event: Event, targets: EffectTargets, signals: EffectSignals, stack: Event[]): EffectContext {
@@ -82,10 +102,11 @@ export function createEffectContext(tick: FightTick, event: Event, targets: Effe
             signals.default = true;
         },
         tryMark(tag) {
-            // @ts-ignore
-            if (event[Symbol.for(tag)]) return false;
-            // @ts-ignore
-            return event[Symbol.for(tag)] = true;
+            const marks = event as Markable;
+            const key = Symbol.for(tag);
+            if (marks[key]) return false;
+            marks[key] = true;
+            return true;
         },
 
         get prints() {
@@ -117,33 +138,29 @@ export function createCardContext(tick: FightTick, effectCtx: EffectContext, pos
         pos,
 
         get fieldPos() {
-            if (!this.pos) throw FightError.create(ErrorType.InvalidPositionAccess);
-            const [area, pos] = this.pos;
-            if (area === 'field') return pos;
+            if (this.pos?.[0] !== 'field') throw FightError.create(ErrorType.InvalidPositionAccess, 'This card is not on the field');
+            return this.pos[1];
         },
         get handPos() {
-            if (!this.pos) throw FightError.create(ErrorType.InvalidPositionAccess);
-            const [area, pos] = this.pos;
-            if (area === 'hand') return pos;
+            if (this.pos?.[0] !== 'hand') throw FightError.create(ErrorType.InvalidPositionAccess, 'This card is not in a hand');
+            return this.pos[1];
         },
         get cardPrint() {
             return this.prints[this.card.print];
         },
         get card() {
-            if (this.handPos != null) {
-                const [side, idx] = this.handPos;
-                return tick.fight.hands[side][idx];
-            } else if (this.fieldPos != null) {
-                return this.getCard(this.fieldPos)!;
-            };
-            throw FightError.create(ErrorType.InvalidPositionAccess);
+            if (!this.pos) throw FightError.create(ErrorType.InvalidPositionAccess);
+            const [area, [side, idx]] = this.pos;
+            if (area === 'hand') return tick.fight.hands[side][idx];
+            return this.getCard([side, idx])!;
         },
         get side() {
-            return (this.fieldPos?.[0] ?? this.handPos?.[0])!;
+            if (!this.pos) throw FightError.create(ErrorType.InvalidPositionAccess);
+            return this.pos[1][0];
         },
         get isPlayed() {
-            if (!this.targets.played || !this.fieldPos) return false;
-            return positions.isSame(this.targets.played, ['field', this.fieldPos]);
+            if (!this.targets.played || this.pos?.[0] !== 'field') return false;
+            return positions.isSame(this.targets.played, this.pos);
         },
     };
 }

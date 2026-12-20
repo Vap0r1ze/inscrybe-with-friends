@@ -1,5 +1,6 @@
 import { FightTick } from './Tick';
 import { DeckType } from './Deck';
+import type { Sigil } from '../defs/sigils';
 
 export type Action<T extends keyof ActionMap = keyof ActionMap> = T extends keyof ActionMap ? (ActionMap[T] & { type: T }) : never;
 export type ActionRes<T extends keyof ResponseMap = keyof ResponseMap> = T extends keyof ResponseMap ? (ResponseMap[T] & { type: T }) : never;
@@ -19,7 +20,7 @@ type ActionMap = {
     hammer: { lane: number };
     play: { card: number; lane: number; sacs?: number[] };
 
-    activate: { lane: number; sigil: string };
+    activate: { lane: number; sigil: Sigil };
 };
 
 type ResponseMap = {

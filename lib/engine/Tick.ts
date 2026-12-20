@@ -1,10 +1,11 @@
 import { Action, ActionRes, isActionInvalid } from './Actions';
-import { CardPos, getBloods, getCardPower, getMoxes, getRoomOnSac, initCardFromPrint } from './Card';
+import { CardPos, getCardPower, initCardFromPrint } from './Card';
+import { getBloods, getMoxes, getRoomOnSac } from './field';
 import { Event, eventSettlers, isEventInvalid, translateEvent } from './Events';
 import { FIGHT_SIDES, Fight, FightSide } from './Fight';
 import { rulesets } from '../defs/prints';
-import { Sigil, sigils } from '../defs/sigils';
-import { getActiveSigils, createEffectContext, createCardContext, defaultEffects, getTargets, EffectSignals } from './Effects';
+import { sigils } from '../defs/sigils';
+import { getActiveSigils, createEffectContext, createCardContext, defaultEffects, getTargets, EffectSignals, copyMarks, runSigilHook } from './Effects';
 import { ErrorType, FightError } from './Errors';
 import { clone } from '../utils';
 import { FightAdapter, FightHost } from './Host';
@@ -178,7 +179,7 @@ export async function handleAction(tick: FightTick, side: FightSide, action: Act
         case 'activate': {
             const card = tick.fight.field[side][action.lane];
             if (card == null) throw FightError.create(ErrorType.InvalidAction, 'You cannot activate a lane that is empty');
-            if (!card.state.sigils.includes(action.sigil as Sigil))
+            if (!card.state.sigils.includes(action.sigil))
                 throw FightError.create(ErrorType.InvalidAction, 'This card does not have that sigil');
             stack.push({ type: 'activate', pos: [side, action.lane] });
             break;
@@ -256,8 +257,7 @@ async function settleEvents(tick: FightTick) {
 
         for (const sigilPos of preSettleSigils.preSettleWrite) {
             cardCtx.pos = sigilPos[0];
-            // @ts-ignore
-            sigils[sigilPos[1]].preSettleWrite![event.type]!.call(cardCtx, event, ruleset.sigilParams[sigilPos[1]]);
+            runSigilHook('preSettleWrite', cardCtx, sigilPos[1], event, ruleset.sigilParams[sigilPos[1]]);
         }
         if (signals.event) {
             tick.logger?.debug('Event was cancelled!');
@@ -268,8 +268,7 @@ async function settleEvents(tick: FightTick) {
             throw FightError.create(ErrorType.InvalidEvent);
         }
         if (signals.prepend.length) {
-            // @ts-ignore
-            for (const key of Object.getOwnPropertySymbols(event)) originalEvent[key] = event[key];
+            copyMarks(event, originalEvent);
             tick.queue.unshift(...signals.prepend, originalEvent);
             tick.logger?.debug(`Delayed by ${signals.prepend.length} events: ${JSON.stringify(signals.prepend.map(e => e.type))}`);
             continue;
@@ -280,8 +279,7 @@ async function settleEvents(tick: FightTick) {
 
         for (const sigilPos of preSettleSigils.preSettleRead) {
             cardCtx.pos = sigilPos[0];
-            // @ts-ignore
-            sigils[sigilPos[1]].preSettleRead![event.type]!.call(cardCtx, clone(event), ruleset.sigilParams[sigilPos[1]]);
+            runSigilHook('preSettleRead', cardCtx, sigilPos[1], clone(event), ruleset.sigilParams[sigilPos[1]]);
         }
 
         await fillEvent(tick, event);
@@ -297,8 +295,7 @@ async function settleEvents(tick: FightTick) {
 
         for (const sigilPos of postSettleSigils.postSettle) {
             cardCtx.pos = sigilPos[0];
-            // @ts-ignore
-            sigils[sigilPos[1]].postSettle![event.type]!.call(cardCtx, clone(event), ruleset.sigilParams[sigilPos[1]]);
+            runSigilHook('postSettle', cardCtx, sigilPos[1], clone(event), ruleset.sigilParams[sigilPos[1]]);
         }
 
         let waitingFor: FightHost['waitingFor'] | null = null;

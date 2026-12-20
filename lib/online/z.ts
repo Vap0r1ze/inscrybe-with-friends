@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { RULESET_IDS, RulesetId } from '../defs/prints';
+import { Sigil, isSigil } from '../defs/sigils';
 import { FightFeatures, FightOptions, FightSide } from '../engine/Fight';
 import { DeckCards, DeckType } from '../engine/Deck';
 import { Action, ActionRes, PlayerMessage } from '../engine/Actions';
@@ -15,10 +17,10 @@ export const zFightOptions = z.object({
     startingHand: z.number(),
     lives: z.number(),
     hammersPerTurn: z.number(),
-    ruleset: z.string(),
+    ruleset: z.enum(RULESET_IDS),
 }) satisfies z.ZodType<FightOptions>;
 
-export const defaultFightOptions = (ruleset = 'imfComp'): FightOptions => ({
+export const defaultFightOptions = (ruleset: RulesetId = 'imfComp'): FightOptions => ({
     features: [],
     lanes: 4,
     lives: 2,
@@ -79,7 +81,7 @@ export const zAction = z.union([
     z.object({
         type: z.literal('activate'),
         lane: z.number(),
-        sigil: z.string(),
+        sigil: z.custom<Sigil>(value => typeof value === 'string' && isSigil(value), 'Unknown sigil'),
     }),
 ]) satisfies z.ZodType<Action>;
 

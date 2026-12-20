@@ -7,8 +7,10 @@ import { memo, useCallback, useEffect, useMemo } from 'react';
 import { HoverBorder } from '../ui/HoverBorder';
 import { CardSprite } from '../sprites/CardSprite';
 import { rulesets } from '@/lib/defs/prints';
+import { Sigil } from '@/lib/defs/sigils';
 import { useSet } from '@/hooks/useSet';
-import { FieldPos, getBloods, getCircuit, getRoomOnSac } from '@/lib/engine/Card';
+import { FieldPos } from '@/lib/engine/Card';
+import { getBloods, getCircuit, getRoomOnSac } from '@/lib/engine/field';
 import { PlayedCard } from './animations/PlayedCard';
 import { AnimatePresence } from 'motion/react';
 import { FIGHT_SIDES } from '@/lib/engine/Fight';
@@ -81,7 +83,7 @@ export const Board = memo(function Board() {
         setHolding(null);
         setHammering(false);
     };
-    const onActivate = useCallback((lane: number, sigil: string) => {
+    const onActivate = useCallback((lane: number, sigil: Sigil) => {
         if (pending) return;
         sendAction('activate', { lane, sigil }, {
             InsufficientResources: () => triggerSound('error'),
@@ -91,7 +93,7 @@ export const Board = memo(function Board() {
     }, [pending, sendAction, setHolding, setHammering]);
 
     const onActivateLane = useMemo(() => {
-        return Array.from({ length: field.player.length }, (card, i) => (sigil: string) => onActivate(i, sigil));
+        return Array.from({ length: field.player.length }, (card, i) => (sigil: Sigil) => onActivate(i, sigil));
     }, [field.player.length, onActivate]);
 
     useEffect(() => {

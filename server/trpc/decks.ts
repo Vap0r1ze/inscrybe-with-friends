@@ -2,6 +2,7 @@ import { protectedProcedure, router } from '@/server/trpc';
 import { prisma } from '../db';
 import { TRPCError } from '@trpc/server';
 import { z } from 'zod';
+import { RULESET_IDS } from '@/lib/defs/prints';
 import { zDeckCards } from '@/lib/online/z';
 
 export const deckRouter = router({
@@ -24,7 +25,7 @@ export const deckRouter = router({
         .input(z.object({
             id: z.string().optional(),
             name: z.string(),
-            ruleset: z.string(),
+            ruleset: z.enum(RULESET_IDS),
             cards: zDeckCards,
         }))
         .mutation(async ({ ctx, input }) => {

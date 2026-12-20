@@ -1,7 +1,7 @@
 import styles from './Status.module.css';
 import { useFight } from '@/hooks/useClientStore';
 import { rulesets } from '@/lib/defs/prints';
-import { getBloods, getMoxes } from '@/lib/engine/Card';
+import { getBloods, getMoxes } from '@/lib/engine/field';
 import { MoxType } from '@/lib/engine/constants';
 import { FightSide } from '@/lib/engine/Fight';
 import { Sprite } from '../../sprites/Sprite';
