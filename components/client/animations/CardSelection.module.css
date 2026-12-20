@@ -21,8 +21,11 @@
     z-index: 5;
 }
 
-.cards:not(.disabled) .card:hover {
-    margin: 0 max(0px, calc((44em * var(--c-sel-len) - var(--c-sel-w) + var(--c-sel-pad)) / (var(--c-sel-len) - 1)));
+/* Only a real hover spreads the hand: a touch leaves :hover stuck on the tapped card. */
+@media (hover: hover) {
+    .cards:not(.disabled) .card:hover {
+        margin: 0 max(0px, calc((44em * var(--c-sel-len) - var(--c-sel-w) + var(--c-sel-pad)) / (var(--c-sel-len) - 1)));
+    }
 }
 
 .card.selected {
