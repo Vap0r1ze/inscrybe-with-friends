@@ -1,5 +1,5 @@
 import { Action, ActionRes } from '@/lib/engine/Actions';
-import { Card, initCardFromPrint } from '@/lib/engine/Card';
+import { Card, getCardPower, initCardFromPrint } from '@/lib/engine/Card';
 import { DeckCards } from '@/lib/engine/Deck';
 import { Event } from '@/lib/engine/Events';
 import { FIGHT_SIDES, Fight, FightSide, Phase, createFight } from '@/lib/engine/Fight';
@@ -7,6 +7,7 @@ import { FightHost, createFightHost, createTick } from '@/lib/engine/Host';
 import { FightTick, handleAction, handleEvents, handleResponse } from '@/lib/engine/Tick';
 import { defaultFightOptions } from '@/lib/online/z';
 import { rulesets } from '@/lib/defs/prints';
+import { Sigil } from '@/lib/defs/sigils';
 import { clone } from '@/lib/utils';
 
 type Lanes = (string | null)[];
@@ -91,6 +92,15 @@ export class Scenario {
 
     printAt(side: FightSide, lane: number) {
         return this.at(side, lane)?.print ?? null;
+    }
+
+    powerAt(side: FightSide, lane: number) {
+        return getCardPower(rulesets[this.fight.opts.ruleset].prints, this.fight, [side, lane]);
+    }
+
+    /** Adds extra sigils to a card already on the field, for sigils no card print has. */
+    addSigils(side: FightSide, lane: number, ...sigils: Sigil[]) {
+        this.at(side, lane)!.state.sigils.push(...sigils);
     }
 
     hand(side: FightSide) {
