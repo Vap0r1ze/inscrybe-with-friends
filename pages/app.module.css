@@ -15,8 +15,11 @@
     font-size: 0.1875em;
 }
 
+/* Pages scroll inside the screen, so the screen effects, scanlines and version tag stay put */
 .main {
     grid-area: main;
+    overflow-x: hidden;
+    overflow-y: auto;
 }
 
 .nav {
