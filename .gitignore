@@ -23,6 +23,7 @@ dump.rdb
 prisma/dev.db
 prisma/dev.db-*
 scripts/seed
+screenshots/
 
 # vercel
 .vercel
