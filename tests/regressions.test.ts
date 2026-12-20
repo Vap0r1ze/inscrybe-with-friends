@@ -102,9 +102,23 @@ describe('Hoarder', () => {
         expect(checkInvariants(s.host)).toEqual([]);
     });
 
-    // Known bug: handleResponse calls the async onResponse without awaiting it, so this
-    // error becomes an unhandled rejection and the bad response is accepted anyway.
-    it.todo('rejects a card that was not offered');
+    // handleResponse didn't await onResponse, so this error became an unhandled rejection
+    // and the bad response was accepted anyway.
+    it('rejects a card that was not offered', async () => {
+        const s = scenario({
+            hands: { player: ['magpie'] },
+            field: { player: ['squirrel', 'squirrel'] },
+            decks: { player: { main: ['stoat', 'wolf', 'adder'] } },
+        });
+        await playMagpie(s);
+        const req = s.host.waitingFor?.req;
+
+        const err = await s.respond('player', { type: 'chooseDraw', idx: 5 }).catch(e => e);
+        expect(err.type).toBe('InvalidAction');
+        expect(s.host.waitingFor?.req).toEqual(req);
+        expect(s.hand('player')).toEqual([]);
+        expect(s.host.decks.player.main).toEqual([0, 1, 2]);
+    });
 });
 
 describe('Fledgling', () => {
@@ -185,10 +199,9 @@ describe('Detonator', () => {
     });
 });
 
-// Bugs found by the random games that aren't fixed yet. `it.fails` passes while the bug exists,
-// so once one is fixed its test starts failing: change it to a normal `it` then.
-describe('known bugs', () => {
-    it.fails('Dam Builder on an edge lane only builds inside the board', async () => {
+// Bugs found by the random games.
+describe('random game finds', () => {
+    it('Dam Builder on an edge lane only builds inside the board', async () => {
         const s = scenario({ hands: { player: ['beaver'] }, field: { player: ['squirrel', 'squirrel', null, null] } });
         await s.act('player', { type: 'play', card: 0, lane: 3, sacs: [0, 1] });
         await s.act('player', { type: 'play', card: 0, lane: 3 });
@@ -196,7 +209,7 @@ describe('known bugs', () => {
         expect(Object.keys(s.fight.field.player)).toEqual(['0', '1', '2', '3']);
     });
 
-    it.fails('Bellist on the first lane only builds inside the board', async () => {
+    it('Bellist on the first lane only builds inside the board', async () => {
         const s = scenario({ hands: { player: ['theDaus'] }, field: { player: [null, null, 'squirrel', 'squirrel'] } });
         await s.act('player', { type: 'play', card: 0, lane: 0, sacs: [2, 3] });
         await s.act('player', { type: 'play', card: 0, lane: 0 });
@@ -206,14 +219,14 @@ describe('known bugs', () => {
 
     // The board UI blocks this with getRoomOnSac, but the engine accepts it and the player is
     // then stuck: they must play the card and have nowhere to put it.
-    it.fails('refuses a sacrifice that leaves no room for the card', async () => {
+    it('refuses a sacrifice that leaves no room for the card', async () => {
         const s = scenario({ hands: { player: ['stoat'] }, field: { player: ['cat', 'squirrel', 'squirrel', 'squirrel'] } });
         await expect(s.act('player', { type: 'play', card: 0, lane: 0, sacs: [0] })).rejects.toThrow();
     });
 
     // It throws InvalidPositionAccess, which is treated as an internal engine error, instead of
     // rejecting the move like other "you can't do that" cases.
-    it.fails('Energy Gun with nothing across rejects the move as a player error', async () => {
+    it('Energy Gun with nothing across rejects the move as a player error', async () => {
         const s = scenario({ field: { player: ['plasmaJimmy'] }, energy: { player: 6 } });
         const err = await s.act('player', { type: 'activate', lane: 0, sigil: 'activatedDealDamage' }).catch(e => e);
         expect(err.type).toBe('InvalidAction');

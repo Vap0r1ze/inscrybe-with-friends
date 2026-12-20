@@ -8,10 +8,7 @@ const GAMES = Number(process.env.RANDOM_GAMES ?? 300);
  * so new problems stay visible. Each has a matching todo in regressions.test.ts: remove the entry
  * here once that bug is fixed.
  */
-const KNOWN_ISSUES = [
-    // Dam Builder and Bellist on an edge lane create a card outside the board.
-    /field has cards outside the board/,
-];
+const KNOWN_ISSUES: RegExp[] = [];
 
 describe('random games', () => {
     it(`${GAMES} seeded games finish without breaking any invariant`, async () => {

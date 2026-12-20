@@ -1,5 +1,5 @@
 import { Action, ActionRes, isActionInvalid } from './Actions';
-import { CardPos, getBloods, getCardPower, getMoxes, initCardFromPrint } from './Card';
+import { CardPos, getBloods, getCardPower, getMoxes, getRoomOnSac, initCardFromPrint } from './Card';
 import { Event, eventSettlers, isEventInvalid, translateEvent } from './Events';
 import { FIGHT_SIDES, Fight, FightSide } from './Fight';
 import { rulesets } from '../defs/prints';
@@ -70,7 +70,7 @@ export async function handleResponse(tick: FightTick, side: FightSide, res: Acti
     }];
 
     const effectCtx = createEffectContext(tick, event, targets, { default: false, event: false, prepend: [] }, stack);
-    sigils[sigil].requests![event.type]!.onResponse.call(effectCtx, event as never, res, req);
+    await sigils[sigil].requests![event.type]!.onResponse.call(effectCtx, event as never, res, req);
 
     tick.host.waitingFor = null;
     tick.queue.unshift(...stack);
@@ -130,6 +130,8 @@ export async function handleAction(tick: FightTick, side: FightSide, action: Act
 
                 const sacsAmount = sacBloods.reduce((a, b) => a + b, 0);
                 if (sacsAmount < print.cost.amount) throw sacError;
+                if (getRoomOnSac(tick.fight.field[side], sacs) === 0)
+                    throw FightError.create(ErrorType.InvalidAction, 'There would be no space left to play this card');
 
                 for (const lane of action.sacs) stack.push({ type: 'perish', pos: [side, lane], cause: 'sac' });
                 stack.push({ type: 'mustPlay', side, card: action.card });

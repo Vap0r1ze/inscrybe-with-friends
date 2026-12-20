@@ -342,14 +342,14 @@ const SIGIL_EFFECTS = {
         runAs: 'played',
         postSettle: {
             play(event, [print]) {
-                this.createEvent('play', {
-                    pos: [this.side, event.pos[1] - 1],
-                    card: this.initCard(print),
-                });
-                this.createEvent('play', {
-                    pos: [this.side, event.pos[1] + 1],
-                    card: this.initCard(print),
-                });
+                const lanes = this.tick.fight.field[this.side].length;
+                for (const lane of [event.pos[1] - 1, event.pos[1] + 1]) {
+                    if (lane < 0 || lane >= lanes) continue;
+                    this.createEvent('play', {
+                        pos: [this.side, lane],
+                        card: this.initCard(print),
+                    });
+                }
             },
         },
     },
@@ -439,14 +439,14 @@ const SIGIL_EFFECTS = {
         runAs: 'played',
         postSettle: {
             play(event, [print]) {
-                this.createEvent('play', {
-                    pos: [this.side, event.pos[1] - 1],
-                    card: this.initCard(print),
-                });
-                this.createEvent('play', {
-                    pos: [this.side, event.pos[1] + 1],
-                    card: this.initCard(print),
-                });
+                const lanes = this.tick.fight.field[this.side].length;
+                for (const lane of [event.pos[1] - 1, event.pos[1] + 1]) {
+                    if (lane < 0 || lane >= lanes) continue;
+                    this.createEvent('play', {
+                        pos: [this.side, lane],
+                        card: this.initCard(print),
+                    });
+                }
             },
         },
     },
@@ -1050,7 +1050,7 @@ const SIGIL_EFFECTS = {
                 if (this.tick.fight.players[side].energy[0] < cost) throw FightError.create(ErrorType.InsufficientResources, 'Not enough energy.');
                 const targetPos = positions.opposing(event.pos);
                 const target = this.getCard(targetPos);
-                if (!target) throw FightError.create(ErrorType.InvalidPositionAccess, 'Energy Gun must attack a card.');
+                if (!target) throw FightError.create(ErrorType.InvalidAction, 'Energy Gun must attack a card.');
                 this.createEvent('energySpend', {
                     side,
                     amount: cost,
