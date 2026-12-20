@@ -2,11 +2,12 @@ import { useFrame } from '@/hooks/useFrames';
 
 export default function Filters() {
     const [frame] = useFrame(10);
-    // FIXME: firefox
 
+    // The svg must stay rendered (not display: none) or Firefox drops the filters,
+    // and every filter pins sRGB because Chrome falls back to it for display: none svgs.
     return <>
-        <svg style={{ display: 'none' }}>
-            <filter id="abberation">
+        <svg aria-hidden style={{ position: 'absolute', width: 0, height: 0, overflow: 'hidden', pointerEvents: 'none' }}>
+            <filter colorInterpolationFilters="sRGB" id="abberation">
                 <feOffset
                     dx={-1}
                     dy={-1}
@@ -67,7 +68,7 @@ export default function Filters() {
                     in2="final" />
             </filter>
 
-            <filter id="bloom">
+            <filter colorInterpolationFilters="sRGB" id="bloom">
                 <feGaussianBlur in="SourceGraphic" stdDeviation="40" />
                 <feColorMatrix type="saturate" values="3"/>
                 <feColorMatrix
@@ -78,7 +79,7 @@ export default function Filters() {
                 />
                 <feBlend mode="screen" in2="SourceGraphic" />
             </filter>
-            <filter id="shadow">
+            <filter colorInterpolationFilters="sRGB" id="shadow">
                 <feGaussianBlur in="SourceGraphic" stdDeviation="3" />
                 <feColorMatrix
                     values="1 0 0 0 0
@@ -89,7 +90,7 @@ export default function Filters() {
                 <feBlend mode="multiply" in2="SourceGraphic" />
             </filter>
 
-            <filter id="wobble">
+            <filter colorInterpolationFilters="sRGB" id="wobble">
                 <feTurbulence
                     type="fractalNoise"
                     baseFrequency={0.1}
@@ -106,7 +107,7 @@ export default function Filters() {
                     yChannelSelector="G" />
                 <feBlend mode="normal" in2="SourceGraphic" />
             </filter>
-            <filter id="grain">
+            <filter colorInterpolationFilters="sRGB" id="grain">
                 <feTurbulence
                     type="fractalNoise"
                     baseFrequency={0.4}
@@ -122,7 +123,7 @@ export default function Filters() {
                 />
                 <feBlend mode="overlay" in2="SourceGraphic" />
             </filter>
-            <filter id="dynamicValue">
+            <filter colorInterpolationFilters="sRGB" id="dynamicValue">
                 <feColorMatrix
                     values="0 0 0 0.247 0
                             0 0 0 0.636 0
@@ -131,7 +132,7 @@ export default function Filters() {
                     in="SourceGraphic"
                 />
             </filter>
-            <filter id="warningValue">
+            <filter colorInterpolationFilters="sRGB" id="warningValue">
                 <feColorMatrix
                     values="0 0 0 0.68 0
                             0 0 0 0.24 0
