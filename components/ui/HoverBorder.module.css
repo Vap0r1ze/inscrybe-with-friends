@@ -11,10 +11,20 @@
     visibility: hidden;
 }
 
-:global([data-hover-target]):hover>.hover.hoverControls {
-    visibility: visible;
+/* Mouse: shown while hovered, hidden while pressed */
+@media (hover: hover) {
+    :global([data-hover-target]):hover>.hover.hoverControls {
+        visibility: visible;
+    }
+
+    :global([data-hover-target]):active>.hover.hoverControls {
+        visibility: hidden;
+    }
 }
 
-:global([data-hover-target]):active>.hover.hoverControls {
-    visibility: hidden;
+/* Touch: shown only while the finger is down, so it doesn't linger after a tap */
+@media (hover: none) {
+    :global([data-hover-target]):active>.hover.hoverControls {
+        visibility: visible;
+    }
 }

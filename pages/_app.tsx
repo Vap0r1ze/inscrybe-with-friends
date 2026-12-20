@@ -14,6 +14,10 @@ import { isLocalDevelopment } from '@/lib/environment';
 import { isGamePage } from '@/lib/routes';
 import classNames from 'classnames';
 
+// iOS Safari only applies :active on touch when the page listens for touchstart;
+// HoverBorder shows its highlight on touch only while pressed (:active).
+if (isClient) document.addEventListener('touchstart', () => {}, { passive: true });
+
 const App: AppType<{ session: any }> = ({ Component, pageProps, ...appProps }) => {
     const version = process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) || 'dev';
 
