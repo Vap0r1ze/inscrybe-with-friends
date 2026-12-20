@@ -1,0 +1,44 @@
+.home {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16em;
+    min-height: 100vh;
+}
+
+.logo {
+    width: 64em;
+    height: 64em;
+    background: url(/icon.png) no-repeat center / 100% 100%;
+    image-rendering: pixelated;
+}
+
+.title {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4em;
+}
+
+.title h1 {
+    font-weight: normal;
+    font-size: 1em;
+}
+
+.subtitle {
+    color: var(--ui-dark);
+}
+
+.home .play {
+    width: 96em;
+    height: 26em;
+    border-bottom-width: 3em;
+    cursor: pointer;
+}
+
+.home .play:active {
+    border-bottom-width: 1em;
+    margin-bottom: 2em;
+    transform: translateY(2em);
+}

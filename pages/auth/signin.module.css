@@ -1,0 +1,75 @@
+.page {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12em;
+    min-height: 100vh;
+    padding: 8em;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 8em;
+}
+
+.logo {
+    width: 32em;
+    height: 32em;
+    background: url(/icon.png) no-repeat center / 100% 100%;
+    image-rendering: pixelated;
+}
+
+.brandText {
+    display: flex;
+    flex-direction: column;
+    gap: 2em;
+}
+
+.muted {
+    color: var(--ui-dark);
+}
+
+.page .panel {
+    width: 208em;
+    max-width: 100%;
+    margin: 0;
+    padding: 8em;
+    gap: 8em;
+}
+
+.header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4em;
+}
+
+.header h1 {
+    font-weight: normal;
+    font-size: 1em;
+}
+
+.note {
+    color: var(--sapphire-dark);
+}
+
+.users {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4em;
+}
+
+.page .user {
+    justify-content: flex-start;
+    gap: 6em;
+    height: 28em;
+    padding: 0 4em;
+    cursor: pointer;
+}
+
+.error {
+    color: var(--blood-dark);
+    text-align: center;
+}

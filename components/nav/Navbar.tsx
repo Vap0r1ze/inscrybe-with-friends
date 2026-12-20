@@ -1,5 +1,9 @@
 import styles from './Navbar.module.css';
 import classNames from 'classnames';
+import Link from 'next/link';
+import { trpc } from '@/lib/trpc';
+import { Avatar } from '../ui/Avatar';
+import { Text } from '../ui/Text';
 import { Settings } from './Settings';
 import { Breadcrumbs } from './Breadcrumbs';
 import { DiscordPopup } from './popups/DiscordPopup';
@@ -8,9 +12,19 @@ export interface NavbarProps {
     className?: string;
 }
 export function Navbar({ className }: NavbarProps) {
+    const { data: session } = trpc.user.getSession.useQuery(void 0, {
+        refetchOnWindowFocus: false,
+    });
+    const user = session?.user;
+
     return <div className={classNames(styles.nav, className)}>
+        <Link href="/" className={styles.logo} aria-label="Home" />
         <Breadcrumbs />
         <div style={{ flex: 1 }} />
+        {user && <div className={styles.user}>
+            <Avatar name={user.name} image={user.image} light />
+            <Text size={12}>{user.name}</Text>
+        </div>}
         <Settings />
         <DiscordPopup />
     </div>;

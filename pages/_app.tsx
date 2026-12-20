@@ -15,6 +15,21 @@ import { isLocalDevelopment } from '@/lib/environment';
 const App: AppType<{ session: any }> = ({ Component, pageProps, ...appProps }) => {
     const version = process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) || 'dev';
 
+    const versionTag = <div className={styles.version}>
+        <Text>Alpha ({ version })</Text>
+    </div>;
+
+    // Standalone screens get the same pixel scale and screen effects as the game
+    if (appProps.router.pathname === '/' || appProps.router.pathname === '/auth/signin') {
+        return <div className={styles.screen} onClick={() => Tone.start()}>
+            <SessionProvider>
+                <Component {...pageProps} />
+            </SessionProvider>
+            <Filters />
+            {versionTag}
+        </div>;
+    }
+
     if (appProps.router.pathname.startsWith('/auth/')) {
         return <SessionProvider>
             <Component {...pageProps} />
@@ -49,9 +64,7 @@ const App: AppType<{ session: any }> = ({ Component, pageProps, ...appProps }) =
                 <Rulebook />
             </SessionProvider>
             <Filters />
-            <div className={styles.version}>
-                <Text>Alpha ({ version })</Text>
-            </div>
+            {versionTag}
         </div>;
     }
 

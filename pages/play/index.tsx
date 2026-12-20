@@ -1,6 +1,8 @@
 import styles from './index.module.css';
 import classNames from 'classnames';
 import { Button } from '@/components/inputs/Button';
+import { Asset } from '@/components/sprites/Asset';
+import { Avatar } from '@/components/ui/Avatar';
 import { Box } from '@/components/ui/Box';
 import { Text } from '@/components/ui/Text';
 import { trpc } from '@/lib/trpc';
@@ -23,33 +25,51 @@ export default function Play() {
         router.push(`/play/lobby/${lobbyId}`);
     };
 
+    const lobbies = playerships.data ?? [];
+
     return <div className={styles.playMenu}>
         <Box className={styles.lobbies}>
-            <Text size={12}>Lobbies</Text>
-            <div className={classNames(styles.lobbiesInner, {
+            <div className={styles.header}>
+                <Text size={16}>Lobbies</Text>
+                <Button onClick={onCreateLobby} disabled={createLobby.isPending} className={styles.newLobby}>
+                    <Asset path="/assets/plus.png" />
+                    <Text size={12}>Create Lobby</Text>
+                </Button>
+            </div>
+            <div className={classNames(styles.lobbyList, {
                 [styles.fetching]: playerships.isFetching,
             })}>
-                {playerships.data?.map(playership => (
-                    <div key={playership.lobbyId} className={styles.lobby}>
-                        <Button className={styles.lobbyBtn} onClick={() => openLobby(playership.lobbyId)}>
-                            <Text fit>{playership.lobby.name ?? `${playership.lobby.owner.name}'s Lobby`}</Text>
-                        </Button>
-                    </div>
+                {lobbies.map(({ lobby }) => (
+                    <Button key={lobby.id} className={styles.lobby} onClick={() => openLobby(lobby.id)}>
+                        <span className={styles.lobbyName}>
+                            <Text size={12} fit>{lobby.name ?? `${lobby.owner.name}'s Lobby`}</Text>
+                        </span>
+                        <span className={styles.players}>
+                            {lobby.playerships.map(({ userId, user }) => (
+                                <Avatar key={userId} name={user.name} image={user.image} />
+                            ))}
+                        </span>
+                    </Button>
                 ))}
-                {playerships.isFetching && !playerships.data?.length && (
-                    <Text>Loading...</Text>
+                {playerships.isFetching && !lobbies.length && (
+                    <Text className={styles.muted}>Loading...</Text>
                 )}
-                <Button onClick={onCreateLobby} disabled={createLobby.isPending} className={styles.newLobby}>
-                    <Text>Create Lobby</Text>
-                </Button>
-                {createLobby.error && <div className={styles.error}>
-                    <Text size={8}>{createLobby.error.message}</Text>
-                </div>}
+                {!playerships.isFetching && !lobbies.length && (
+                    <Text className={styles.muted}>No lobbies yet</Text>
+                )}
             </div>
+            {createLobby.error && <div className={styles.error}>
+                <Text>{createLobby.error.message}</Text>
+            </div>}
+            <Text className={styles.muted}>Share a lobby&apos;s link with a friend so they can join</Text>
         </Box>
-        <Box>
-            <Button onClick={() => router.push('/play/edit-decks')}>
-                <Text>Edit Decks</Text>
+        <Box className={styles.decks}>
+            <Text size={16}>Decks</Text>
+            <Button className={styles.menuBtn} onClick={() => router.push('/play/edit-decks')}>
+                <Text size={12}>Edit Decks</Text>
+            </Button>
+            <Button className={styles.menuBtn} onClick={() => router.push('/play/playtest')}>
+                <Text size={12}>Playtest</Text>
             </Button>
         </Box>
     </div>;

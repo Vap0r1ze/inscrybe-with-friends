@@ -1,7 +1,7 @@
 .crumbs {
     display: flex;
     gap: 4em;
-    padding: 0 4em;
+    padding: 0;
 }
 
 .crumb,

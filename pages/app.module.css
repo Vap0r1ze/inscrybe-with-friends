@@ -9,6 +9,12 @@
     font-size: 0.1875em;
 }
 
+.screen {
+    min-height: 100vh;
+    filter: url(#abberation) url(#bloom);
+    font-size: 0.1875em;
+}
+
 .main {
     grid-area: main;
 }

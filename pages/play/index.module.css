@@ -1,35 +1,84 @@
-.pending {
-    opacity: 0.8;
-}
-
-.playMenu .lobbies {
-    background: var(--ui);
-    width: 120em;
-}
-
-.lobby {
+.playMenu {
     display: flex;
-    flex-direction: column;
+    align-items: flex-start;
+    gap: 8em;
+    width: 344em;
+    max-width: calc(100% - 16em);
+    margin: 16em auto;
 }
 
-.lobbyBtn {
-    height: 8em;
+.playMenu .lobbies,
+.playMenu .decks {
+    margin: 0;
+    padding: 8em;
+    gap: 6em;
 }
 
-.lobbiesInner {
+.lobbies {
+    flex: 1;
+    min-width: 0;
+}
+
+.decks {
+    width: 104em;
+    flex: none;
+}
+
+.header {
     display: flex;
-    flex-direction: column;
-    gap: 1em;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4em;
 }
 
 .playMenu .newLobby {
-    background: transparent;
-    color: var(--flow);
-    border-color: var(--flow);
+    gap: 4em;
+    height: 18em;
+    padding: 0 6em;
+    background: var(--flow);
+    color: var(--ui);
+    cursor: pointer;
+}
+
+.lobbyList {
+    display: flex;
+    flex-direction: column;
+    gap: 3em;
+}
+
+.fetching {
+    opacity: 0.8;
+}
+
+.playMenu .lobby {
+    justify-content: space-between;
+    gap: 6em;
+    height: 26em;
+    padding: 0 5em 0 6em;
+    cursor: pointer;
+}
+
+.lobbyName {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+}
+
+.players {
+    display: flex;
+    gap: 2em;
+}
+
+.playMenu .menuBtn {
+    height: 22em;
+    cursor: pointer;
+}
+
+.muted {
+    color: var(--ui-dark);
 }
 
 .error {
-    padding-top: 2em;
     text-align: center;
-    color: var(--blood);
+    color: var(--blood-dark);
 }
