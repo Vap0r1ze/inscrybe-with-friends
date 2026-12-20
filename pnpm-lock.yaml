@@ -32,9 +32,6 @@ dependencies:
   '@trpc/server':
     specifier: ^11.4.2
     version: 11.25.2(next@15.3.8)(typescript@5.8.3)
-  '@types/superagent':
-    specifier: ^4.1.18
-    version: 4.1.24
   '@uidotdev/usehooks':
     specifier: ^2.4.1
     version: 2.4.1(react-dom@19.1.0)(react@19.1.0)
@@ -127,6 +124,9 @@ devDependencies:
   '@types/seed-random':
     specifier: ^2.2.1
     version: 2.2.4
+  '@types/superagent':
+    specifier: ^4.1.18
+    version: 4.1.24
   '@types/toposort':
     specifier: ^2.0.3
     version: 2.0.7
@@ -1354,7 +1354,7 @@ packages:
 
   /@types/cookiejar@2.1.5:
     resolution: {integrity: sha512-he+DHOWReW0nghN24E1WUqM0efK4kI9oTqDm6XmK8ZPe2djZ90BSNdGnIyCLzCPw7/pogPlGbzI2wHGGmi4O/Q==}
-    dev: false
+    dev: true
 
   /@types/deep-eql@4.0.2:
     resolution: {integrity: sha512-c9h9dVVMigMPc4bwTvC5dxqtqJZwQPePsWjPlpSOnojbor6pGqdk541lfA7AqFQr5pB1BRdq0juY9db81BwyFw==}
@@ -1406,7 +1406,7 @@ packages:
     dependencies:
       '@types/cookiejar': 2.1.5
       '@types/node': 20.1.1
-    dev: false
+    dev: true
 
   /@types/toposort@2.0.7:
     resolution: {integrity: sha512-sQNk65vbC36+UixCkcky+dCr7MlflHcVILg1FVGqlUntsLFv9xd9ToWIVko/gTuin+cVe16t+2YubEFkhnSuPQ==}
