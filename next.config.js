@@ -1,5 +1,7 @@
-/** @type {import('next').NextConfig} */
-const nextConfig = {
+const { PHASE_DEVELOPMENT_SERVER } = require('next/constants');
+
+/** @type {(phase: string) => import('next').NextConfig} */
+const nextConfig = phase => ({
     images: {
         domains: ['cdn.discordapp.com'],
     },
@@ -7,7 +9,10 @@ const nextConfig = {
 
     // Next starts a helper process to check dynamic routes. On Windows it crashes
     // once the console that started the server is gone, and Next restarts it forever.
-    experimental: process.env.APP_MODE === 'local' ? { workerThreads: true } : {},
+    // Only for the dev server: `next build` can't pass the webpack config to worker threads.
+    experimental: process.env.APP_MODE === 'local' && phase === PHASE_DEVELOPMENT_SERVER
+        ? { workerThreads: true }
+        : {},
 
     // Keep preview deployments (like the dev domain) out of search engines.
     async headers() {
@@ -39,6 +44,6 @@ const nextConfig = {
             },
         },
     },
-};
+});
 
 module.exports = nextConfig;
