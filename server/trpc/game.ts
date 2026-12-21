@@ -207,7 +207,7 @@ export const gameRouter = router({
                 }
             } finally {
                 await downConcurrency(`game-action:${input.gameId}`);
-                await logger.flush();
+                logger.flush();
             }
         }),
     forfeit: protectedProcedure
@@ -227,7 +227,7 @@ export const gameRouter = router({
                 const winner = game.players.find(player => player.userId !== ctx.session.user.id);
                 await endGame(game.id, winner?.userId ?? null, `${ctx.session.user.name} has forfeited the game`);
             } finally {
-                await logger.flush();
+                logger.flush();
             }
         }),
 });

@@ -76,7 +76,7 @@ export const challengesRouter = router({
             await kv.setChallenge(challenge);
             await kv.setLastDeck(userId, deck.id);
             logger.debug('Challenge created', { userId, challenge: challenge.code });
-            await logger.flush();
+            logger.flush();
 
             return { code: challenge.code };
         }),
@@ -164,7 +164,7 @@ export const challengesRouter = router({
                 return { gameId };
             } finally {
                 await kv.releaseChallenge(input.code);
-                await logger.flush();
+                logger.flush();
             }
         }),
     cancel: protectedProcedure

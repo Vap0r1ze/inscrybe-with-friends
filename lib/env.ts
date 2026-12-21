@@ -19,7 +19,9 @@ const schema = z.object({
     NEXT_PUBLIC_PUSHER_KEY: str,
     NEXT_PUBLIC_PUSHER_CLUSTER: str,
     CRON_SECRET: str,
-    LOGTAIL_TOKEN: str,
+    AXIOM_TOKEN: str,
+    AXIOM_DATASET: str,
+    AXIOM_DOMAIN: str,
     VERCEL_AUTOMATION_BYPASS_SECRET: str,
     LOCAL_DATABASE_URL: str,
 });
