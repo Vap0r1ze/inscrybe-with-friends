@@ -127,9 +127,9 @@ export const Board = memo(function Board() {
     const canOpposingHandExceedBoard = !!replay || boardHeight / em >= 186;
     const opposingHand = (
         <div key="opposing-hand" className={classNames(styles.opposingHand, {
-            [styles.canExceedBoard]: canOpposingHandExceedBoard,
+            [styles.canExceedBoard]: canOpposingHandExceedBoard && !replay,
         })}>
-            <HiddenHand side="opposing" />
+            <HiddenHand side="opposing" fill={!!replay} />
         </div>
     );
 
