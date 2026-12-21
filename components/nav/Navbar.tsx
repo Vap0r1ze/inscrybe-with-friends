@@ -26,7 +26,7 @@ export function Navbar({ className }: NavbarProps) {
         <Breadcrumbs />
         <div style={{ flex: 1 }} />
         {user && <div className={styles.user}>
-            <Avatar name={user.name} image={user.image} light />
+            <Avatar name={user.name} userId={user.id} light />
             <Text size={12} className={styles.userName}>{user.name}</Text>
         </div>}
         {isGamePage(router.pathname) && <Fullscreen />}

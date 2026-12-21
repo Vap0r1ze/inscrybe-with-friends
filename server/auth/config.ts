@@ -1,6 +1,8 @@
 import { NextAuthConfig } from 'next-auth';
 import { adapter } from './adapter';
-import { provider } from './provider';
+import { getDiscordImage, provider } from './provider';
+import { DiscordProfile } from './types';
+import { saveAvatar } from '@/server/avatar';
 
 export const authConfig: NextAuthConfig = {
     providers: [
@@ -22,6 +24,13 @@ export const authConfig: NextAuthConfig = {
                 session.user.id = user.id;
             }
             return session;
+        },
+    },
+    events: {
+        // Auth.js only saves the profile when the account is created, so keep the avatar current here
+        signIn: async ({ user, account, profile }) => {
+            if (account?.provider !== 'discord' || !profile || !user.id) return;
+            await saveAvatar(user.id, getDiscordImage(profile as unknown as DiscordProfile));
         },
     },
     pages: {

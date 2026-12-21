@@ -73,12 +73,12 @@ type User = { id: string; name: string; image: string };
 function Versus({ left, right }: { left?: User | null; right?: User | null }) {
     return <div className={styles.versus}>
         <div className={styles.side}>
-            <Avatar name={left?.name ?? '?'} image={left?.image} size={28} />
+            <Avatar name={left?.name ?? '?'} userId={left?.id} size={28} />
             <Text>{left?.name ?? '?'}</Text>
         </div>
         <Text size={14}>vs</Text>
         <div className={styles.side}>
-            <Avatar name={right?.name ?? '?'} image={right?.image} size={28} />
+            <Avatar name={right?.name ?? '?'} userId={right?.id} size={28} />
             <Text>{right?.name ?? '?'}</Text>
         </div>
     </div>;

@@ -89,7 +89,7 @@ export default function Play() {
                     <GameRow
                         key={game.id}
                         name={game.opponent?.name}
-                        image={game.opponent?.image}
+                        userId={game.opponent?.id}
                         title={`vs ${game.opponent?.name ?? '?'}`}
                         detail={game.yourTurn ? 'Your turn' : 'Their turn'}
                         action="Resume"
@@ -103,7 +103,7 @@ export default function Play() {
                     <GameRow
                         key={challenge.code}
                         name={challenge.to?.name}
-                        image={challenge.to?.image}
+                        userId={challenge.to?.id}
                         title={challenge.to ? `Rematch for ${challenge.to.name}` : `Challenge ${challenge.code}`}
                         detail={`Waiting, ${formatDuration(challenge.expiresAt - now)} left`}
                         action="Share"
@@ -114,7 +114,7 @@ export default function Play() {
                     <GameRow
                         key={game.id}
                         name={game.opponent?.name}
-                        image={game.opponent?.image}
+                        userId={game.opponent?.id}
                         title={`vs ${game.opponent?.name ?? '?'}`}
                         detail={`${!game.winnerId ? 'Ended' : game.winnerId === game.opponent?.id ? 'You lost' : 'You won'}, ${formatDuration(now - +new Date(game.endedAt!))} ago`}
                         action="Rematch"
@@ -144,7 +144,7 @@ export default function Play() {
 
 interface GameRowProps {
     name?: string;
-    image?: string;
+    userId?: string;
     title: string;
     detail: string;
     action: string;
@@ -154,9 +154,9 @@ interface GameRowProps {
     secondary?: string;
     onSecondary?: () => void;
 }
-function GameRow({ name, image, title, detail, action, dark, disabled, onClick, secondary, onSecondary }: GameRowProps) {
+function GameRow({ name, userId, title, detail, action, dark, disabled, onClick, secondary, onSecondary }: GameRowProps) {
     return <div className={styles.gameRow}>
-        <Avatar name={name ?? '?'} image={image} size={18} />
+        <Avatar name={name ?? '?'} userId={userId} size={18} />
         <div className={styles.gameText}>
             <Text fit>{title}</Text>
             <Text size={8} className={styles.detail}>{detail}</Text>
