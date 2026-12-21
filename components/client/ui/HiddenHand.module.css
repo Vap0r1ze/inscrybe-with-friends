@@ -3,9 +3,13 @@
     overflow: hidden;
 }
 
+.known {
+    overflow: visible;
+    touch-action: none;
+}
+
 /* A hovered card's neighbours may spread past the edges */
 .fill {
-    overflow: visible;
     /* over the candles beside the board */
     position: relative;
     z-index: 1;

@@ -83,8 +83,8 @@ export const Hand = memo(function Hand() {
     const scrubber = useCardScrub({
         count: hand.length,
         padding: HAND_PADDING,
-        enabled: canPlay && !choices,
-        onPick: (i, moved) => setSelected(!moved && i === selected ? null : i),
+        enabled: !!replay || (canPlay && !choices),
+        onPick: replay ? undefined : (i, moved) => setSelected(!moved && i === selected ? null : i),
     });
     const { peek, justScrubbed } = scrubber;
     const onCardClick = useCallback((i: number) => {
@@ -94,8 +94,8 @@ export const Hand = memo(function Hand() {
     }, [canPlay, setSelected, selected, justScrubbed]);
 
     if (replay) return <div className={classNames(styles.hand, styles.replay)}>
-        <div className={styles.cardsArea}>
-            <CardSelection padding={HAND_PADDING} cards={hand} />
+        <div className={styles.cardsArea} {...scrubber.handlers}>
+            <CardSelection ref={scrubber.ref} padding={HAND_PADDING} cards={hand} peek={peek} />
         </div>
         <Piles side="player" className={styles.replayPiles} />
     </div>;

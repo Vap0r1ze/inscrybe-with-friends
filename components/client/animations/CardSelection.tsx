@@ -20,6 +20,8 @@ export interface CardSelectionProps {
     padding?: number;
     /** Card raised under a finger while scrubbing the hand (not yet selected). */
     peek?: number | null;
+    /** Raise the peeked card downwards, for a hand at the top of the screen. */
+    peekDown?: boolean;
     /** Lay the cards out in a wrapping grid instead of one overlapping row. */
     grid?: boolean;
     /** Ruleset to look prints up in, for use outside a game (defaults to the game's). */
@@ -37,6 +39,7 @@ export const CardSelection = memo(function CardSelection({
     prompt,
     padding = 0,
     peek,
+    peekDown,
     grid,
     ruleset,
     hoverBorder = !!onSelect,
@@ -73,6 +76,7 @@ export const CardSelection = memo(function CardSelection({
         [styles.disabled]: disabled,
         [styles.prompt]: prompt,
         [styles.grid]: grid,
+        [styles.peekDown]: peekDown,
     })} style={{
         '--c-sel-len': `${cards.length}`,
         '--c-sel-pad': `${padding}em`,
@@ -96,6 +100,7 @@ export const CardSelection = memo(function CardSelection({
                     } as CSSProperties}
                     data-hover-blip={!disabled || null}
                     data-hover-target
+                    data-peek={peek === i || null}
                     onClick={() => onCardClick(i)}
                 >
                     <CardSprite className={styles.cardSprite} print={prints[card.print]} state={card.state} />

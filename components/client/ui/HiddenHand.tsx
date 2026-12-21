@@ -5,6 +5,7 @@ import classNames from 'classnames';
 import styles from './HiddenHand.module.css';
 import { CardSelection } from '../animations/CardSelection';
 import { CardOrPrint } from '@/lib/engine/Card';
+import { useCardScrub } from '@/hooks/useCardScrub';
 
 export type HiddenHandProps = {
     side: FightSide
@@ -26,7 +27,11 @@ export const HiddenHand = memo(function HiddenHand({ side, fill }: HiddenHandPro
         },
     }));
 
-    return <div className={classNames(styles.hiddenHand, { [styles.fill]: fill })}>
-        <CardSelection cards={known ?? dummyCards} padding={fill ? 0 : 20} />
+    const cards = known ?? dummyCards;
+    const padding = fill ? 0 : 20;
+    const { ref, peek, handlers } = useCardScrub({ count: cards.length, padding, enabled: !!known });
+
+    return <div className={classNames(styles.hiddenHand, { [styles.fill]: fill, [styles.known]: known })} {...handlers}>
+        <CardSelection ref={ref} cards={cards} padding={padding} peek={peek} peekDown />
     </div>;
 });
