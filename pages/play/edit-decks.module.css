@@ -135,7 +135,7 @@
 }
 
 /* Square, as tall as the side deck dropdown beside it (the sides are 1em thinner than top + lip).
-   eye.png has a blank right column so the eye centres on whole pixels. */
+   eye.png is 14px wide so it centres on whole pixels. */
 .menu .previewButton {
     flex: none;
     width: 14em;
