@@ -45,6 +45,10 @@ const volumeLabel: Record<VolumeType, string> = {
     music: 'MUSIC VOLUME',
     sfx: 'SOUND EFFECT VOLUME',
 };
+/** Phones put - and + beside the label, so long labels get a shorter form */
+const shortVolumeLabel: Partial<Record<VolumeType, string>> = {
+    sfx: 'EFFECTS VOLUME',
+};
 function VolumeSetting({ type }: { type: VolumeType }) {
     const [volume, setVolume] = useSettingsStore(useShallow((state) => [state.volume[type], state.setVolume]));
 
@@ -53,10 +57,14 @@ function VolumeSetting({ type }: { type: VolumeType }) {
         triggerSound('select');
     };
 
-    return <div className={styles.group}>
-        <Text size={16}>{volumeLabel[type]}</Text>
-        <Range min={0} max={1} steps={10} value={volume} onChange={onChange} type="sound" />
-    </div>;
+    const label = shortVolumeLabel[type]
+        ? <>
+            <Text className={styles.wideOnly} size={16}>{volumeLabel[type]}</Text>
+            <Text className={styles.narrowOnly} size={16}>{shortVolumeLabel[type]}</Text>
+        </>
+        : <Text size={16}>{volumeLabel[type]}</Text>;
+
+    return <Range label={label} min={0} max={1} steps={10} value={volume} onChange={onChange} type="sound" />;
 }
 
 const screenEffectsLabel: Record<ScreenEffects, string> = {

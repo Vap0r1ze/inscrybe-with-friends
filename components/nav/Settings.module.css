@@ -52,3 +52,23 @@
 
     cursor: pointer;
 }
+
+.narrowOnly.narrowOnly {
+    display: none;
+}
+
+/* Phones: fit the screen instead of the fixed desktop width */
+@media (max-width: 600px) {
+    .backdrop .modal {
+        width: auto;
+        margin: 8em 4em;
+    }
+
+    .wideOnly.wideOnly {
+        display: none;
+    }
+
+    .narrowOnly.narrowOnly {
+        display: block;
+    }
+}

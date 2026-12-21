@@ -1,27 +1,43 @@
 .slider {
-    display: flex;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    grid-template-areas:
+        "label label label"
+        "decr steps incr";
     align-items: center;
 }
 
-.slider .button {
-    flex: 1;
+.label {
+    grid-area: label;
+}
+
+.decr {
+    grid-area: decr;
+}
+
+.incr {
+    grid-area: incr;
 }
 
 .buttonInner {
     margin-top: 1em;
 }
 
-.button:first-child .buttonInner {
+.decr .buttonInner {
     margin-right: auto;
 }
 
-.button:last-child .buttonInner {
+.incr .buttonInner {
     margin-left: auto;
 }
 
 .steps {
+    grid-area: steps;
     display: flex;
     margin: 0 4em;
+    cursor: pointer;
+    /* Horizontal drags scrub the slider; vertical ones still scroll the page */
+    touch-action: pan-y;
 }
 
 .step {
@@ -43,4 +59,30 @@
 
 .offStep {
     transform: rotateY(180deg);
+}
+
+/* Phones: the notes take the full width, with - and + beside the label */
+@media (max-width: 600px) {
+    .slider {
+        grid-template-columns: 1fr auto auto;
+        grid-template-areas:
+            "label decr incr"
+            "steps steps steps";
+        gap: 3em;
+        align-items: end;
+    }
+
+    .slider .button {
+        width: 12em;
+        padding: 0 2em;
+    }
+
+    .slider .buttonInner {
+        margin: 1em 0 0;
+    }
+
+    .steps {
+        margin: 0;
+        justify-content: space-between;
+    }
 }
