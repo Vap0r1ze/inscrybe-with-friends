@@ -93,7 +93,12 @@
 /* Replays: room above the board for the opponent's whole hand */
 @media (min-width: 601px) {
     .client.replay {
-        grid-template-rows: 1fr auto 62em auto;
+        grid-template-rows: minmax(0, 1fr) auto clamp(58em, 100% - 186em, 68em) auto;
+    }
+
+    /* Keep the opponent's whole hand in view when it only just fits */
+    .replay {
+        --opposing-hand-max: calc(100% - 59em);
     }
 }
 

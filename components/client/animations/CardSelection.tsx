@@ -9,7 +9,7 @@ import { namespacedIndexes } from '@/lib/utils';
 import { RulesetId, rulesets } from '@/lib/defs/prints';
 import { useClient } from '@/hooks/useClientStore';
 import { triggerSound } from '@/hooks/useAudio';
-import { useElementSize, useMergedRef } from '@mantine/hooks';
+import { useElementSize, useIsomorphicEffect, useMergedRef } from '@mantine/hooks';
 
 export interface CardSelectionProps {
     cards: CardOrPrint[];
@@ -51,8 +51,13 @@ export const CardSelection = memo(function CardSelection({
     const { ref: cardsRef, width } = useElementSize<HTMLDivElement>();
     const setRefs = useMergedRef(cardsRef, ref);
 
+    // Before the first paint, or the cards start out piled up and slide apart
+    useIsomorphicEffect(() => {
+        const el = cardsRef.current;
+        if (el) el.style.setProperty('--c-sel-w', el.clientWidth + 'px');
+    }, [cardsRef]);
     useEffect(() => {
-        if (!cardsRef.current) return;
+        if (!cardsRef.current || !width) return;
         cardsRef.current.style.setProperty('--c-sel-w', width + 'px');
     }, [width, cardsRef]);
 

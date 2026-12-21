@@ -114,7 +114,7 @@
 .opposingHand {
     position: absolute;
     /* board-content-height: 123em, card-height: 58em */
-    bottom: max(calc(123em + (100% - (123em + (58em / 2))) / 2), 123em);
+    bottom: max(min(calc(123em + (100% - (123em + (58em / 2))) / 2), var(--opposing-hand-max, 100%)), 123em);
     left: 4em;
     right: 4em;
     display: flex;

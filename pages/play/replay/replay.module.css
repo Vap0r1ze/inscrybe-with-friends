@@ -2,9 +2,10 @@
     height: 100%;
     display: flex;
     flex-direction: column;
-    /* Shrink on short windows so both hands, the board and the timeline always fit, but only to sizes
-       where a game pixel is a whole number of screen pixels: browsers cut the rest off borders. */
-    --rows: 332;
+    /* Shrink on short windows, but only to sizes where a game pixel is a whole number of screen pixels:
+       browsers cut the rest off borders. Everything fits in 280 game pixels below the navbar; a whole size
+       down is a lot smaller, so first let up to 24 of them go off the top of the opponent's hand. */
+    --rows: 256;
     font-size: min(1em, round(down, (100dvh - 26em) / var(--rows) + 0.01px, var(--screen-px, 1px)));
 }
 
@@ -56,18 +57,24 @@
 
 .bar {
     flex: none;
-    display: flex;
-    align-items: flex-end;
-    gap: 8em;
-    padding: 4em 8em 8em;
+    display: grid;
+    grid-template: "move timeline turn" auto "controls timeline options" auto / 150em minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 3em 8em;
+    padding: 3em 8em;
     background: var(--flow);
     border-top: 1em solid var(--ui-dark);
 }
 
 .controls {
+    grid-area: controls;
     display: flex;
     gap: 3em;
-    padding-bottom: 5em;
+}
+
+.controls.options {
+    grid-area: options;
+    justify-content: flex-end;
 }
 
 .controls > button {
@@ -80,33 +87,23 @@
 .controls > .play { width: 26em; }
 .controls > .speed { width: 22em; }
 
-.middle {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 5em;
-}
-
-.caption {
-    display: flex;
-    justify-content: space-between;
-    gap: 6em;
-}
-
 .move {
+    grid-area: move;
     min-width: 0;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
 }
 
-.muted {
-    flex: none;
+.turn {
+    grid-area: turn;
+    text-align: right;
     color: var(--ui-dark);
 }
 
 .timeline {
+    grid-area: timeline;
+    min-width: 0;
     display: flex;
     gap: 5em;
 }
@@ -140,21 +137,13 @@
     }
 
     .bar {
-        flex-wrap: wrap;
-        justify-content: space-between;
-        gap: 4em;
+        grid-template: "move turn" auto "timeline timeline" auto "controls options" auto / minmax(0, 1fr) auto;
+        gap: 3em 4em;
         padding: 2em 4em 3em;
-    }
-
-    .middle {
-        order: -1;
-        flex: 0 0 100%;
-        gap: 3em;
     }
 
     .controls {
         gap: 2em;
-        padding: 0;
     }
 
     .controls > button { width: 20em; }

@@ -124,7 +124,7 @@ export const Board = memo(function Board() {
 
     const { ref: boardRef, height: boardHeight } = useElementSize<HTMLDivElement>();
     const em = useEm(boardRef);
-    const canOpposingHandExceedBoard = boardHeight / em >= 186;
+    const canOpposingHandExceedBoard = !!replay || boardHeight / em >= 186;
     const opposingHand = (
         <div key="opposing-hand" className={classNames(styles.opposingHand, {
             [styles.canExceedBoard]: canOpposingHandExceedBoard,

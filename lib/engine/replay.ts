@@ -89,9 +89,10 @@ function describeMove(before: Fight<FightSide>, events: Event[]): { type: MoveTy
 
     const mustPlay = events.find(event => event.type === 'mustPlay');
     if (mustPlay) {
+        // Several would make a long caption
         const sacs = events.filter(event => event.type === 'perish').filter(event => event.cause === 'sac').map(event => cardAt(event.pos));
         const card = nameOf(before.hands[mustPlay.side][mustPlay.card]?.print);
-        return { type: 'sacrifice', text: `sacrifices ${sacs.join(' and ') || 'a card'} for ${card}` };
+        return { type: 'sacrifice', text: `sacrifices ${sacs.length > 1 ? `${sacs.length} cards` : sacs[0] ?? 'a card'} for ${card}` };
     }
     for (const event of events) {
         switch (event.type) {

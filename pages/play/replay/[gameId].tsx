@@ -214,6 +214,8 @@ function ReplayPlayer({ id, data, replay }: { id: string, data: ReplayData, repl
             </div>}
         </div>
         <div className={styles.bar}>
+            <Text className={styles.move}>{step ? `${nameOf(step.side)} ${step.text}` : 'Start of the game'}</Text>
+            <Text className={styles.turn}>Turn {step?.turn ?? 1} of {Math.max(1, replay.turns.length)}</Text>
             <div className={styles.controls}>
                 <Button title="Previous turn" onClick={() => jumpTurn(-1)}><PixelIcon name="nextTurn" flip /></Button>
                 <Button title="Previous move" onClick={() => jump(at - 1)}><PixelIcon name="next" flip /></Button>
@@ -221,19 +223,13 @@ function ReplayPlayer({ id, data, replay }: { id: string, data: ReplayData, repl
                 <Button title="Next move" onClick={() => jump(at + 1)}><PixelIcon name="next" /></Button>
                 <Button title="Next turn" onClick={() => jumpTurn(1)}><PixelIcon name="nextTurn" /></Button>
             </div>
-            <div className={styles.middle}>
-                <div className={styles.caption}>
-                    <Text className={styles.move}>{step ? `${nameOf(step.side)} ${step.text}` : 'Start of the game'}</Text>
-                    <Text className={styles.muted}>Turn {step?.turn ?? 1} of {Math.max(1, replay.turns.length)}</Text>
+            <div className={styles.timeline}>
+                <div className={styles.names}>
+                    <Text>{topName}</Text>
+                    <Text>{bottomName}</Text>
                 </div>
-                <div className={styles.timeline}>
-                    <div className={styles.names}>
-                        <Text>{topName}</Text>
-                        <Text>{bottomName}</Text>
-                    </div>
-                    <div className={styles.track}>
-                        <Timeline replay={replay} at={at} below={below} onScrub={onScrub} onScrubEnd={onScrubEnd} />
-                    </div>
+                <div className={styles.track}>
+                    <Timeline replay={replay} at={at} below={below} onScrub={onScrub} onScrubEnd={onScrubEnd} />
                 </div>
             </div>
             <div className={classNames(styles.controls, styles.options)}>
