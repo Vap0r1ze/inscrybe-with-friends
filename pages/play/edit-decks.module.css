@@ -52,10 +52,10 @@
     white-space: pre;
 }
 
+/* Button heights are content-box (16em tall with the 1em + 2em border), so the press doesn't change the bar's height */
 .controls .action {
     flex: none;
-    box-sizing: border-box;
-    height: 16em;
+    height: 13em;
     padding: 0 3em;
     gap: 2em;
     cursor: pointer;
@@ -119,8 +119,7 @@
 
 .menu .menuButton {
     flex: none;
-    box-sizing: border-box;
-    height: 16em;
+    height: 13em;
     padding: 0 4em;
     cursor: pointer;
 }
@@ -231,13 +230,13 @@
         display: none;
     }
 
-    .controls .deckSelect,
-    .controls .action {
+    .controls .deckSelect {
         height: 20em;
     }
 
     .controls .action {
-        min-width: 20em;
+        height: 17em;
+        min-width: 18em;
         padding: 0 1em;
     }
 
@@ -253,9 +252,12 @@
         width: 140em;
     }
 
-    .menu .menuSelect,
-    .menu .menuButton {
+    .menu .menuSelect {
         height: 22em;
+    }
+
+    .menu .menuButton {
+        height: 19em;
     }
 
     .deck {
