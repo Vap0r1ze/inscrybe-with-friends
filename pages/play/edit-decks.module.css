@@ -134,12 +134,11 @@
     cursor: pointer;
 }
 
-.editor .sidePreview {
-    width: auto;
-}
-
+/* The hand's spread in a black box; hovering parts the cards past its edges, so clip them. */
 .sideSpread {
-    align-self: center;
+    padding: 8em;
+    background: var(--flow);
+    overflow: clip;
 }
 
 .sidePreview .previewClose {

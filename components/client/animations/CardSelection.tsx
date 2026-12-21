@@ -6,8 +6,8 @@ import { CardOrPrint } from '@/lib/engine/Card';
 import { CardSprite } from '@/components/sprites/CardSprite';
 import { HoverBorder } from '@/components/ui/HoverBorder';
 import { namespacedIndexes } from '@/lib/utils';
-import { rulesets } from '@/lib/defs/prints';
-import { useFight } from '@/hooks/useClientStore';
+import { RulesetId, rulesets } from '@/lib/defs/prints';
+import { useClient } from '@/hooks/useClientStore';
 import { triggerSound } from '@/hooks/useAudio';
 import { useElementSize, useMergedRef } from '@mantine/hooks';
 
@@ -22,6 +22,10 @@ export interface CardSelectionProps {
     peek?: number | null;
     /** Lay the cards out in a wrapping grid instead of one overlapping row. */
     grid?: boolean;
+    /** Ruleset to look prints up in, for use outside a game (defaults to the game's). */
+    ruleset?: RulesetId;
+    /** Draw the hover border on cards (defaults to whether they can be selected). */
+    hoverBorder?: boolean;
     className?: string;
     ref?: Ref<HTMLDivElement>;
 }
@@ -34,10 +38,13 @@ export const CardSelection = memo(function CardSelection({
     padding = 0,
     peek,
     grid,
+    ruleset,
+    hoverBorder = !!onSelect,
     className,
     ref,
 }: CardSelectionProps) {
-    const prints = useFight(fight => rulesets[fight.opts.ruleset].prints);
+    const client = useClient();
+    const prints = rulesets[ruleset ?? client!.fight.opts.ruleset].prints;
 
     const { ref: cardsRef, width } = useElementSize<HTMLDivElement>();
     const setRefs = useMergedRef(cardsRef, ref);
@@ -83,7 +90,7 @@ export const CardSelection = memo(function CardSelection({
                     onClick={() => onCardClick(i)}
                 >
                     <CardSprite className={styles.cardSprite} print={prints[card.print]} state={card.state} />
-                    {!disabled && onSelect && value != i && <HoverBorder color="--ui" />}
+                    {!disabled && hoverBorder && value != i && <HoverBorder color="--ui" />}
                 </motion.div>;
             })}
         </AnimatePresence>

@@ -7,6 +7,7 @@ import { Asset } from '@/components/sprites/Asset';
 import { useDeckSync } from '@/hooks/useDeckStore';
 import { useLeaveGuard } from '@/hooks/useLeaveGuard';
 import { PrintList } from '@/components/ui/PrintList';
+import { CardSelection } from '@/components/client/animations/CardSelection';
 import { Select } from '@/components/inputs/Select';
 import { Text } from '@/components/ui/Text';
 import { Button } from '@/components/inputs/Button';
@@ -194,6 +195,7 @@ export default function EditDecks() {
     const sideKey = JSON.stringify(deck.side);
     const selectedSideDeck = sideEntries.find(([, sideDeck]) => JSON.stringify(getSideDeckPrintIds(sideDeck)) === sideKey);
     const sideDeckName = selectedSideDeck?.[1].name ?? 'Custom';
+    const sideCards = useMemo(() => deck.side.map(print => ({ print })), [deck.side]);
     const cardCount = `${deck.main.length} card${deck.main.length === 1 ? '' : 's'}`;
     const deckEntries = entries(decks).sort(([, { name: a }], [, { name: b }]) => a.localeCompare(b));
 
@@ -311,7 +313,7 @@ export default function EditDecks() {
             </ConfirmModal>}
             {previewingSide && <Modal title={`Side Deck: ${sideDeckName}`} className={styles.sidePreview} onClose={onClosePreview}>
                 <div className={styles.sideSpread}>
-                    <PrintList stacked prints={deck.side} ruleset={selectedRuleset} />
+                    <CardSelection cards={sideCards} padding={20} ruleset={selectedRuleset} hoverBorder />
                 </div>
                 <Button className={styles.previewClose} onClick={onClosePreview}>
                     <Text size={12}>Close</Text>
