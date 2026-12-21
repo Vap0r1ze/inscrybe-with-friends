@@ -46,8 +46,8 @@
 }
 
 .playMenu .deck.picked {
-    outline: 2em solid var(--flow);
-    outline-offset: 1em;
+    background: var(--flow);
+    color: var(--ui);
 }
 
 .deckIcon {
@@ -56,6 +56,10 @@
     box-sizing: border-box;
     background: var(--ui-dark);
     border: 1em solid var(--flow);
+}
+
+.picked .deckIcon {
+    border-color: var(--ui);
 }
 
 .playMenu .challenge {
