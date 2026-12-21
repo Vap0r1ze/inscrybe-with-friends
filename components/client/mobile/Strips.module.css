@@ -2,7 +2,7 @@
     display: none;
 }
 
-/* Count badge (opponent hand, draw piles): also used on desktop */
+/* Count badge (opponent hand) */
 .badge {
     position: absolute;
     min-width: 12em;

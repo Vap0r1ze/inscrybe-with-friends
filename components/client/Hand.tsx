@@ -13,7 +13,6 @@ import { triggerSound } from '@/hooks/useAudio';
 import { SpriteButton } from './ui/SpriteButton';
 import { WideSpriteButton } from './ui/WideSpriteButton';
 import { Text } from '../ui/Text';
-import { Badge } from './mobile/Strips';
 import { DeckNameContext } from './DeckNameContext';
 import { LONG_PRESS_MS } from '@/hooks/useLongPress';
 import { CardOrPrint } from '@/lib/engine/Card';
@@ -174,12 +173,12 @@ export const Hand = memo(function Hand() {
                 <div className={styles.deck} data-hover-target onClick={() => draw('main')} aria-label={`Draw from your deck, ${deckCounts[0]} left`}>
                     <Sprite sheet={Spritesheets.cards} name="common_back" />
                     <HoverBorder color="--ui" />
-                    <Badge n={deckCounts[0]} className={styles.deckBadge} />
+                    <DeckLabel name="Main" n={deckCounts[0]} />
                 </div>
                 <div className={styles.deck} data-hover-target onClick={() => draw('side')} aria-label={`Draw from your side deck, ${deckCounts[1]} left`}>
                     <Sprite sheet={Spritesheets.cards} name="common_back" />
                     <HoverBorder color="--ui" />
-                    <Badge n={deckCounts[1]} className={styles.deckBadge} />
+                    <DeckLabel name="Side" n={deckCounts[1]} />
                 </div>
             </div>
             <div className={styles.buttons}>
@@ -204,3 +203,11 @@ export const Hand = memo(function Hand() {
         )}
     </div>;
 });
+
+/** Names a draw pile and counts its cards, along the bottom of the card back. */
+function DeckLabel({ name, n }: { name: string, n: number }) {
+    return <div className={styles.deckLabel}>
+        <Text>{name}</Text>
+        <Text>{n}</Text>
+    </div>;
+}
