@@ -5,7 +5,8 @@ import { Event, eventSettlers, isEventInvalid, translateEvent } from './Events';
 import { FIGHT_SIDES, Fight, FightSide } from './Fight';
 import { rulesets } from '../defs/prints';
 import { sigils } from '../defs/sigils';
-import { getActiveSigils, createEffectContext, createCardContext, defaultEffects, getTargets, EffectSignals, copyMarks, runSigilHook } from './Effects';
+import { getActiveSigils, createEffectContext, createCardContext, defaultEffects, getTargets, EffectSignals, EffectTargets, copyMarks, runSigilHook, reactsToAirborne } from './Effects';
+import type { SigilPos } from '../defs/sigils';
 import { ErrorType, FightError } from './Errors';
 import { clone } from '../utils';
 import { FightAdapter, FightHost } from './Host';
@@ -260,6 +261,19 @@ function assignCardUids(tick: FightTick, event: Event | null) {
 
 const MAX_STACK_SIZE = 1000;
 
+function isStillTarget(tick: FightTick, event: Event, [pos, sigil]: SigilPos) {
+    const { runAs } = sigils[sigil];
+    if (!runAs || runAs === 'global' || reactsToAirborne([pos, sigil])) return true;
+    const target = getTargets(tick.fight, event)[runAs];
+    return target != null && positions.isSame(target, pos);
+}
+
+/** Updates the targets in place, since the effect context already holds this object. */
+function updateTargets(targets: EffectTargets, next: EffectTargets) {
+    for (const key of Object.keys(targets) as (keyof EffectTargets)[]) delete targets[key];
+    Object.assign(targets, next);
+}
+
 async function settleEvents(tick: FightTick) {
     const backlog = tick.host.backlog.splice(0, tick.host.backlog.length);
     if (backlog) tick.queue.push(...backlog);
@@ -291,9 +305,12 @@ async function settleEvents(tick: FightTick) {
         const originalEvent = clone(event);
 
         for (const sigilPos of preSettleSigils.preSettleWrite) {
+            // A write before this one can change who the event targets (Airborne makes an attack direct)
+            if (!isStillTarget(tick, event, sigilPos)) continue;
             cardCtx.pos = sigilPos[0];
             runSigilHook('preSettleWrite', cardCtx, sigilPos[1], event, ruleset.sigilParams[sigilPos[1]]);
         }
+        updateTargets(targets, getTargets(tick.fight, event));
         if (signals.event) {
             tick.logger?.debug('Event was cancelled!');
             continue;
@@ -313,6 +330,7 @@ async function settleEvents(tick: FightTick) {
         else defaultEffects.preSettle[event.type]?.call(tick, clone(event as never));
 
         for (const sigilPos of preSettleSigils.preSettleRead) {
+            if (!isStillTarget(tick, event, sigilPos)) continue;
             cardCtx.pos = sigilPos[0];
             runSigilHook('preSettleRead', cardCtx, sigilPos[1], clone(event), ruleset.sigilParams[sigilPos[1]]);
         }

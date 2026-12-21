@@ -232,3 +232,31 @@ describe('random game finds', () => {
         expect(err.type).toBe('InvalidAction');
     });
 });
+
+describe('Airborne', () => {
+    // Repulsive on the card it flew over still cancelled the attack
+    it('flies over a Repulsive card and hits directly', async () => {
+        const s = scenario({ field: { player: ['starvation'], opposing: ['starvation'] } });
+        s.addSigils('player', 0, 'airborne');
+        await s.act('player', { type: 'bellRing' });
+        expect(s.eventsOfType('attack')).toHaveLength(1);
+        expect(s.at('opposing', 0)!.state.health).toBe(1);
+        expect(checkInvariants(s.host)).toEqual([]);
+    });
+
+    it('works the same when the opponent attacks', async () => {
+        const s = scenario({ turn: 'opposing', field: { player: ['starvation'], opposing: ['starvation'] } });
+        s.addSigils('opposing', 0, 'airborne');
+        await s.act('opposing', { type: 'bellRing' });
+        expect(s.eventsOfType('attack')).toHaveLength(1);
+        expect(s.at('player', 0)!.state.health).toBe(1);
+    });
+
+    it('is still blocked by Mighty Leap on a Repulsive card', async () => {
+        const s = scenario({ field: { player: ['starvation'], opposing: ['starvation'] } });
+        s.addSigils('player', 0, 'airborne');
+        s.addSigils('opposing', 0, 'mightyLeap');
+        await s.act('player', { type: 'bellRing' });
+        expect(s.eventsOfType('attack')).toHaveLength(0);
+    });
+});

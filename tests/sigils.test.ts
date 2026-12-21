@@ -32,15 +32,13 @@ sigil('airborne', () => {
         expect(s.at('opposing', 0)!.state.health).toBe(5);
     });
 
-    // Bug: effect targets are worked out before Airborne marks the attack as direct, so the
-    // card it flies over still counts as struck.
-    it.fails('is not hurt by Sharp Quills on the card it flies over', async () => {
+    it('is not hurt by Sharp Quills on the card it flies over', async () => {
         const s = scenario({ field: { player: ['sparrow'], opposing: ['porcupine'] } });
         await ringBell(s);
         expect(s.at('player', 0)!.state.health).toBe(2);
     });
 
-    it.fails('does not trigger Bees Within on the card it flies over', async () => {
+    it('does not trigger Bees Within on the card it flies over', async () => {
         const s = scenario({ field: { player: ['sparrow'], opposing: ['beehive'] } });
         await ringBell(s);
         expect(s.hand('opposing')).toEqual([]);

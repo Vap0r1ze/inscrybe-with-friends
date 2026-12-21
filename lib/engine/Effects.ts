@@ -217,6 +217,11 @@ function getActiveSigilsFromCard<T extends keyof ActiveSigils>(
     }
 }
 
+/** Sigils that deal with Airborne themselves, like Mighty Leap, still see the card it flies over. */
+export function reactsToAirborne([, sigil]: SigilPos) {
+    return sigils[sigil].runAfter?.includes('airborne') ?? false;
+}
+
 export function getActiveSigils<T extends keyof ActiveSigils>(
     tick: FightTick,
     event: Event,
@@ -238,7 +243,13 @@ export function getActiveSigils<T extends keyof ActiveSigils>(
     for (const [type, effects] of entries(activeSigils)) {
         const edges: [SigilPos, SigilPos][] = [];
         for (const pos1 of effects) {
-            for (const pos2 of effects.filter(pos => sigils[pos[1]].runAfter?.includes(pos1[1]))) {
+            // Sigils on the struck card run after Airborne, so they can see the attack went direct,
+            // and after sigils that undo Airborne (Mighty Leap), so they see the attack land again
+            const isAttackee = (pos: SigilPos) => sigils[pos[1]].runAs === 'attackee';
+            const runsAfter = (pos: SigilPos) => sigils[pos[1]].runAfter?.includes(pos1[1])
+                || (pos1[1] === 'airborne' && isAttackee(pos))
+                || (reactsToAirborne(pos1) && isAttackee(pos) && !reactsToAirborne(pos));
+            for (const pos2 of effects.filter(runsAfter)) {
                 edges.push([pos1, pos2]);
             }
         }
