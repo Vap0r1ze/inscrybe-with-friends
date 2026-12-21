@@ -28,7 +28,10 @@ export interface ClientProps {
 }
 export const Client = memo(function Client({ id, className, debug, deckName = null, forceReducedMotion = false }: ClientProps) {
     const battleTheme = useBattleSheet();
-    const client = useClientStore(state => state.clients[id]);
+    // Only what this component draws: children subscribe to their own parts of the client
+    const hasClient = useClientStore(state => !!state.clients[id]);
+    const lanes = useClientStore(state => state.clients[id]?.fight.opts.lanes);
+    const error = useClientStore(state => state.clients[id]?.errors[0]);
 
     const onDismissError = () => {
         useClientStore.getState().setClient(id, client => ({ ...client, errors: client.errors.slice(1) }));
@@ -60,8 +63,8 @@ export const Client = memo(function Client({ id, className, debug, deckName = nu
 
     return <div className={classNames(styles.root, className)}>
         <ErrorBoundary fallbackRender={ClientError}>
-            {client ? <div className={styles.client} style={{
-                '--lane-count': client.fight.opts.lanes,
+            {hasClient ? <div className={styles.client} style={{
+                '--lane-count': lanes,
                 ...animationVars,
             } as CSSProperties}>
                 <MotionConfig reducedMotion={forceReducedMotion ? 'always' : 'user'}>
@@ -85,10 +88,10 @@ export const Client = memo(function Client({ id, className, debug, deckName = nu
                             />
                             <Hand />
                             {debug && <><DebugEvents /><DebugInfo /></>}
-                            {client.errors[0] != null && <div className={styles.errorBackdrop} onClick={onDismissError}>
+                            {error != null && <div className={styles.errorBackdrop} onClick={onDismissError}>
                                 <div className={styles.error} onClick={e => e.stopPropagation()}>
                                     <Box>
-                                        <Text size={12}>{client.errors[0]}</Text>
+                                        <Text size={12}>{error}</Text>
                                     </Box>
                                 </div>
                             </div>}

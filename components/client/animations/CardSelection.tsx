@@ -43,8 +43,8 @@ export const CardSelection = memo(function CardSelection({
     className,
     ref,
 }: CardSelectionProps) {
-    const client = useClient();
-    const prints = rulesets[ruleset ?? client!.fight.opts.ruleset].prints;
+    const clientRuleset = useClient(false, client => client.fight.opts.ruleset);
+    const prints = rulesets[ruleset ?? clientRuleset!].prints;
 
     const { ref: cardsRef, width } = useElementSize<HTMLDivElement>();
     const setRefs = useMergedRef(cardsRef, ref);

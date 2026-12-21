@@ -158,6 +158,7 @@ export const useClientStore = create(devtools<FightStore>((set, get) => ({
 export function useClient(throwIfMissing?: false): FightClient | null;
 export function useClient(throwIfMissing: true): FightClient;
 export function useClient<T = FightClient>(throwIfMissing: true, selector: (client: FightClient) => T): T;
+export function useClient<T = FightClient>(throwIfMissing: false, selector: (client: FightClient) => T): T | null;
 export function useClient<T = FightClient>(throwIfMissing?: boolean, selector: (client: FightClient) => T = (client => client as T)): T | null {
     const id = useContext(ClientContext);
     if (throwIfMissing && !id) throw new Error('Missing client context!');
@@ -231,9 +232,12 @@ export function useClientActions() {
     return { sendAction, sendResponse };
 }
 
+/**
+ * Subscribes to one part of the fight. commitEvents replaces every object an event changes,
+ * so the selector may return objects from the fight, but must not build new ones.
+ */
 export function useFight<T>(selector: (fight: Fight<'player'>) => T): T {
-    const client = useClient(true);
-    return selector(client.fight);
+    return useClient(true, client => selector(client.fight));
 }
 
 export function useFightGetter() {
@@ -247,14 +251,16 @@ export function useFightGetter() {
 }
 
 export function useClientProp<T extends keyof FightClient>(prop: T) {
-    const client = useClient(true);
+    const id = useContext(ClientContext);
+    const value = useClient(true, client => client[prop]);
     const setProp = useCallback((value: FightClient[T]) => {
-        useClientStore.getState().setClient(client.id, client => ({
+        if (!id) return;
+        useClientStore.getState().setClient(id, client => ({
             ...client,
             [prop]: value,
         }));
-    }, [client.id, prop]);
-    return [client[prop], setProp] as const;
+    }, [id, prop]);
+    return [value, setProp] as const;
 }
 
 export function useHolding() {

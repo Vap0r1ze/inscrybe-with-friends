@@ -1,6 +1,7 @@
 import styles from './Card.module.css';
 import classNames from 'classnames';
-import { CSSProperties, memo, ReactNode, useCallback } from 'react';
+import { CSSProperties, memo, ReactNode, useCallback, useContext } from 'react';
+import { useShallow } from 'zustand/shallow';
 import { CardPrint, CardState, FieldPos, getCardPower } from '@/lib/engine/Card';
 import { CircuitSlot, getCircuit } from '@/lib/engine/field';
 import { CostSprite } from './CostSprite';
@@ -11,7 +12,7 @@ import { Spritesheets } from '@/lib/spritesheets';
 import { Sigil } from '@/lib/defs/sigils';
 import { openInRulebook } from '@/hooks/useRulebook';
 import { SigilButton } from '../inputs/SigilButton';
-import { useClient } from '@/hooks/useClientStore';
+import { ClientContext, useClientStore } from '@/hooks/useClientStore';
 import { rulesets } from '@/lib/defs/prints';
 import { useLongPress } from '@/hooks/useLongPress';
 
@@ -44,7 +45,16 @@ export const CardSprite = memo(function CardSprite({
     fieldPos,
     onActivate,
 }: CardSpriteProps) {
-    const client = useClient();
+    const clientId = useContext(ClientContext);
+    const [side, lane] = fieldPos ?? [];
+    // Only the field card's power and circuit, so other fight changes don't re-render every card
+    const [fieldPower, circuitSlot] = useClientStore(useShallow((state): [number | null, CircuitSlot] => {
+        const fight = clientId ? state.clients[clientId]?.fight : null;
+        if (!fight || side == null || lane == null) return [null, null];
+        const { prints } = rulesets[fight.opts.ruleset];
+        const power = getCardPower(prints, fight, [side, lane]) ?? null;
+        return [power, getCircuit(prints, fight.field[side])[lane]];
+    }));
     const portrait = print.portrait ?? 'empty';
     const face = print.face ?? 'common';
 
@@ -59,15 +69,7 @@ export const CardSprite = memo(function CardSprite({
     const staticPower = power;
     const isDynamicPower = typeof staticPower !== 'number';
 
-    let circuitSlot: CircuitSlot = null;
-    if (fieldPos && client) {
-        const { prints } = rulesets[client.fight.opts.ruleset];
-        const calcPower = getCardPower(prints, client.fight, fieldPos);
-        if (calcPower != null) power = calcPower;
-
-        const circuit = getCircuit(prints, client.fight.field[fieldPos[0]]);
-        circuitSlot = circuit[fieldPos[1]];
-    }
+    if (fieldPower != null) power = fieldPower;
 
     const onPowerContextMenu = () => {
         if (isDynamicPower) openInRulebook(`stat:${staticPower}`);
