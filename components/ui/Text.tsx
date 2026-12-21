@@ -58,8 +58,12 @@ export function Text({ className, children = null, fit, size = 9, outline }: Tex
     }}>{children}</span>);
 }
 
-/** Eight hard shadows one game pixel out (px is a game pixel in the text's em), for a solid outline. */
+/**
+ * A solid outline one game pixel thick, from hard shadows (px is a game pixel in the text's em).
+ * Font strokes are thinner than a game pixel, so shadows only a full pixel out leave gaps: half steps fill them.
+ */
 function outlineShadow(color: string, px: number) {
-    const offsets = [-1, 0, 1].flatMap(x => [-1, 0, 1].map(y => [x, y])).filter(([x, y]) => x || y);
+    const steps = [-1, -0.5, 0, 0.5, 1];
+    const offsets = steps.flatMap(x => steps.map(y => [x, y])).filter(([x, y]) => Math.max(Math.abs(x), Math.abs(y)) === 1);
     return offsets.map(([x, y]) => `${x * px}em ${y * px}em 0 ${color}`).join(', ');
 }
