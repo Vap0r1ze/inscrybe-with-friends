@@ -43,23 +43,23 @@ export default function Games() {
             <div className={styles.tabs}>
                 <TabButton tab="all" current={tab} onPick={setTab}>All</TabButton>
                 <TabButton tab="live" current={tab} onPick={setTab}>
-                    Live<Wide> ({liveGames.length})</Wide>
+                    Ongoing<Wide> ({liveGames.length})</Wide>
                 </TabButton>
                 <TabButton tab="challenges" current={tab} onPick={setTab}>
-                    <Wide>Challenges ({challenges.length})</Wide><Narrow>Waiting</Narrow>
+                    Waiting<Wide> ({challenges.length})</Wide>
                 </TabButton>
                 <TabButton tab="finished" current={tab} onPick={setTab}>
-                    <Wide>Finished ({finishedCount})</Wide><Narrow>Done</Narrow>
+                    Ended<Wide> ({finishedCount})</Wide>
                 </TabButton>
             </div>
 
-            {show('live') && !!liveGames.length && <Section title="Live">
+            {show('live') && !!liveGames.length && <Section title="Ongoing">
                 {liveGames.map(game => <LiveGameRow key={game.id} game={game} actions={actions} />)}
             </Section>}
-            {show('challenges') && !!challenges.length && <Section title={<><Wide>Challenges</Wide><Narrow>Waiting</Narrow></>}>
+            {show('challenges') && !!challenges.length && <Section title="Waiting">
                 {challenges.map(challenge => <ChallengeRow key={challenge.code} challenge={challenge} now={now} />)}
             </Section>}
-            {show('finished') && !!finishedGames.length && <Section title="Finished">
+            {show('finished') && !!finishedGames.length && <Section title="Ended">
                 {finishedGames.map(game => <EndedGameRow key={game.id} game={game} actions={actions} />)}
                 {history.hasNextPage && <Button
                     className={styles.loadMore}
@@ -72,9 +72,9 @@ export default function Games() {
 
             {loading && <Text className={styles.muted}>Loading...</Text>}
             {empty && <Text className={styles.muted}>No games yet</Text>}
-            {!loading && !empty && tab === 'live' && !liveGames.length && <Text className={styles.muted}>No live games</Text>}
+            {!loading && !empty && tab === 'live' && !liveGames.length && <Text className={styles.muted}>No ongoing games</Text>}
             {!loading && !empty && tab === 'challenges' && !challenges.length && <Text className={styles.muted}>No open challenges</Text>}
-            {!loading && !empty && tab === 'finished' && !finishedGames.length && <Text className={styles.muted}>No finished games</Text>}
+            {!loading && !empty && tab === 'finished' && !finishedGames.length && <Text className={styles.muted}>No ended games</Text>}
             {actions.error && <Text className={styles.error}>{actions.error}</Text>}
         </Box>
     </div>;
@@ -91,7 +91,7 @@ function TabButton({ tab, current, onPick, children }: {
     </Button>;
 }
 
-function Section({ title, children }: { title: ReactNode; children: ReactNode }) {
+function Section({ title, children }: { title: string; children: ReactNode }) {
     return <div className={styles.section}>
         <Text className={styles.muted}>{title}</Text>
         {children}
@@ -100,8 +100,4 @@ function Section({ title, children }: { title: ReactNode; children: ReactNode })
 
 function Wide({ children }: { children: ReactNode }) {
     return <span className={styles.wideOnly}>{children}</span>;
-}
-
-function Narrow({ children }: { children: ReactNode }) {
-    return <span className={styles.narrowOnly}>{children}</span>;
 }

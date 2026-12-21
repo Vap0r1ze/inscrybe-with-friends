@@ -58,10 +58,6 @@
     color: var(--blood-dark);
 }
 
-.narrowOnly {
-    display: none;
-}
-
 @media (max-width: 600px) {
     .page {
         margin: 4em auto;
@@ -75,9 +71,5 @@
 
     .wideOnly {
         display: none;
-    }
-
-    .narrowOnly {
-        display: inline;
     }
 }
