@@ -29,6 +29,12 @@
 }
 
 @media (max-width: 600px) {
+    /* One width for every row action, so rows line up and Forfeit -> Sure? doesn't jump */
+    .gameRow .rowAction {
+        width: 36em;
+        padding: 0;
+    }
+
     .wideOnly {
         display: none;
     }

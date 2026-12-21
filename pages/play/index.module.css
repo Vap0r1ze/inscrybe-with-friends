@@ -161,7 +161,13 @@
         flex: none;
     }
 
+    /* Tall actions match the 24em deck tiles: 21em plus the 1em/2em border */
     .playMenu .challenge {
         align-self: stretch;
+        height: 21em;
+    }
+
+    .playMenu .menuBtn {
+        height: 21em;
     }
 }
