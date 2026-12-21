@@ -1,12 +1,14 @@
 import { useEffect, useRef } from 'react';
 import { useFrameCallback } from '@/hooks/useFrames';
-import { useScreenEffects } from '@/hooks/useSettings';
+import { useReducedMotion, useScreenEffects } from '@/hooks/useSettings';
 
 export default function Filters() {
     const wobbleRef = useRef<SVGFETurbulenceElement>(null);
     const grainRef = useRef<SVGFETurbulenceElement>(null);
+    const reducedMotion = useReducedMotion();
     // New noise seeds 10 times a second, set on the elements directly so the svg never re-renders
     useFrameCallback(10, frame => {
+        if (reducedMotion) return;
         wobbleRef.current?.setAttribute('seed', String(Math.floor(frame / 2) * 10));
         grainRef.current?.setAttribute('seed', String(frame * 10));
     });
@@ -16,6 +18,11 @@ export default function Filters() {
     useEffect(() => {
         document.documentElement.dataset.screenEffects = screenEffects;
     }, [screenEffects]);
+
+    // globals.css turns off CSS transitions from this attribute
+    useEffect(() => {
+        document.documentElement.toggleAttribute('data-reduced-motion', reducedMotion);
+    }, [reducedMotion]);
 
     // The svg must stay rendered (not display: none) or Firefox drops the filters,
     // and every filter pins sRGB because Chrome falls back to it for display: none svgs.

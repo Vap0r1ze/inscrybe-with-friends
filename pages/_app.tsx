@@ -13,6 +13,8 @@ import { pusherClient } from '@/lib/pusher';
 import { isLocalDevelopment } from '@/lib/environment';
 import { isGamePage } from '@/lib/routes';
 import classNames from 'classnames';
+import { MotionConfig } from 'motion/react';
+import { useReducedMotion } from '@/hooks/useSettings';
 
 // iOS Safari only applies :active on touch when the page listens for touchstart;
 // HoverBorder shows its highlight on touch only while pressed (:active).
@@ -20,6 +22,8 @@ if (isClient) document.addEventListener('touchstart', () => {}, { passive: true 
 
 const App: AppType<{ session: any }> = ({ Component, pageProps, ...appProps }) => {
     const version = process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) || 'dev';
+
+    const reducedMotion = useReducedMotion();
 
     const versionTag = <div className={styles.version}>
         <Text>Alpha ({ version })</Text>
@@ -65,11 +69,13 @@ const App: AppType<{ session: any }> = ({ Component, pageProps, ...appProps }) =
 
         return <div className={classNames(styles.play, fitsScreen && styles.fit)} onClick={() => Tone.start()}>
             <SessionProvider>
-                <div className={styles.main}>
-                    <Component {...pageProps} />
-                </div>
-                <Navbar className={styles.nav} />
-                <Rulebook />
+                <MotionConfig reducedMotion={reducedMotion ? 'always' : 'never'}>
+                    <div className={styles.main}>
+                        <Component {...pageProps} />
+                    </div>
+                    <Navbar className={styles.nav} />
+                    <Rulebook />
+                </MotionConfig>
             </SessionProvider>
             <Filters />
             {versionTag}

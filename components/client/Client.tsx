@@ -1,8 +1,8 @@
 import styles from './Client.module.css';
 import { ErrorBoundary, FallbackProps } from 'react-error-boundary';
 import { ClientContext, animationDurations, useClientStore } from '@/hooks/useClientStore';
-import { useSettingsStore } from '@/hooks/useSettings';
-import { MotionConfig, useReducedMotion } from 'motion/react';
+import { useReducedMotion, useSettingsStore } from '@/hooks/useSettings';
+import { MotionConfig } from 'motion/react';
 import { CSSProperties, memo, useEffect, useMemo } from 'react';
 import { Box } from '../ui/Box';
 import { Text } from '../ui/Text';
@@ -23,7 +23,7 @@ export interface ClientProps {
     debug?: boolean
     /** Name of the viewing player's deck, if known (shown over Hoarder's deck on phones). */
     deckName?: string | null
-    /** Treat the player as asking for reduced motion, whatever their system says. */
+    /** Treat the player as asking for reduced motion, whatever their settings say. */
     forceReducedMotion?: boolean
 }
 export const Client = memo(function Client({ id, className, debug, deckName = null, forceReducedMotion = false }: ClientProps) {
@@ -38,7 +38,7 @@ export const Client = memo(function Client({ id, className, debug, deckName = nu
     };
 
     const speed = useSettingsStore(state => state.animationSpeed);
-    const reducedMotion = (useReducedMotion() ?? false) || forceReducedMotion;
+    const reducedMotion = useReducedMotion() || forceReducedMotion;
     const animationVars = useMemo(() => {
         const vars: Record<string, string> = {};
         const safeSpeed = Number.isFinite(speed) && speed > 0 ? speed : 1;
@@ -67,7 +67,7 @@ export const Client = memo(function Client({ id, className, debug, deckName = nu
                 '--lane-count': lanes,
                 ...animationVars,
             } as CSSProperties}>
-                <MotionConfig reducedMotion={forceReducedMotion ? 'always' : 'user'}>
+                <MotionConfig reducedMotion={reducedMotion ? 'always' : 'never'}>
                     <ClientContext.Provider value={id}>
                         <DeckNameContext.Provider value={deckName}>
                             <LeftInfo />

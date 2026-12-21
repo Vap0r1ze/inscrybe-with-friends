@@ -1,6 +1,6 @@
 import styles from './Settings.module.css';
 import { useState } from 'react';
-import { ScreenEffects, VolumeType, useScreenEffects, useSettingsStore } from '@/hooks/useSettings';
+import { ScreenEffects, VolumeType, useReducedMotion, useScreenEffects, useSettingsStore } from '@/hooks/useSettings';
 import { triggerSound } from '@/hooks/useAudio';
 import { Asset } from '../sprites/Asset';
 import { HoverBorder } from '../ui/HoverBorder';
@@ -32,6 +32,7 @@ export function Settings() {
                 <VolumeSetting type="music" />
                 <VolumeSetting type="sfx" />
                 <ScreenEffectsSetting />
+                <AnimationsSetting />
                 <a className={styles.discordLink} href={DISCORD_LINK} target="_blank">
                     <Button className={styles.discordButton} border="--discord-dark"><Text>Join Discord</Text></Button>
                 </a>
@@ -75,21 +76,48 @@ function ScreenEffectsSetting() {
     const screenEffects = useScreenEffects();
     const setScreenEffects = useSettingsStore(state => state.setScreenEffects);
 
-    const pick = (effects: ScreenEffects) => {
-        setScreenEffects(effects);
+    return <OptionsSetting
+        label="SCREEN EFFECTS"
+        options={[['full', screenEffectsLabel.full], ['light', screenEffectsLabel.light]]}
+        value={screenEffects}
+        onPick={setScreenEffects}
+    />;
+}
+
+function AnimationsSetting() {
+    const reducedMotion = useReducedMotion();
+    const setReducedMotion = useSettingsStore(state => state.setReducedMotion);
+
+    return <OptionsSetting
+        label="ANIMATIONS"
+        options={[['full', 'Full'], ['reduced', 'Reduced']]}
+        value={reducedMotion ? 'reduced' : 'full'}
+        onPick={picked => setReducedMotion(picked === 'reduced')}
+    />;
+}
+
+interface OptionsSettingProps<T extends string> {
+    label: string;
+    options: [T, string][];
+    value: T;
+    onPick: (value: T) => void;
+}
+function OptionsSetting<T extends string>({ label, options, value, onPick }: OptionsSettingProps<T>) {
+    const pick = (option: T) => {
+        onPick(option);
         triggerSound('select');
     };
 
     return <div className={styles.group}>
-        <Text size={16}>SCREEN EFFECTS</Text>
+        <Text size={16}>{label}</Text>
         <div className={styles.options}>
-            {(['full', 'light'] as const).map(effects => (
+            {options.map(([option, optionLabel]) => (
                 <Button
-                    key={effects}
-                    className={classNames(styles.option, screenEffects === effects && styles.picked)}
-                    onClick={() => pick(effects)}
+                    key={option}
+                    className={classNames(styles.option, value === option && styles.picked)}
+                    onClick={() => pick(option)}
                 >
-                    <Text>{screenEffectsLabel[effects]}</Text>
+                    <Text>{optionLabel}</Text>
                 </Button>
             ))}
         </div>

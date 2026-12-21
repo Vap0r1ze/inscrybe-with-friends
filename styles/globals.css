@@ -60,3 +60,8 @@ a {
 [data-hover-target] {
     position: relative;
 }
+
+/* Reduced motion (Settings): every transition only moves things, so snap them all */
+html[data-reduced-motion] * {
+    transition: none !important;
+}

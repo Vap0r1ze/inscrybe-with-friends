@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
@@ -15,6 +16,9 @@ interface SettingsStore {
     /** null until picked: phones get light, everything else full. */
     screenEffects: ScreenEffects | null;
     setScreenEffects(effects: ScreenEffects): void;
+    /** null until picked: follows the browser's prefers-reduced-motion. */
+    reducedMotion: boolean | null;
+    setReducedMotion(reduced: boolean): void;
 }
 export const useSettingsStore = create(
     persist<SettingsStore>(
@@ -31,6 +35,8 @@ export const useSettingsStore = create(
             setAnimationSpeed: (speed) => set({ animationSpeed: speed }),
             screenEffects: null,
             setScreenEffects: (effects) => set({ screenEffects: effects }),
+            reducedMotion: null,
+            setReducedMotion: (reduced) => set({ reducedMotion: reduced }),
         }),
         {
             name: 'settings',
@@ -45,4 +51,20 @@ export function defaultScreenEffects(): ScreenEffects {
 }
 export function useScreenEffects(): ScreenEffects {
     return useSettingsStore(state => state.screenEffects) ?? defaultScreenEffects();
+}
+
+const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+function subscribeReducedMotion(onChange: () => void) {
+    const query = window.matchMedia(REDUCED_MOTION_QUERY);
+    query.addEventListener('change', onChange);
+    return () => query.removeEventListener('change', onChange);
+}
+/** Whether to cut animations down: the player's pick, or the browser's preference until they pick. */
+export function useReducedMotion(): boolean {
+    const preferred = useSyncExternalStore(
+        subscribeReducedMotion,
+        () => window.matchMedia(REDUCED_MOTION_QUERY).matches,
+        () => false,
+    );
+    return useSettingsStore(state => state.reducedMotion) ?? preferred;
 }

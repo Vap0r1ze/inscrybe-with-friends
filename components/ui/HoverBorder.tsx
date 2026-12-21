@@ -2,6 +2,7 @@ import { getComputedColor } from '@/lib/utils';
 import styles from './HoverBorder.module.css';
 import { memo, useCallback, useEffect, useRef } from 'react';
 import { triggerSound } from '@/hooks/useAudio';
+import { useReducedMotion } from '@/hooks/useSettings';
 import classNames from 'classnames';
 import { useElementSize } from '@mantine/hooks';
 
@@ -97,12 +98,16 @@ export const HoverBorder = memo(function HoverBorder({
     lengthRef.current = animationLength;
     const alwaysPlayRef = useRef(alwaysPlay);
     alwaysPlayRef.current = alwaysPlay;
+    // Reduced motion keeps the border but holds its dashes still
+    const reducedMotion = useReducedMotion();
+    const reducedMotionRef = useRef(reducedMotion);
+    reducedMotionRef.current = reducedMotion;
     const step = useCallback(() => {
         stepRef.current = (stepRef.current + 1) % lengthRef.current;
         drawRef.current();
     }, []);
     const updateAnimating = useCallback(() => {
-        if (alwaysPlayRef.current || hoveredRef.current) startAnimating(step);
+        if (!reducedMotionRef.current && (alwaysPlayRef.current || hoveredRef.current)) startAnimating(step);
         else stopAnimating(step);
     }, [step]);
 
@@ -124,7 +129,7 @@ export const HoverBorder = memo(function HoverBorder({
         return () => stopAnimating(step);
     }, [updateAnimating, step]);
 
-    useEffect(updateAnimating, [alwaysPlay, updateAnimating]);
+    useEffect(updateAnimating, [alwaysPlay, reducedMotion, updateAnimating]);
 
     // Touch screens show the border while a finger is down, before any mouseenter arrives
     useEffect(() => {

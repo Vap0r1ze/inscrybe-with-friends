@@ -1,6 +1,6 @@
 import styles from './CardSelection.module.css';
 import { CSSProperties, memo, Ref, useEffect } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotionConfig } from 'motion/react';
 import classNames from 'classnames';
 import { CardOrPrint } from '@/lib/engine/Card';
 import { CardSprite } from '@/components/sprites/CardSprite';
@@ -46,6 +46,8 @@ export const CardSelection = memo(function CardSelection({
     const clientRuleset = useClient(false, client => client.fight.opts.ruleset);
     const prints = rulesets[ruleset ?? clientRuleset!].prints;
 
+    const reducedMotion = useReducedMotionConfig();
+
     const { ref: cardsRef, width } = useElementSize<HTMLDivElement>();
     const setRefs = useMergedRef(cardsRef, ref);
 
@@ -78,6 +80,8 @@ export const CardSelection = memo(function CardSelection({
                     initial={{ width: 0, opacity: 0 }}
                     animate={{ width: 'auto', opacity: 1 }}
                     exit={{ width: 0, opacity: 0 }}
+                    // motion only reads reduced motion on mount, which misses cards already in the hand
+                    transition={reducedMotion ? { width: { duration: 0 } } : undefined}
                     className={classNames(styles.card, {
                         [styles.selected]: value === i,
                         [styles.peek]: peek === i,
