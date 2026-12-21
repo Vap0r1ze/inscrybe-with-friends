@@ -24,6 +24,7 @@ export function Button({ className, children, onClick, disabled, border, title }
         onClick={onClick}
     >
         {children}
-        <HoverBorder inset={-2} bottom={-3} color={border} />
+        {/* 1em outside the border, following the lip as it changes on press */}
+        <HoverBorder inset={-2} bottom="calc(-1em - var(--lip))" color={border} />
     </button>;
 }

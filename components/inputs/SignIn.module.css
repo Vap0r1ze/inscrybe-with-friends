@@ -3,7 +3,7 @@
     align-items: center;
     background: var(--discord);
     border: 1em solid var(--discord-darker);
-    border-bottom-width: 2em;
+    border-bottom-width: var(--lip);
     color: #fff;
     padding: 1em;
 

@@ -33,10 +33,11 @@ export interface HoverBorderProps {
     color?: string;
     lineDash?: number[];
     lineWidth?: number;
+    /** Offsets from the parent's padding box: numbers are em, strings are CSS lengths */
     inset?: number;
     top?: number;
     right?: number;
-    bottom?: number;
+    bottom?: number | string;
     left?: number;
     alwaysPlay?: boolean;
 }
@@ -108,7 +109,9 @@ export const HoverBorder = memo(function HoverBorder({
     // Size the canvas and draw a still frame, so the border is there the moment it shows
     useEffect(() => {
         if (!canvasRef.current) return;
-        const scale = parseFloat(getComputedStyle(canvasRef.current, null).getPropertyValue('font-size')) / 2;
+        // One canvas pixel per game pixel. text-indent is 1em in HoverBorder.module.css: reading
+        // font-size instead gives Chrome's 6px minimum font size, not the real em
+        const scale = parseFloat(getComputedStyle(canvasRef.current, null).getPropertyValue('text-indent'));
         canvasRef.current.width = width / scale;
         canvasRef.current.height = height / scale;
         draw();
@@ -153,11 +156,13 @@ export const HoverBorder = memo(function HoverBorder({
         if (!parent) return;
         parent.addEventListener('mouseenter', onMouseEnter);
         parent.addEventListener('mouseleave', onMouseLeave);
-        () => {
+        return () => {
             parent.removeEventListener('mouseenter', onMouseEnter);
             parent.removeEventListener('mouseleave', onMouseLeave);
         };
     }, [onMouseEnter, onMouseLeave]);
+
+    const bottomLength = typeof bottom === 'number' ? `${bottom}em` : bottom;
 
     return <canvas className={classNames(styles.hover, {
         [styles.hoverControls]: !alwaysPlay,
@@ -165,6 +170,6 @@ export const HoverBorder = memo(function HoverBorder({
         top: `${top}em`,
         left: `${left}em`,
         width: `calc(100% - ${left + right}em)`,
-        height: `calc(100% - ${top + bottom}em)`,
+        height: `calc(100% - ${top}em - (${bottomLength}))`,
     }} />;
 });

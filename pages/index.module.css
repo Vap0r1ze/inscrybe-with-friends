@@ -33,12 +33,12 @@
 .home .play {
     width: 96em;
     height: 26em;
-    border-bottom-width: 3em;
+    --lip: 3em;
     cursor: pointer;
 }
 
 .home .play:active {
-    border-bottom-width: 1em;
+    --lip: 1em;
     margin-bottom: 2em;
     transform: translateY(2em);
 }

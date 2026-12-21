@@ -1,8 +1,7 @@
 :global([data-hover-target])>.hover {
     position: absolute;
-    inset: -2em;
-    width: calc(100% + 4em);
-    height: calc(100% + 5em);
+    /* Read by HoverBorder to size the canvas at one pixel per em */
+    text-indent: 1em;
     pointer-events: none;
     image-rendering: pixelated;
 }
