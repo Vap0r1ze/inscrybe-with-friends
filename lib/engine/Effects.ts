@@ -251,6 +251,15 @@ function hasCardsInDecks(tick: FightTick, side: FightSide) {
     return Object.values(tick.host.decks[side]).some(deck => deck.length > 0);
 }
 
+/** The nth Starvation a player is dealt is an n/n. */
+function starvationDraw(tick: FightTick, side: FightSide): Event<'draw'> {
+    const card = initCardFromPrint(rulesets[tick.fight.opts.ruleset].prints, 'starvation');
+    const n = (tick.fight.players[side].starvations ?? 0) + 1;
+    card.state.power = n;
+    card.state.health = n;
+    return { type: 'draw', side, card, starvation: true };
+}
+
 export const defaultEffects: {
     preSettle: {
         [T in Event['type']]?: (this: FightTick, event: Readonly<Event<T>>) => void;
@@ -282,9 +291,7 @@ export const defaultEffects: {
                 const { prints } = rulesets[this.fight.opts.ruleset];
                 this.queue.unshift(
                     { type: 'energy', side, amount: totalEnergy - energy + 1 },
-                    ...(starving && prints.starvation
-                        ? [{ type: 'draw', side, card: initCardFromPrint(prints, 'starvation') } as const]
-                        : []),
+                    ...(starving && prints.starvation ? [starvationDraw(this, side)] : []),
                     { type: 'phase', phase: 'draw' },
                 );
             } else if (event.phase === 'draw') {

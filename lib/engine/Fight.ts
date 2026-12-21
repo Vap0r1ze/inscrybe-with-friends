@@ -8,7 +8,10 @@ export enum FightFeatures {
     Anticipated = 'anticipated',
     EarlyPlay = 'early-play',
     Rotary = 'rotary',
-    /** At the start of a turn, if the opponent has no cards left in their decks, get a Starvation card. */
+    /**
+     * At the start of a turn, if the opponent has no cards left in their decks, get a Starvation card.
+     * Each player's nth Starvation is an n/n.
+     */
     Starvation = 'starvation',
 }
 
@@ -53,6 +56,7 @@ export interface PlayerState {
     deckSizes: Record<DeckType, number>; // cards left in each pile
     handSize: number;
     turnHammers: number;
+    starvations?: number; // Starvation cards dealt so far; missing in games saved before starvation
 }
 
 const initPlayerState = (): PlayerState => ({
@@ -62,6 +66,7 @@ const initPlayerState = (): PlayerState => ({
     deckSizes: fromEntries(DECK_TYPES.map(type => [type, 0])),
     handSize: 0,
     turnHammers: 0,
+    starvations: 0,
 });
 
 export function createFight<Side extends FightSide = never>(opts: FightOptions, sides: readonly Side[], decks: Record<Side, DeckCards>): Fight<Side> {

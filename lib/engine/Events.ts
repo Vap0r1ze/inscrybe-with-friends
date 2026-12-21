@@ -17,7 +17,7 @@ type EventMap = {
     energy: { side: FightSide, amount: number; total?: number };
     energySpend: { side: FightSide, amount: number };
     bones: { side: FightSide; amount: number };
-    draw: { side: FightSide; card?: Card; source?: DeckType; idx?: number };
+    draw: { side: FightSide; card?: Card; source?: DeckType; idx?: number; starvation?: boolean };
     perish: { pos: FieldPos; cause: PerishCause };
     triggerAttack: { pos: FieldPos };
     attack: { from: FieldPos; to: FieldPos; direct?: boolean; damage?: number };
@@ -66,6 +66,7 @@ export const eventSettlers: {
         fight.players[event.side].handSize++;
         // only draws from a pile carry a source; created cards don't
         if (event.source) fight.players[event.side].deckSizes[event.source]--;
+        if (event.starvation) fight.players[event.side].starvations = (fight.players[event.side].starvations ?? 0) + 1;
     },
     perish(fight, event) {
         const [side, lane] = event.pos;
