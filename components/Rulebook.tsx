@@ -7,13 +7,26 @@ import { Sprite } from './sprites/Sprite';
 import { Spritesheets } from '@/lib/spritesheets';
 import { CardSprite } from './sprites/CardSprite';
 import { RulesetId, rulesets } from '@/lib/defs/prints';
-import { memo } from 'react';
+import { memo, useEffect } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 
 export function Rulebook() {
     const entry = useRulebook(state => state.entry);
     const ruleset = useRulebook(state => state.currentRuleset);
     const entryData = useEntryData();
+    const isOpen = !!entry;
+
+    // Escape closes only the rulebook: capture runs before the listeners of a modal under it
+    useEffect(() => {
+        if (!isOpen) return;
+        function onKeyDown(event: KeyboardEvent) {
+            if (event.key !== 'Escape') return;
+            event.stopImmediatePropagation();
+            useRulebook.getState().close();
+        }
+        window.addEventListener('keydown', onKeyDown, { capture: true });
+        return () => window.removeEventListener('keydown', onKeyDown, { capture: true });
+    }, [isOpen]);
 
     return <AnimatePresence>
         {entry && <motion.div

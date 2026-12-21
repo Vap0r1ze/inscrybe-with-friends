@@ -1,6 +1,8 @@
 .backdrop {
     position: absolute;
     inset: 0;
+    /* Above modals (20), so cards inside them can be looked up */
+    z-index: 30;
     background: rgb(0, 0, 0, .5);
     display: flex;
     flex-direction: column;
