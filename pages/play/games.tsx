@@ -1,0 +1,107 @@
+import styles from './games.module.css';
+import classNames from 'classnames';
+import { Button } from '@/components/inputs/Button';
+import { Box } from '@/components/ui/Box';
+import { Text } from '@/components/ui/Text';
+import { ChallengeRow, EndedGameRow, LiveGameRow, useGameActions } from '@/components/play/GameRows';
+import { trpc } from '@/lib/trpc';
+import { ReactNode, useState } from 'react';
+
+type Tab = 'all' | 'live' | 'challenges' | 'finished';
+
+export default function Games() {
+    const queryOpts = { refetchOnWindowFocus: false } as const;
+    const games = trpc.game.listOwn.useQuery(void 0, queryOpts);
+    const home = trpc.challenges.home.useQuery(void 0, queryOpts);
+    const history = trpc.game.history.useInfiniteQuery({}, {
+        ...queryOpts,
+        getNextPageParam: page => page.nextCursor,
+    });
+    const actions = useGameActions(() => {
+        games.refetch();
+        history.refetch();
+    });
+
+    const [tab, setTab] = useState<Tab>('all');
+
+    const now = Date.now();
+    const liveGames = games.data?.live ?? [];
+    const challenges = home.data?.challenges ?? [];
+    const finishedGames = history.data?.pages.flatMap(page => page.games) ?? [];
+    const finishedCount = games.data?.finished ?? 0;
+    const loading = games.isLoading || home.isLoading || history.isLoading;
+    const empty = !loading && !liveGames.length && !challenges.length && !finishedGames.length;
+
+    const show = (section: Tab) => tab === 'all' || tab === section;
+
+    return <div className={styles.page}>
+        <Box className={classNames(styles.panel, { [styles.fetching]: games.isFetching || history.isFetching })}>
+            <div className={styles.header}>
+                <Text size={16}>All games</Text>
+                {games.data && <Text className={styles.muted}>{games.data.won} won, {games.data.lost} lost</Text>}
+            </div>
+            <div className={styles.tabs}>
+                <TabButton tab="all" current={tab} onPick={setTab}>All</TabButton>
+                <TabButton tab="live" current={tab} onPick={setTab}>
+                    Live<Wide> ({liveGames.length})</Wide>
+                </TabButton>
+                <TabButton tab="challenges" current={tab} onPick={setTab}>
+                    <Wide>Challenges ({challenges.length})</Wide><Narrow>Waiting</Narrow>
+                </TabButton>
+                <TabButton tab="finished" current={tab} onPick={setTab}>
+                    <Wide>Finished ({finishedCount})</Wide><Narrow>Done</Narrow>
+                </TabButton>
+            </div>
+
+            {show('live') && !!liveGames.length && <Section title="Live">
+                {liveGames.map(game => <LiveGameRow key={game.id} game={game} actions={actions} />)}
+            </Section>}
+            {show('challenges') && !!challenges.length && <Section title={<><Wide>Challenges</Wide><Narrow>Waiting</Narrow></>}>
+                {challenges.map(challenge => <ChallengeRow key={challenge.code} challenge={challenge} now={now} />)}
+            </Section>}
+            {show('finished') && !!finishedGames.length && <Section title="Finished">
+                {finishedGames.map(game => <EndedGameRow key={game.id} game={game} actions={actions} />)}
+                {history.hasNextPage && <Button
+                    className={styles.loadMore}
+                    onClick={() => history.fetchNextPage()}
+                    disabled={history.isFetchingNextPage}
+                >
+                    <Text>{history.isFetchingNextPage ? 'Loading...' : 'Load More'}</Text>
+                </Button>}
+            </Section>}
+
+            {loading && <Text className={styles.muted}>Loading...</Text>}
+            {empty && <Text className={styles.muted}>No games yet</Text>}
+            {!loading && !empty && tab === 'live' && !liveGames.length && <Text className={styles.muted}>No live games</Text>}
+            {!loading && !empty && tab === 'challenges' && !challenges.length && <Text className={styles.muted}>No open challenges</Text>}
+            {!loading && !empty && tab === 'finished' && !finishedGames.length && <Text className={styles.muted}>No finished games</Text>}
+            {actions.error && <Text className={styles.error}>{actions.error}</Text>}
+        </Box>
+    </div>;
+}
+
+function TabButton({ tab, current, onPick, children }: {
+    tab: Tab;
+    current: Tab;
+    onPick: (tab: Tab) => void;
+    children: ReactNode;
+}) {
+    return <Button className={classNames(styles.tab, { [styles.activeTab]: tab === current })} onClick={() => onPick(tab)}>
+        <Text>{children}</Text>
+    </Button>;
+}
+
+function Section({ title, children }: { title: ReactNode; children: ReactNode }) {
+    return <div className={styles.section}>
+        <Text className={styles.muted}>{title}</Text>
+        {children}
+    </div>;
+}
+
+function Wide({ children }: { children: ReactNode }) {
+    return <span className={styles.wideOnly}>{children}</span>;
+}
+
+function Narrow({ children }: { children: ReactNode }) {
+    return <span className={styles.narrowOnly}>{children}</span>;
+}

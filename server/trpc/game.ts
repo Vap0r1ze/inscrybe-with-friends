@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { downConcurrency, protectedProcedure, router, upConcurrency } from '.';
 import { TRPCError } from '@trpc/server';
 import { prisma } from '../db';
+import { Prisma } from '@prisma/client';
 import { zFightSide, zPlayerMessage } from '@/lib/online/z';
 import { kv } from '../kv';
 import { FIGHT_SIDES, FightSide, translateFight } from '@/lib/engine/Fight';
@@ -15,6 +16,20 @@ const publicUser = { select: { id: true, name: true, image: true } } as const;
 
 // Watchers see the board from the 'player' side, with both hands hidden
 const SPECTATOR_SIDE: FightSide = 'player';
+const HISTORY_PAGE = 20;
+
+const gameInclude = { game: { include: { players: { include: { user: publicUser } } } } } as const;
+type GamePlayerWithGame = Prisma.GamePlayerGetPayload<{ include: typeof gameInclude }>;
+
+function toGameEntry(gamePlayer: GamePlayerWithGame, userId: string) {
+    return {
+        id: gamePlayer.gameId,
+        opponent: gamePlayer.game.players.find(p => p.userId !== userId)?.user ?? null,
+        createdAt: gamePlayer.game.createdAt,
+        endedAt: gamePlayer.game.endedAt,
+        winnerId: gamePlayer.game.winnerId,
+    };
+}
 
 export const gameRouter = router({
     get: protectedProcedure
@@ -68,44 +83,64 @@ export const gameRouter = router({
                 initPacket: initPacket && translatePacket(initPacket, viewSide, true, !side),
             };
         }),
-    // Live games you're in, then your last few finished ones
+    // Live games you're in, your last few finished ones, and your record
     listOwn: protectedProcedure
         .query(async ({ ctx }) => {
             const userId = ctx.session.user.id;
-            const include = { game: { include: { players: { include: { user: publicUser } } } } } as const;
-            const [live, ended] = await prisma.$transaction([
+            const ended = { endedAt: { not: null } } as const;
+            const [live, recent, finished, won, lost] = await prisma.$transaction([
                 prisma.gamePlayer.findMany({
                     where: { userId, game: { endedAt: null } },
-                    include,
+                    include: gameInclude,
                     orderBy: { game: { createdAt: 'desc' } },
                 }),
                 prisma.gamePlayer.findMany({
-                    where: { userId, game: { endedAt: { not: null } } },
-                    include,
+                    where: { userId, game: ended },
+                    include: gameInclude,
                     orderBy: { game: { endedAt: 'desc' } },
                     take: 3,
                 }),
+                prisma.gamePlayer.count({ where: { userId, game: ended } }),
+                prisma.gamePlayer.count({ where: { userId, game: { ...ended, winnerId: userId } } }),
+                prisma.gamePlayer.count({
+                    where: { userId, game: { ...ended, AND: [{ winnerId: { not: null } }, { winnerId: { not: userId } }] } },
+                }),
             ]);
-
-            const toEntry = (gamePlayer: typeof live[number]) => ({
-                id: gamePlayer.gameId,
-                opponent: gamePlayer.game.players.find(p => p.userId !== userId)?.user ?? null,
-                createdAt: gamePlayer.game.createdAt,
-                endedAt: gamePlayer.game.endedAt,
-                winnerId: gamePlayer.game.winnerId,
-            });
 
             const liveGames = [];
             for (const gamePlayer of live) {
                 // Games whose host is gone can't be resumed
                 const host = await kv.getHost(gamePlayer.gameId);
                 if (!host) continue;
-                liveGames.push({ ...toEntry(gamePlayer), yourTurn: host.fight.turn.side === gamePlayer.side });
+                liveGames.push({ ...toGameEntry(gamePlayer, userId), yourTurn: host.fight.turn.side === gamePlayer.side });
             }
 
             return {
                 live: liveGames,
-                ended: ended.map(toEntry),
+                ended: recent.map(gamePlayer => toGameEntry(gamePlayer, userId)),
+                finished,
+                won,
+                lost,
+            };
+        }),
+    // Your finished games, newest first, a page at a time
+    history: protectedProcedure
+        .input(z.object({
+            cursor: z.number().int().min(0).nullish(),
+        }))
+        .query(async ({ ctx, input }) => {
+            const userId = ctx.session.user.id;
+            const skip = input.cursor ?? 0;
+            const page = await prisma.gamePlayer.findMany({
+                where: { userId, game: { endedAt: { not: null } } },
+                include: gameInclude,
+                orderBy: [{ game: { endedAt: 'desc' } }, { gameId: 'asc' }],
+                skip,
+                take: HISTORY_PAGE + 1,
+            });
+            return {
+                games: page.slice(0, HISTORY_PAGE).map(gamePlayer => toGameEntry(gamePlayer, userId)),
+                nextCursor: page.length > HISTORY_PAGE ? skip + HISTORY_PAGE : null,
             };
         }),
     actionMessage: protectedProcedure

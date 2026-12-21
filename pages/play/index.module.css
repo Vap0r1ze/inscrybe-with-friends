@@ -67,34 +67,18 @@
     cursor: pointer;
 }
 
-.gameRow {
+.panelHeader {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 4em;
 }
 
-.gameText {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 1em;
-}
-
-.detail {
-    color: var(--flow-light);
-}
-
-.playMenu .rowAction {
+.playMenu .seeAll {
     flex: none;
     height: 16em;
     padding: 0 4em;
     cursor: pointer;
-}
-
-.playMenu .rowAction.dark {
-    background: var(--flow);
-    color: var(--ui);
 }
 
 .playMenu .menuBtn {

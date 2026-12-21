@@ -1,0 +1,116 @@
+import styles from './GameRows.module.css';
+import classNames from 'classnames';
+import { Button } from '@/components/inputs/Button';
+import { Avatar } from '@/components/ui/Avatar';
+import { Text } from '@/components/ui/Text';
+import { RouterOutputs, trpc } from '@/lib/trpc';
+import { formatDuration } from '@/lib/utils';
+import { useRouter } from 'next/router';
+import { ReactNode, useState } from 'react';
+
+type LiveGame = RouterOutputs['game']['listOwn']['live'][number];
+type EndedGame = RouterOutputs['game']['history']['games'][number];
+type OpenChallenge = RouterOutputs['challenges']['home']['challenges'][number];
+
+// Rematch and Forfeit (which takes a second tap to confirm), shared by every list of games
+export function useGameActions(onForfeited: () => void) {
+    const router = useRouter();
+    const rematch = trpc.challenges.rematch.useMutation();
+    const onRematch = (gameId: string) => {
+        rematch.mutate({ gameId }, { onSuccess: () => router.push(`/play/game/${gameId}`) });
+    };
+
+    const [forfeiting, setForfeiting] = useState<string | null>(null);
+    const forfeit = trpc.game.forfeit.useMutation({ onSuccess: onForfeited });
+    const onForfeit = (gameId: string) => {
+        if (forfeiting !== gameId) return setForfeiting(gameId);
+        setForfeiting(null);
+        forfeit.mutate({ gameId });
+    };
+
+    return {
+        rematching: rematch.isPending,
+        onRematch,
+        forfeiting,
+        onForfeit,
+        error: rematch.error?.message ?? forfeit.error?.message ?? null,
+    };
+}
+export type GameActions = ReturnType<typeof useGameActions>;
+
+export function LiveGameRow({ game, actions }: { game: LiveGame; actions: GameActions }) {
+    const router = useRouter();
+    return <GameRow
+        name={game.opponent?.name}
+        userId={game.opponent?.id}
+        title={`vs ${game.opponent?.name ?? '?'}`}
+        detail={game.yourTurn ? 'Your turn' : 'Their turn'}
+        action="Resume"
+        dark
+        onClick={() => router.push(`/play/game/${game.id}`)}
+        secondary={actions.forfeiting === game.id ? 'Sure?' : 'Forfeit'}
+        onSecondary={() => actions.onForfeit(game.id)}
+    />;
+}
+
+export function ChallengeRow({ challenge, now }: { challenge: OpenChallenge; now: number }) {
+    const router = useRouter();
+    return <GameRow
+        name={challenge.to?.name}
+        userId={challenge.to?.id}
+        title={challenge.to ? `Rematch for ${challenge.to.name}` : `Challenge ${challenge.code}`}
+        detail={`Waiting, ${formatDuration(challenge.expiresAt - now)} left`}
+        action="Share"
+        onClick={() => router.push(`/play/vs/${challenge.code}`)}
+    />;
+}
+
+const dateFormat = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
+const timeFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
+
+// `now` shows how long ago it ended; without it, the date (and time on wide screens)
+export function EndedGameRow({ game, actions, now }: { game: EndedGame; actions: GameActions; now?: number }) {
+    const result = !game.winnerId ? 'Ended' : game.winnerId === game.opponent?.id ? 'You lost' : 'You won';
+    const endedAt = new Date(game.endedAt!);
+    const when = now != null
+        ? `${formatDuration(now - +endedAt)} ago`
+        : <>{dateFormat.format(endedAt)}<span className={styles.wideOnly}>, {timeFormat.format(endedAt)}</span></>;
+
+    return <GameRow
+        name={game.opponent?.name}
+        userId={game.opponent?.id}
+        title={`vs ${game.opponent?.name ?? '?'}`}
+        detail={<>{result}, {when}</>}
+        action="Rematch"
+        disabled={actions.rematching}
+        onClick={() => actions.onRematch(game.id)}
+    />;
+}
+
+interface GameRowProps {
+    name?: string;
+    userId?: string;
+    title: string;
+    detail: ReactNode;
+    action: string;
+    dark?: boolean;
+    disabled?: boolean;
+    onClick: () => void;
+    secondary?: string;
+    onSecondary?: () => void;
+}
+function GameRow({ name, userId, title, detail, action, dark, disabled, onClick, secondary, onSecondary }: GameRowProps) {
+    return <div className={styles.gameRow}>
+        <Avatar name={name ?? '?'} userId={userId} size={18} />
+        <div className={styles.gameText}>
+            <Text fit>{title}</Text>
+            <Text size={8} className={styles.detail}>{detail}</Text>
+        </div>
+        {secondary && <Button className={styles.rowAction} onClick={onSecondary}>
+            <Text>{secondary}</Text>
+        </Button>}
+        <Button className={classNames(styles.rowAction, { [styles.dark]: dark })} onClick={onClick} disabled={disabled}>
+            <Text>{action}</Text>
+        </Button>
+    </div>;
+}
