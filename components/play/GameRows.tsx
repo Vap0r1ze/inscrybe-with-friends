@@ -76,14 +76,16 @@ function isOverYearAgo(date: Date) {
     return date < yearAgo;
 }
 
-// `now` shows how long ago it ended; without it, the date (and time, or year if over a year ago, on wide screens)
+// `now` shows how long ago it ended; without it, the date and year if over a year ago, or the date (and time on wide screens)
 export function EndedGameRow({ game, actions, now }: { game: EndedGame; actions: GameActions; now?: number }) {
     const router = useRouter();
     const result = !game.winnerId ? 'Ended' : game.winnerId === game.opponent?.id ? 'You lost' : 'You won';
     const endedAt = new Date(game.endedAt!);
     const when = now != null
         ? `${formatDuration(now - +endedAt)} ago`
-        : <>{dateFormat.format(endedAt)}<span className={styles.wideOnly}>, {(isOverYearAgo(endedAt) ? yearFormat : timeFormat).format(endedAt)}</span></>;
+        : isOverYearAgo(endedAt)
+            ? `${dateFormat.format(endedAt)}, ${yearFormat.format(endedAt)}`
+            : <>{dateFormat.format(endedAt)}<span className={styles.wideOnly}>, {timeFormat.format(endedAt)}</span></>;
 
     return <GameRow
         name={game.opponent?.name}
