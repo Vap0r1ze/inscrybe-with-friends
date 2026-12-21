@@ -1,30 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
 
+/** A frame counter from 0 to fps - 1 that ticks fps times a second, on one animation-frame loop. */
 export function useFrame(fps: number) {
     const [frame, setFrame] = useState(0);
-    const requestRef = useRef<number>(undefined);
-    const previousTimeRef = useRef<number>(undefined);
     const [paused, setPaused] = useState(false);
-
-    const animate: FrameRequestCallback = time => {
-        const newFrame = Math.floor(time / 1e3 * fps) % fps;
-        if (newFrame !== frame) setFrame(newFrame);
-        requestRef.current = requestAnimationFrame(animate);
-        previousTimeRef.current = time;
-    };
+    const frameRef = useRef(0);
 
     useEffect(() => {
-        requestRef.current = requestAnimationFrame(animate);
-        return () => void (requestRef.current && cancelAnimationFrame(requestRef.current));
-    });
-
-    useEffect(() => {
-        if (paused) {
-            if (requestRef.current) cancelAnimationFrame(requestRef.current);
-        } else {
-            requestRef.current = requestAnimationFrame(animate);
-        }
-    }, [paused]); // eslint-disable-line react-hooks/exhaustive-deps
+        if (paused) return;
+        let request = 0;
+        const animate: FrameRequestCallback = time => {
+            const newFrame = Math.floor(time / 1e3 * fps) % fps;
+            if (newFrame !== frameRef.current) {
+                frameRef.current = newFrame;
+                setFrame(newFrame);
+            }
+            request = requestAnimationFrame(animate);
+        };
+        request = requestAnimationFrame(animate);
+        return () => cancelAnimationFrame(request);
+    }, [fps, paused]);
 
     return [frame, setPaused] as const;
 }

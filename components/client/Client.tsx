@@ -1,7 +1,9 @@
 import styles from './Client.module.css';
 import { ErrorBoundary, FallbackProps } from 'react-error-boundary';
 import { ClientContext, animationDurations, useClientStore } from '@/hooks/useClientStore';
-import { CSSProperties, memo, useEffect } from 'react';
+import { useSettingsStore } from '@/hooks/useSettings';
+import { MotionConfig, useReducedMotion } from 'motion/react';
+import { CSSProperties, memo, useEffect, useMemo } from 'react';
 import { Box } from '../ui/Box';
 import { Text } from '../ui/Text';
 import { Board } from './Board';
@@ -30,13 +32,28 @@ export const Client = memo(function Client({ id, className, debug, deckName = nu
         useClientStore.getState().setClient(id, client => ({ ...client, errors: client.errors.slice(1) }));
     };
 
-    const animationVars: Record<string, string> = {};
-    for (const [key, value] of Object.entries(animationDurations)) {
-        animationVars[`--event-${key}-duration`] = `${value}s`;
-    }
+    const speed = useSettingsStore(state => state.animationSpeed);
+    const reducedMotion = useReducedMotion() ?? false;
+    const animationVars = useMemo(() => {
+        const vars: Record<string, string> = {};
+        const safeSpeed = Number.isFinite(speed) && speed > 0 ? speed : 1;
+        for (const [key, value] of Object.entries(animationDurations)) {
+            // CSS transitions only move things, so reduced motion snaps them.
+            vars[`--event-${key}-duration`] = reducedMotion ? '0s' : `${value / safeSpeed}s`;
+        }
+        return vars;
+    }, [speed, reducedMotion]);
 
     useEffect(() => {
         return useClientStore.getState().onUIOpen(id);
+    }, [id]);
+
+    useEffect(() => {
+        const onVisibilityChange = () => {
+            if (document.hidden) useClientStore.getState().flush(id);
+        };
+        document.addEventListener('visibilitychange', onVisibilityChange);
+        return () => document.removeEventListener('visibilitychange', onVisibilityChange);
     }, [id]);
 
     return <div className={classNames(styles.root, className)}>
@@ -45,35 +62,37 @@ export const Client = memo(function Client({ id, className, debug, deckName = nu
                 '--lane-count': client.fight.opts.lanes,
                 ...animationVars,
             } as CSSProperties}>
-                <ClientContext.Provider value={id}>
-                    <DeckNameContext.Provider value={deckName}>
-                        <LeftInfo />
-                        <div className={classNames(styles.gap, styles.stripGap)} />
-                        <OpponentStrip />
-                        <div className={classNames(styles.gap, styles.boardGap)} />
-                        <Board />
-                        <div className={classNames(styles.gap, styles.boardGap)} />
-                        <PlayerStrip />
-                        <div className={classNames(styles.gap, styles.stripGap)} />
-                        <RightInfo />
-                        <NSlice
-                            className={styles.middle}
-                            sheet={battleTheme}
-                            name="middle"
-                            cols={[0]}
-                            rows={[4]}
-                        />
-                        <Hand />
-                        {debug && <><DebugEvents /><DebugInfo /></>}
-                        {client.errors[0] != null && <div className={styles.errorBackdrop} onClick={onDismissError}>
-                            <div className={styles.error} onClick={e => e.stopPropagation()}>
-                                <Box>
-                                    <Text size={12}>{client.errors[0]}</Text>
-                                </Box>
-                            </div>
-                        </div>}
-                    </DeckNameContext.Provider>
-                </ClientContext.Provider>
+                <MotionConfig reducedMotion="user">
+                    <ClientContext.Provider value={id}>
+                        <DeckNameContext.Provider value={deckName}>
+                            <LeftInfo />
+                            <div className={classNames(styles.gap, styles.stripGap)} />
+                            <OpponentStrip />
+                            <div className={classNames(styles.gap, styles.boardGap)} />
+                            <Board />
+                            <div className={classNames(styles.gap, styles.boardGap)} />
+                            <PlayerStrip />
+                            <div className={classNames(styles.gap, styles.stripGap)} />
+                            <RightInfo />
+                            <NSlice
+                                className={styles.middle}
+                                sheet={battleTheme}
+                                name="middle"
+                                cols={[0]}
+                                rows={[4]}
+                            />
+                            <Hand />
+                            {debug && <><DebugEvents /><DebugInfo /></>}
+                            {client.errors[0] != null && <div className={styles.errorBackdrop} onClick={onDismissError}>
+                                <div className={styles.error} onClick={e => e.stopPropagation()}>
+                                    <Box>
+                                        <Text size={12}>{client.errors[0]}</Text>
+                                    </Box>
+                                </div>
+                            </div>}
+                        </DeckNameContext.Provider>
+                    </ClientContext.Provider>
+                </MotionConfig>
             </div> : <Box className={styles.missing}>
                 <Text size={20}>CLIENT MISSING</Text>
             </Box>}

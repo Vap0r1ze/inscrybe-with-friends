@@ -1,7 +1,8 @@
 import type { Event } from '@/lib/engine/Events';
 import styles from './Debug.module.css';
 import { forwardRef, memo } from 'react';
-import { animationDurations, useClient } from '@/hooks/useClientStore';
+import { getAnimationSpeed, useClient } from '@/hooks/useClientStore';
+import { batchDuration } from '@/hooks/eventPresentation';
 import { Text } from '../ui/Text';
 import { Box } from '../ui/Box';
 import { stringify } from 'yaml';
@@ -40,9 +41,9 @@ export const DebugInfo = memo(function DebugInfo() {
         {client.animating && (
             <div className={styles.present} key={client.queue.length}>
                 <div className={styles.progressBar}><div className={styles.progress} style={{
-                    animationDuration: `${animationDurations[client.animating.event.type]}s`,
+                    animationDuration: `${batchDuration(client.animating.events, getAnimationSpeed())}s`,
                 }} /></div>
-                <Text className={styles.presentLabel}>{client.animating.event.type}</Text>
+                <Text className={styles.presentLabel}>{client.animating.events.map(event => event.type).join(', ')}</Text>
             </div>
         )}
     </div>;

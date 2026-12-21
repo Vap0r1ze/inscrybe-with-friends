@@ -5,7 +5,8 @@ import { isClient } from '@/lib/utils';
 import * as Tone from 'tone';
 import { Action } from '@/lib/engine/Actions';
 import { Event } from '@/lib/engine/Events';
-import { FightClient } from './useClientStore';
+import { Fight } from '@/lib/engine/Fight';
+import { eventSound } from './eventPresentation';
 
 // Music
 
@@ -19,7 +20,7 @@ declare global {
     }
 }
 
-type Sound = keyof typeof notes;
+export type Sound = keyof typeof notes;
 
 const notes = {
     blip: 'D3',
@@ -100,21 +101,14 @@ export function triggerActionSound(action: Action) {
     if (action.type === 'hammer') triggerSound('hammer');
     if (action.type === 'activate') triggerSound('select');
 }
-export function triggerEventSound(event: Event, client?: FightClient) {
-    if (event.type === 'attack') {
-        triggerSound('attack');
-    } else if (event.type === 'perish') {
-        if (event.cause === 'sac') triggerSound('sac');
-        else triggerSound('death');
-    } else if (event.type === 'draw') {
-        playSound('blip');
-    } else if (event.type === 'lifeLoss') {
-        playSound('loseLife');
-    } else if (event.type === 'play' || event.type === 'move') {
-        playSound('blip');
-    } else if (event.type === 'phase') {
-        // Emulate the opponent's bell-ring action sound
-        if (event.phase === 'pre-attack' && client?.fight.turn.side !== 'player') playSound('bellRing');
+/** Plays the sound eventPresentation gives an event. Events don't throttle, so two quick blips both play. */
+export function triggerEventSound(event: Event, fight: Fight<'player'>) {
+    const sound = eventSound(event, fight);
+    if (!sound || !sampler.loaded || sampler.disposed) return;
+    try {
+        playSound(sound);
+    } catch (error) {
+        console.error(error);
     }
 }
 

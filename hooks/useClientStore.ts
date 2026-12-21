@@ -8,6 +8,8 @@ import { Action, ActionRes, PlayerMessage } from '@/lib/engine/Actions';
 import { clone } from '@/lib/utils';
 import { ErrorType, FightError } from '@/lib/engine/Errors';
 import { triggerActionSound, triggerEventSound } from './useAudio';
+import { batchDuration, nextBatch } from './eventPresentation';
+import { useSettingsStore } from './useSettings';
 import { devtools } from 'zustand/middleware';
 
 export const ClientContext = createContext<string | null>(null);
@@ -20,7 +22,8 @@ export interface FightClient {
     settled: Event[];
     queue: Event[];
     holding?: number | null;
-    animating?: { event: Event, timeout: number } | null;
+    /** The step playing now: `event` is its first event, `events` all of them (quiet events play together). */
+    animating?: { event: Event, events: Event[], timeout: number } | null;
     hammering?: boolean;
     errors: string[];
     opponent?: {
@@ -40,7 +43,9 @@ export interface FightStore {
     addPacket: (id: string, packet: FightPacket) => void;
     onUIOpen: (id: string) => () => void;
     maybeConsume: (id: string, consumer?: symbol) => void;
-    commitEvent: (id: string, event: Event) => void;
+    /** Applies every queued event at once, with no animation or sound. */
+    flush: (id: string) => void;
+    commitEvent: (id: string, event: Event, silent?: boolean) => void;
 }
 
 export const useClientStore = create(devtools<FightStore>((set, get) => ({
@@ -99,28 +104,50 @@ export const useClientStore = create(devtools<FightStore>((set, get) => ({
         let queueConsumer: symbol | null = client.queueConsumer ?? consumer;
         if (queueConsumer !== consumer) return;
 
-        const [event] = client.queue;
-        const isFinished = !event || !client.uiOpen;
+        const isFinished = !client.queue.length || !client.uiOpen;
         if (isFinished) queueConsumer = null;
 
         if (queueConsumer !== client.queueConsumer) this.setClient(id, client => ({ ...client, queueConsumer }));
         if (isFinished) return;
 
-        this.commitEvent(id, event);
+        // Hidden tabs slow timers down to a second or more, so don't replay a backlog nobody is watching.
+        if (typeof document !== 'undefined' && document.hidden) return this.flush(id);
+
+        const events = nextBatch(client.queue);
+        for (const event of events) this.commitEvent(id, event);
 
         const timeout = window.setTimeout(() => {
             if (get().clients[id]?.animating?.timeout !== timeout) return;
-            this.setClient(id, client => ({ ...client, animating: null, settled: [...client.settled, event] }));
+            this.setClient(id, client => ({ ...client, animating: null, settled: [...client.settled, ...events] }));
             this.maybeConsume(id, consumer);
-        }, animationDurations[event.type] * 1000);
+        }, batchDuration(events, getAnimationSpeed()) * 1000);
 
-        this.setClient(id, client => ({ ...client, queue: client.queue.slice(1), animating: { event, timeout } }));
+        this.setClient(id, client => ({
+            ...client,
+            queue: client.queue.slice(events.length),
+            animating: { event: events[0], events, timeout },
+        }));
     },
-    commitEvent(id, event) {
+    flush(id) {
+        const client = get().clients[id];
+        if (!client) return;
+        if (client.animating) window.clearTimeout(client.animating.timeout);
+        const playing = client.animating?.events ?? [];
+        const queued = client.queue;
+        for (const event of queued) this.commitEvent(id, event, true);
+        this.setClient(id, client => ({
+            ...client,
+            queue: client.queue.slice(queued.length),
+            settled: [...client.settled, ...playing, ...queued],
+            animating: null,
+            queueConsumer: null,
+        }));
+    },
+    commitEvent(id, event, silent) {
         const client = get().clients[id];
         if (!client) return;
 
-        triggerEventSound(event, client);
+        if (!silent) triggerEventSound(event, client.fight);
         commitEvents(client, [clone(event)]);
         useClientStore.getState().setClient(id, client => client);
     },
@@ -313,28 +340,10 @@ function createTrap<T extends object>(root: T) {
     return [makeTrap(root, []), dirtyPaths] as const;
 }
 
-export const animationDurations: Record<Event['type'], number> = {
-    activate: 0.1,
-    attack: 0.5,
-    bones: 0.1,
-    draw: 0.2,
-    energy: 0.1,
-    energySpend: 0.1,
-    flip: 0.5,
-    heal: 1,
-    move: 0.5,
-    push: 0.5,
-    newSigil: 1,
-    perish: 0.2,
-    phase: 0,
-    play: 0.2,
-    request: 0.1,
-    response: 0.1,
-    shoot: 0.5,
-    transform: 1,
-    triggerAttack: 0,
-    stats: 0.1,
-    mustPlay: 0.1,
-    lifeLoss: 0.2,
-    points: 0.2,
-};
+/** How fast events play: the player's setting, never 0. */
+export function getAnimationSpeed() {
+    const speed = useSettingsStore.getState().animationSpeed;
+    return Number.isFinite(speed) && speed > 0 ? speed : 1;
+}
+
+export { animationDurations } from './eventPresentation';
