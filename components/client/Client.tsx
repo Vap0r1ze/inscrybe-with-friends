@@ -23,8 +23,10 @@ export interface ClientProps {
     debug?: boolean
     /** Name of the viewing player's deck, if known (shown over Hoarder's deck on phones). */
     deckName?: string | null
+    /** Treat the player as asking for reduced motion, whatever their system says. */
+    forceReducedMotion?: boolean
 }
-export const Client = memo(function Client({ id, className, debug, deckName = null }: ClientProps) {
+export const Client = memo(function Client({ id, className, debug, deckName = null, forceReducedMotion = false }: ClientProps) {
     const battleTheme = useBattleSheet();
     const client = useClientStore(state => state.clients[id]);
 
@@ -33,7 +35,7 @@ export const Client = memo(function Client({ id, className, debug, deckName = nu
     };
 
     const speed = useSettingsStore(state => state.animationSpeed);
-    const reducedMotion = useReducedMotion() ?? false;
+    const reducedMotion = (useReducedMotion() ?? false) || forceReducedMotion;
     const animationVars = useMemo(() => {
         const vars: Record<string, string> = {};
         const safeSpeed = Number.isFinite(speed) && speed > 0 ? speed : 1;
@@ -62,7 +64,7 @@ export const Client = memo(function Client({ id, className, debug, deckName = nu
                 '--lane-count': client.fight.opts.lanes,
                 ...animationVars,
             } as CSSProperties}>
-                <MotionConfig reducedMotion="user">
+                <MotionConfig reducedMotion={forceReducedMotion ? 'always' : 'user'}>
                     <ClientContext.Provider value={id}>
                         <DeckNameContext.Provider value={deckName}>
                             <LeftInfo />

@@ -33,3 +33,7 @@ screenshots/
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Animation filmstrip frames (scripts/animation-filmstrip.mts)
+public/sandbox-shots/
+tests/animation-baselines/

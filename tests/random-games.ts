@@ -14,7 +14,7 @@ import { clone, shuffle } from '@/lib/utils';
 import { oppositeSide } from '@/lib/engine/utils';
 import { checkInvariants, sideOf } from './invariants';
 
-type Move = { side: FightSide } & ({ action: Action } | { res: ActionRes });
+export type Move = { side: FightSide } & ({ action: Action } | { res: ActionRes });
 
 export interface GameResult {
     seed: string;
@@ -37,7 +37,12 @@ const DECK_SIZE = 20;
 const MAX_MOVES = 600;
 
 /** Plays a whole game where both sides pick random legal moves, checking invariants after every move. */
-export async function playRandomGame(seed: string): Promise<GameResult> {
+export interface RandomGameOpts {
+    /** Called after each move with the host as it was before the move. Return true to stop the game there. */
+    onMove?: (before: FightHost, move: Move, packet: FightPacket) => boolean | void;
+}
+
+export async function playRandomGame(seed: string, opts: RandomGameOpts = {}): Promise<GameResult> {
     const rand = seedRandom(seed);
     const pick = <T>(list: readonly T[]) => list[Math.floor(rand() * list.length)];
     const shuffled = <T>(list: T[]) => shuffle(list.slice(), String(rand()));
@@ -80,6 +85,7 @@ export async function playRandomGame(seed: string): Promise<GameResult> {
 
     receive(await startGame(newTick(host)));
 
+    let stopped = false;
     for (let n = 0; n < MAX_MOVES && result.problems.length === 0; n++) {
         if (FIGHT_SIDES.some(side => host.fight.players[side].deaths >= host.fight.opts.lives)) {
             result.end = 'lives';
@@ -106,6 +112,7 @@ export async function playRandomGame(seed: string): Promise<GameResult> {
                 receive(packet);
                 for (const problem of checkInvariants(host)) report(problem);
                 moved = true;
+                if (opts.onMove?.(snapshot, move, packet)) stopped = true;
                 break;
             } catch (err) {
                 host = snapshot; // the server and client both drop the tick when a move fails
@@ -114,7 +121,7 @@ export async function playRandomGame(seed: string): Promise<GameResult> {
                 break;
             }
         }
-        if (result.problems.length) break;
+        if (result.problems.length || stopped) break;
         if (!moved) {
             result.end = 'no-legal-move';
             break;
