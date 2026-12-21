@@ -4,6 +4,12 @@
     gap: 4em;
 }
 
+/* It's your turn. The shadow pads the fill without moving the row */
+.highlight {
+    background: var(--emerald);
+    box-shadow: 0 0 0 2em var(--emerald);
+}
+
 .gameText {
     flex: 1;
     min-width: 0;

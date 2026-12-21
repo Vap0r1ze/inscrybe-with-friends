@@ -48,6 +48,7 @@ export function LiveGameRow({ game, actions }: { game: LiveGame; actions: GameAc
         detail={game.yourTurn ? 'Your turn' : 'Their turn'}
         action="Resume"
         dark
+        highlight={game.yourTurn}
         onClick={() => router.push(`/play/game/${game.id}`)}
         secondary={actions.forfeiting === game.id ? 'Sure?' : 'Forfeit'}
         onSecondary={() => actions.onForfeit(game.id)}
@@ -108,6 +109,7 @@ interface GameRowProps {
     detail: ReactNode;
     action: string;
     dark?: boolean;
+    highlight?: boolean;
     disabled?: boolean;
     onClick: () => void;
     secondary?: ReactNode;
@@ -115,8 +117,8 @@ interface GameRowProps {
     secondaryTitle?: string;
     onSecondary?: () => void;
 }
-function GameRow({ name, userId, title, detail, action, dark, disabled, onClick, secondary, secondaryTitle, onSecondary }: GameRowProps) {
-    return <div className={styles.gameRow}>
+function GameRow({ name, userId, title, detail, action, dark, highlight, disabled, onClick, secondary, secondaryTitle, onSecondary }: GameRowProps) {
+    return <div className={classNames(styles.gameRow, { [styles.highlight]: highlight })}>
         <Avatar name={name ?? '?'} userId={userId} size={18} />
         <div className={styles.gameText}>
             <Text fit>{title}</Text>
