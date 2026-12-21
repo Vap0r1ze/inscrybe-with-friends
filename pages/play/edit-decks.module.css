@@ -134,11 +134,13 @@
     cursor: pointer;
 }
 
-/* The hand's spread in a black box; hovering parts the cards past its edges, so clip them. */
+/* The hand's spread in a black box; hovering parts the cards past its sides, so clip those.
+   A card raised by a touch scrub may still rise above the box. */
 .sideSpread {
     padding: 8em;
     background: var(--flow);
-    overflow: clip;
+    overflow-x: clip;
+    touch-action: none;
 }
 
 .sidePreview .previewClose {

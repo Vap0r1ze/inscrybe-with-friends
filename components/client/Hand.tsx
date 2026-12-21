@@ -2,7 +2,7 @@ import styles from './Hand.module.css';
 import { useClientActions, useClientProp, useFight, useHolding } from '@/hooks/useClientStore';
 import classNames from 'classnames';
 import { HoverBorder } from '../ui/HoverBorder';
-import { memo, PointerEvent, useCallback, useContext, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useContext, useMemo } from 'react';
 import { Sprite } from '../sprites/Sprite';
 import { Spritesheets } from '@/lib/spritesheets';
 import { DeckType } from '@/lib/engine/Deck';
@@ -14,13 +14,11 @@ import { SpriteButton } from './ui/SpriteButton';
 import { WideSpriteButton } from './ui/WideSpriteButton';
 import { Text } from '../ui/Text';
 import { DeckNameContext } from './DeckNameContext';
-import { LONG_PRESS_MS } from '@/hooks/useLongPress';
+import { useCardScrub } from '@/hooks/useCardScrub';
 import { CardOrPrint } from '@/lib/engine/Card';
 
 export const PHONE_QUERY = '(max-width: 600px)';
 const HAND_PADDING = 20;
-/** A finger that drifts less than this before LONG_PRESS_MS is still a long press (as in useLongPress). */
-const STILL_PX = 8;
 
 export const Hand = memo(function Hand() {
     const battleTheme = useBattleSheet();
@@ -61,13 +59,6 @@ export const Hand = memo(function Hand() {
     }, [choiceDeck, choiceIdxs]);
     const canPlay = isPlayTurn && !choices && !hidden;
 
-    // The scrub already handled the touch; the click the browser sends after it must not toggle again.
-    const touchHandledAt = useRef(0);
-    const onCardClick = useCallback((i: number) => {
-        if (!canPlay) return;
-        if (performance.now() - touchHandledAt.current < 600) return;
-        setSelected(selected === i ? null : i);
-    }, [canPlay, setSelected, selected]);
     const draw = (deck: DeckType) => {
         if (!canDraw) return;
         setSelected(null);
@@ -86,63 +77,18 @@ export const Hand = memo(function Hand() {
     };
 
     // Phones: touch the hand and drag across it to raise the card under the finger, let go to pick it.
-    // The browser keeps a touch pointer captured to the element it started on, so moves keep bubbling here
-    // (and to the card's own long-press handler) even off the hand.
-    const cardsRef = useRef<HTMLDivElement>(null);
-    const scrub = useRef<{ id: number, start: number, x: number, y: number, moved: boolean, still: boolean, time: number } | null>(null);
-    const [peek, setPeek] = useState<number | null>(null);
-    // Index from the fan's resting layout (centered row, each card nudged by dxMid * overlap),
-    // not live rects, which the raised card and enter/exit animations distort.
-    const cardAt = (x: number) => {
-        const container = cardsRef.current;
-        const n = hand.length;
-        if (!container || !n) return null;
-        const rect = container.getBoundingClientRect();
-        // offsetWidth ignores transforms; the widest child skips cards still growing in or shrinking out.
-        const cardW = Math.max(0, ...Array.from(container.children, el => (el as HTMLElement).offsetWidth));
-        if (!cardW) return null;
-        const pad = HAND_PADDING * cardW / 44;
-        const overlap = n > 1 ? Math.max(0, (cardW * n - rect.width + pad) / (n - 1)) : 0;
-        const step = cardW - overlap;
-        const total = cardW + step * (n - 1);
-        const left0 = rect.left + (rect.width - total) / 2;
-        return Math.min(n - 1, Math.max(0, Math.floor((x - left0) / step)));
-    };
-    const onScrubDown = (event: PointerEvent<HTMLDivElement>) => {
-        if (event.pointerType !== 'touch' || !canPlay || choices || !hand.length) return;
-        const i = cardAt(event.clientX);
-        if (i == null) return;
-        scrub.current = { id: event.pointerId, start: i, x: event.clientX, y: event.clientY, moved: false, still: true, time: performance.now() };
-        setPeek(i);
-    };
-    const onScrubMove = (event: PointerEvent<HTMLDivElement>) => {
-        const s = scrub.current;
-        if (!s || s.id !== event.pointerId) return;
-        if (Math.hypot(event.clientX - s.x, event.clientY - s.y) > STILL_PX) s.still = false;
-        const i = cardAt(event.clientX);
-        if (i != null && i !== peek) {
-            s.moved = true;
-            setPeek(i);
-            triggerSound('blip');
-        }
-    };
-    const onScrubUp = (event: PointerEvent<HTMLDivElement>) => {
-        const s = scrub.current;
-        if (!s || s.id !== event.pointerId) return;
-        scrub.current = null;
-        setPeek(null);
-        touchHandledAt.current = performance.now();
-        // A held, still finger is a long press (the rulebook), not a pick.
-        if (s.still && performance.now() - s.time >= LONG_PRESS_MS) return;
-        const i = cardAt(event.clientX) ?? s.start;
-        if (!s.moved && i === selected) setSelected(null);
-        else setSelected(i);
-    };
-    const onScrubCancel = (event: PointerEvent<HTMLDivElement>) => {
-        if (scrub.current?.id !== event.pointerId) return;
-        scrub.current = null;
-        setPeek(null);
-    };
+    const scrubber = useCardScrub({
+        count: hand.length,
+        padding: HAND_PADDING,
+        enabled: canPlay && !choices,
+        onPick: (i, moved) => setSelected(!moved && i === selected ? null : i),
+    });
+    const { peek, justScrubbed } = scrubber;
+    const onCardClick = useCallback((i: number) => {
+        if (!canPlay) return;
+        if (justScrubbed()) return;
+        setSelected(selected === i ? null : i);
+    }, [canPlay, setSelected, selected, justScrubbed]);
 
     return <div className={classNames(styles.hand, {
         [styles.canDraw]: canDraw,
@@ -150,14 +96,10 @@ export const Hand = memo(function Hand() {
     })} data-hover-target>
         <div
             className={styles.cardsArea}
-            onPointerDown={onScrubDown}
-            onPointerMove={onScrubMove}
-            onPointerUp={onScrubUp}
-            onPointerCancel={onScrubCancel}
-            onLostPointerCapture={onScrubCancel}
+            {...scrubber.handlers}
         >
             <CardSelection
-                ref={cardsRef}
+                ref={scrubber.ref}
                 padding={HAND_PADDING}
                 cards={hand}
                 disabled={!canPlay}

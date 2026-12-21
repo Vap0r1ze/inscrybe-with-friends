@@ -8,10 +8,11 @@ import { useDeckSync } from '@/hooks/useDeckStore';
 import { useLeaveGuard } from '@/hooks/useLeaveGuard';
 import { PrintList } from '@/components/ui/PrintList';
 import { CardSelection } from '@/components/client/animations/CardSelection';
+import { useCardScrub } from '@/hooks/useCardScrub';
 import { Select } from '@/components/inputs/Select';
 import { Text } from '@/components/ui/Text';
 import { Button } from '@/components/inputs/Button';
-import { getSideDeckPrintIds } from '@/lib/engine/Card';
+import { CardOrPrint, getSideDeckPrintIds } from '@/lib/engine/Card';
 import { Box } from '@/components/ui/Box';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { Modal } from '@/components/ui/Modal';
@@ -312,9 +313,7 @@ export default function EditDecks() {
                 {deckName ? `Your changes to "${deckName}" will be lost.` : 'Your changes to this deck will be lost.'}
             </ConfirmModal>}
             {previewingSide && <Modal title={`Side Deck: ${sideDeckName}`} className={styles.sidePreview} onClose={onClosePreview}>
-                <div className={styles.sideSpread}>
-                    <CardSelection cards={sideCards} padding={20} ruleset={selectedRuleset} hoverBorder />
-                </div>
+                <SideSpread cards={sideCards} ruleset={selectedRuleset} />
                 <Button className={styles.previewClose} onClick={onClosePreview}>
                     <Text size={12}>Close</Text>
                 </Button>
@@ -337,4 +336,13 @@ export default function EditDecks() {
             </div>
         </div>
     );
+}
+
+const SIDE_SPREAD_PADDING = 20;
+/** The side deck laid out like the hand: hover (or touch and drag, on phones) to look through it. */
+function SideSpread({ cards, ruleset }: { cards: CardOrPrint[], ruleset: RulesetId }) {
+    const scrubber = useCardScrub({ count: cards.length, padding: SIDE_SPREAD_PADDING });
+    return <div className={styles.sideSpread} {...scrubber.handlers}>
+        <CardSelection ref={scrubber.ref} cards={cards} padding={SIDE_SPREAD_PADDING} peek={scrubber.peek} ruleset={ruleset} hoverBorder />
+    </div>;
 }
