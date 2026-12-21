@@ -2,7 +2,21 @@ import { getCircuit, getMoxes } from '../../engine/field';
 import { MoxType } from '../../engine/constants';
 import { ErrorType, FightError } from '../../engine/Errors';
 import { positions } from '../../engine/utils';
+import type { ReaderCardContext } from '../../engine/Effects';
+import type { FightSide } from '../../engine/Fight';
 import { defineSigil } from './define';
+
+/** Spends an activated sigil's cost, or throws if its owner can't afford it. */
+function payCost(ctx: ReaderCardContext, side: FightSide, resource: 'bones' | 'energy', cost: number) {
+    const player = ctx.tick.fight.players[side];
+    if (resource === 'bones') {
+        if (player.bones < cost) throw FightError.create(ErrorType.InsufficientResources, 'Not enough bones.');
+        ctx.createEvent('bones', { side, amount: -cost });
+    } else {
+        if (player.energy[0] < cost) throw FightError.create(ErrorType.InsufficientResources, 'Not enough energy.');
+        ctx.createEvent('energySpend', { side, amount: cost });
+    }
+}
 
 // Bones, energy, Mox gems, conduits and activated abilities.
 export const resourceSigils = {
@@ -64,11 +78,7 @@ export const resourceSigils = {
         preSettleRead: {
             activate(event, [cost, incr]) {
                 const [side] = event.pos;
-                if (this.tick.fight.players[side].bones < cost) throw FightError.create(ErrorType.InsufficientResources, 'Not enough bones.');
-                this.createEvent('bones', {
-                    side,
-                    amount: -cost,
-                });
+                payCost(this, side, 'bones', cost);
                 this.createEvent('stats', {
                     pos: event.pos,
                     power: this.getPower(event.pos)! + incr,
@@ -85,11 +95,7 @@ export const resourceSigils = {
         preSettleRead: {
             activate(event, [cost, incr]) {
                 const [side] = event.pos;
-                if (this.tick.fight.players[side].energy[0] < cost) throw FightError.create(ErrorType.InsufficientResources, 'Not enough energy.');
-                this.createEvent('energySpend', {
-                    side,
-                    amount: cost,
-                });
+                payCost(this, side, 'energy', cost);
                 this.createEvent('stats', {
                     pos: event.pos,
                     power: this.getPower(event.pos)! + incr,
@@ -106,11 +112,7 @@ export const resourceSigils = {
         preSettleRead: {
             activate(event, [cost, bones]) {
                 const [side] = event.pos;
-                if (this.tick.fight.players[side].energy[0] < cost) throw FightError.create(ErrorType.InsufficientResources, 'Not enough energy.');
-                this.createEvent('energySpend', {
-                    side,
-                    amount: cost,
-                });
+                payCost(this, side, 'energy', cost);
                 this.createEvent('bones', {
                     side,
                     amount: bones,
@@ -126,11 +128,7 @@ export const resourceSigils = {
         preSettleRead: {
             activate(event, [cost]) {
                 const [side] = event.pos;
-                if (this.tick.fight.players[side].energy[0] < cost) throw FightError.create(ErrorType.InsufficientResources, 'Not enough energy.');
-                this.createEvent('energySpend', {
-                    side,
-                    amount: cost,
-                });
+                payCost(this, side, 'energy', cost);
                 const power = Math.floor(Math.random() * 6) + 1;
                 this.createEvent('stats', {
                     pos: event.pos,
@@ -147,11 +145,7 @@ export const resourceSigils = {
         preSettleRead: {
             activate(event, [cost, print]) {
                 const [side] = event.pos;
-                if (this.tick.fight.players[side].bones < cost) throw FightError.create(ErrorType.InsufficientResources, 'Not enough bones.');
-                this.createEvent('bones', {
-                    side,
-                    amount: -cost,
-                });
+                payCost(this, side, 'bones', cost);
                 this.createEvent('draw', {
                     side,
                     card: this.initCard(print),
@@ -191,14 +185,9 @@ export const resourceSigils = {
         preSettleRead: {
             activate(event, [cost, damage]) {
                 const [side] = event.pos;
-                if (this.tick.fight.players[side].energy[0] < cost) throw FightError.create(ErrorType.InsufficientResources, 'Not enough energy.');
                 const targetPos = positions.opposing(event.pos);
-                const target = this.getCard(targetPos);
-                if (!target) throw FightError.create(ErrorType.InvalidAction, 'Energy Gun must attack a card.');
-                this.createEvent('energySpend', {
-                    side,
-                    amount: cost,
-                });
+                if (!this.getCard(targetPos)) throw FightError.create(ErrorType.InvalidAction, 'Energy Gun must attack a card.');
+                payCost(this, side, 'energy', cost);
                 this.createEvent('shoot', {
                     from: event.pos,
                     to: targetPos,

@@ -1,11 +1,11 @@
 import styles from './LeftInfo.module.css';
 import { SpriteButton } from './ui/SpriteButton';
 import { Status } from './ui/Status';
-import { useClientActions, useClientProp, useFight } from '@/hooks/useClientStore';
+import { useFight } from '@/hooks/useClientStore';
+import { useTurnButtons } from '@/hooks/useTurnButtons';
 import { memo } from 'react';
 import { Sprite } from '../sprites/Sprite';
 import { useBattleSheet } from '@/hooks/useBattleTheme';
-import { triggerSound } from '@/hooks/useAudio';
 
 import { useReplay } from './ReplayContext';
 import { Text } from '../ui/Text';
@@ -15,17 +15,7 @@ export const LeftInfo = memo(function LeftInfo() {
     const replay = useReplay();
     const turnSide = useFight(fight => fight.turn.side);
     const battleTheme = useBattleSheet();
-    const isPlayTurn = useFight(fight => fight.turn.side === 'player' && fight.turn.phase === 'play');
-    const [hammering, setHammering] = useClientProp('hammering');
-    const { sendAction } = useClientActions();
-
-    const onRing = () => {
-        sendAction('bellRing', {});
-    };
-    const onHammerToggle = () => {
-        setHammering(!hammering);
-        if (!hammering) triggerSound('select');
-    };
+    const { enabled, hammering, ringBell, toggleHammer } = useTurnButtons();
 
     return <div className={styles.left}>
         <Sprite className={styles.bg} sheet={battleTheme} name="boardLeft" />
@@ -37,8 +27,8 @@ export const LeftInfo = memo(function LeftInfo() {
                     {turnSide === side && <Text>Their turn</Text>}
                 </div>)}
             </div> : <>
-                <SpriteButton className={styles.button} sheet={battleTheme} name="bell" disabled={!isPlayTurn} onClick={onRing} />
-                <SpriteButton className={styles.button} sheet={battleTheme} name="hammer" disabled={!isPlayTurn} selected={hammering} onClick={onHammerToggle} />
+                <SpriteButton className={styles.button} sheet={battleTheme} name="bell" disabled={!enabled} onClick={ringBell} />
+                <SpriteButton className={styles.button} sheet={battleTheme} name="hammer" disabled={!enabled} selected={hammering} onClick={toggleHammer} />
             </>}
             <Status side="player" />
         </div>

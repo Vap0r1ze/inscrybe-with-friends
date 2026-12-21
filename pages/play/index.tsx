@@ -8,21 +8,14 @@ import { Spritesheets } from '@/lib/spritesheets';
 import { trpc } from '@/lib/trpc';
 import { ChallengeRow, EndedGameRow, LiveGameRow, useGameActions } from '@/components/play/GameRows';
 import { useRouter } from 'next/router';
-import { useState } from 'react';
+import { useDeckPick } from '@/hooks/useDeckPick';
 
 export default function Play() {
     const router = useRouter();
     const queryOpts = { refetchOnWindowFocus: false } as const;
-    const decks = trpc.decks.getOwn.useQuery(void 0, queryOpts);
+    const { decks: deckList, deckId, pick: setPickedDeckId, isFetched: decksFetched } = useDeckPick();
     const home = trpc.challenges.home.useQuery(void 0, queryOpts);
     const games = trpc.game.listOwn.useQuery(void 0, queryOpts);
-
-    const [pickedDeckId, setPickedDeckId] = useState<string | null>(null);
-    const deckList = decks.data ?? [];
-    const deckId = pickedDeckId
-        ?? deckList.find(d => d.id === home.data?.lastDeckId)?.id
-        ?? deckList[0]?.id
-        ?? null;
 
     const createChallenge = trpc.challenges.create.useMutation({
         onSuccess: ({ code }) => router.push(`/play/vs/${code}`),
@@ -59,7 +52,7 @@ export default function Play() {
                             <Text size={7} className={styles.deckName}>{deck.name}</Text>
                         </Button>
                     ))}
-                    {decks.isFetched && !deckList.length && (
+                    {decksFetched && !deckList.length && (
                         <Text className={styles.muted}>Make a deck in Edit Decks first</Text>
                     )}
                 </div>

@@ -62,20 +62,17 @@ export const Board = memo(function Board() {
     if (holdingPrint?.cost?.type === 'blood') needsSac = laneBloods.reduce((a, b) => a + b) >= holdingPrint.cost.amount;
     if (mustPlay != null) needsSac = false;
 
-    const onTryPlay = useCallback((lane: number) => {
-        if (holdingIdx == null || pending || !canPlay) return;
-        sendAction('play', { lane, card: holdingIdx, sacs });
-        clearSacs();
-        setHolding(null);
-        setHammering(false);
-    }, [clearSacs, holdingIdx, pending, sacs, sendAction, setHolding, setHammering, canPlay]);
-    const onTrySac = useCallback((lane: number) => {
+    // Sends the held card; sacrifice picks go through here too once they cover a blood cost
+    const sendPlay = useCallback((lane: number) => {
         if (holdingIdx == null || pending) return;
         sendAction('play', { lane, card: holdingIdx, sacs });
         clearSacs();
         setHolding(null);
         setHammering(false);
     }, [clearSacs, holdingIdx, pending, sacs, sendAction, setHolding, setHammering]);
+    const onTryPlay = useCallback((lane: number) => {
+        if (canPlay) sendPlay(lane);
+    }, [canPlay, sendPlay]);
 
     const onTarget = (lane: number) => {
         if (!wantsTarget) return;
@@ -105,10 +102,10 @@ export const Board = memo(function Board() {
         if (holdingPrint?.cost?.type === 'blood') {
             const bloods = getBloods(prints, sacs.map(i => field.player[i]));
             if (bloods >= holdingPrint.cost.amount) {
-                onTrySac(holdingIdx!);
+                sendPlay(holdingIdx!);
             };
         }
-    }, [field.player, holdingIdx, sacs, onTrySac, holdingPrint?.cost, prints]);
+    }, [field.player, holdingIdx, sacs, sendPlay, holdingPrint?.cost, prints]);
 
     useEffect(() => {
         clearSacs();

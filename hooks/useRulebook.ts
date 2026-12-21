@@ -140,15 +140,19 @@ export function getEntryData(entry: Entry | null, ruleset: RulesetId): EntryData
 
         if (print.desc) segmentParts.push([{ type: 'text', text: print.desc }]);
 
-        for (const sigil of print.sigils ?? []) {
-            const sigilData = getEntryData({ type: 'sigil', id: sigil }, ruleset);
-            if (!sigilData) continue;
-            segmentParts.push([
-                { type: 'link', tag: `sigil:${sigil}` },
-                { type: 'text', text: ': ' },
-                ...sigilData.description,
-            ]);
-        }
+        const pushSigils = (ids: readonly string[] = []) => {
+            for (const sigil of ids) {
+                const sigilData = getEntryData({ type: 'sigil', id: sigil }, ruleset);
+                if (!sigilData) continue;
+                segmentParts.push([
+                    { type: 'link', tag: `sigil:${sigil}` },
+                    { type: 'text', text: ': ' },
+                    ...sigilData.description,
+                ]);
+            }
+        };
+
+        pushSigils(print.sigils);
 
         if (print.evolution) {
             segmentParts.push([
@@ -157,15 +161,7 @@ export function getEntryData(entry: Entry | null, ruleset: RulesetId): EntryData
             ]);
         }
 
-        for (const sigil of print.tribes ?? []) {
-            const sigilData = getEntryData({ type: 'sigil', id: sigil }, ruleset);
-            if (!sigilData) continue;
-            segmentParts.push([
-                { type: 'link', tag: `sigil:${sigil}` },
-                { type: 'text', text: ': ' },
-                ...sigilData.description,
-            ]);
-        }
+        pushSigils(print.tribes);
 
         return {
             title: print.name,

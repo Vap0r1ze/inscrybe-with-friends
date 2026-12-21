@@ -27,6 +27,8 @@ interface GameStore {
     deleteLocalGame(gameId: string): void,
 
     createTick(gameId: string): FightTick,
+    /** Runs one engine step on a local game's host as its current side, saves it, and sends the packet to the client. */
+    runLocal(gameId: string, run: (tick: FightTick, side: FightSide) => Promise<FightPacket>): Promise<void>,
     startHost(gameId: string): Promise<void>,
     sendLocalAction(gameId: string, action: Action): Promise<void>,
     sendLocalResponse(gameId: string, res: ActionRes): Promise<void>,
@@ -83,42 +85,19 @@ export const useGameStore = create(
                     },
                 });
             },
-            startHost: async (gameId) => {
+            runLocal: async (gameId, run) => {
                 const game = get().localGames[gameId]!;
                 const tick = get().createTick(gameId);
                 if (!tick) throw new Error('Missing server!');
                 const side = game.forceTranslate ?? 'player';
-                const packet = translatePacket(await startGame(tick), side);
+                const packet = translatePacket(await run(tick, side), side);
                 get().saveHost(gameId);
                 useClientStore.getState().addPacket(gameId, packet);
             },
-            sendLocalAction: async (gameId, action) => {
-                const game = get().localGames[gameId]!;
-                const tick = get().createTick(gameId);
-                if (!tick) throw new Error('Missing server!');
-                const side = game.forceTranslate ?? 'player';
-                const packet = translatePacket(await handleAction(tick, side, action), side);
-                get().saveHost(gameId);
-                useClientStore.getState().addPacket(gameId, packet);
-            },
-            sendLocalResponse: async (gameId, res) => {
-                const game = get().localGames[gameId]!;
-                const tick = get().createTick(gameId);
-                if (!tick) throw new Error('Missing server!');
-                const side = game.forceTranslate ?? 'player';
-                const packet = translatePacket(await handleResponse(tick, side, res), side);
-                get().saveHost(gameId);
-                useClientStore.getState().addPacket(gameId, packet);
-            },
-            createEvent: async (gameId, event) => {
-                const game = get().localGames[gameId]!;
-                const tick = get().createTick(gameId);
-                if (!tick) throw new Error('Missing server!');
-                const side = game.forceTranslate ?? 'player';
-                const packet = translatePacket(await handleEvents(tick, [translateEvent(event, side, false)]), side);
-                get().saveHost(gameId);
-                useClientStore.getState().addPacket(gameId, packet);
-            },
+            startHost: (gameId) => get().runLocal(gameId, tick => startGame(tick)),
+            sendLocalAction: (gameId, action) => get().runLocal(gameId, (tick, side) => handleAction(tick, side, action)),
+            sendLocalResponse: (gameId, res) => get().runLocal(gameId, (tick, side) => handleResponse(tick, side, res)),
+            createEvent: (gameId, event) => get().runLocal(gameId, (tick, side) => handleEvents(tick, [translateEvent(event, side, false)])),
 
             // Cloud Game
             cloudGames: {},

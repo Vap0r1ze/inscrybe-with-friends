@@ -260,3 +260,23 @@ describe('Airborne', () => {
         expect(s.eventsOfType('attack')).toHaveLength(0);
     });
 });
+
+describe('pending choices', () => {
+    // The engine took actions while a choice was pending: ringing the bell mid Hoarder pick ended the
+    // turn and left the pick waiting on the opponent's turn.
+    it('rejects actions until Hoarder\'s pick is made', async () => {
+        const s = scenario({
+            hands: { player: ['magpie'] },
+            field: { player: ['squirrel', 'squirrel'] },
+            decks: { player: { main: ['stoat', 'wolf', 'adder'] } },
+        });
+        await s.act('player', { type: 'play', card: 0, lane: 2, sacs: [0, 1] });
+        await s.act('player', { type: 'play', card: 0, lane: 2 });
+        expect(s.host.waitingFor).not.toBeNull();
+
+        const err = await s.act('player', { type: 'bellRing' }).catch(e => e);
+        expect(err.type).toBe('InvalidAction');
+        expect(s.fight.turn.side).toBe('player');
+        expect(checkInvariants(s.host)).toEqual([]);
+    });
+});

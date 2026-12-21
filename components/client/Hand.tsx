@@ -9,12 +9,12 @@ import { DeckType } from '@/lib/engine/Deck';
 import { CardSelection } from './animations/CardSelection';
 import { useMediaQuery } from '@mantine/hooks';
 import { useBattleSheet } from '@/hooks/useBattleTheme';
-import { triggerSound } from '@/hooks/useAudio';
 import { SpriteButton } from './ui/SpriteButton';
 import { WideSpriteButton } from './ui/WideSpriteButton';
 import { Text } from '../ui/Text';
 import { DeckNameContext } from './DeckNameContext';
 import { useCardScrub } from '@/hooks/useCardScrub';
+import { useTurnButtons } from '@/hooks/useTurnButtons';
 import { CardOrPrint } from '@/lib/engine/Card';
 import { useReplay } from './ReplayContext';
 import { Piles } from './ui/Piles';
@@ -42,7 +42,6 @@ export const Hand = memo(function Hand() {
     ];
     const deckName = useContext(DeckNameContext);
     const [pending] = useClientProp('pending');
-    const [hammering, setHammering] = useClientProp('hammering');
     const [selected, setSelected] = useHolding();
     const { sendAction, sendResponse } = useClientActions();
 
@@ -71,13 +70,7 @@ export const Hand = memo(function Hand() {
         if (!choiceIdxs) return;
         sendResponse('chooseDraw', { idx: choiceIdxs[i] });
     };
-    const onRing = () => {
-        sendAction('bellRing', {});
-    };
-    const onHammerToggle = () => {
-        setHammering(!hammering);
-        if (!hammering) triggerSound('select');
-    };
+    const turnButtons = useTurnButtons();
 
     // Phones: touch the hand and drag across it to raise the card under the finger, let go to pick it.
     const scrubber = useCardScrub({
@@ -134,8 +127,8 @@ export const Hand = memo(function Hand() {
                 </div>
             </div>
             <div className={styles.buttons}>
-                <SpriteButton sheet={battleTheme} name="bell" disabled={!isPlayTurn || !!choices} onClick={onRing} />
-                <WideSpriteButton className={styles.hammer} sheet={battleTheme} name="hammer" cap={3} disabled={!isPlayTurn || !!choices} selected={hammering} onClick={onHammerToggle} />
+                <SpriteButton sheet={battleTheme} name="bell" disabled={!turnButtons.enabled} onClick={turnButtons.ringBell} />
+                <WideSpriteButton className={styles.hammer} sheet={battleTheme} name="hammer" cap={3} disabled={!turnButtons.enabled} selected={turnButtons.hammering} onClick={turnButtons.toggleHammer} />
             </div>
         </div>
         {choices && (

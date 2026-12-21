@@ -89,6 +89,7 @@ export async function handleEvents(tick: FightTick, events: Event[]): Promise<Fi
 
 export async function handleAction(tick: FightTick, side: FightSide, action: Action): Promise<FightPacket> {
     if (tick.fight.turn.side !== side) throw FightError.create(ErrorType.InvalidAction, 'You cannot do an action during the opponent\'s turn');
+    if (tick.host.waitingFor) throw FightError.create(ErrorType.InvalidAction, 'You must finish choosing first');
     if (isActionInvalid(tick, action)) throw FightError.create(ErrorType.InvalidAction);
 
     const stack: Event[] = [];

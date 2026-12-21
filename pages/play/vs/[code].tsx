@@ -9,6 +9,7 @@ import { trpc } from '@/lib/trpc';
 import { formatDuration } from '@/lib/utils';
 import { useRouter } from 'next/router';
 import { useEffect, useState } from 'react';
+import { useDeckPick } from '@/hooks/useDeckPick';
 
 export default function ChallengePage() {
     const router = useRouter();
@@ -127,16 +128,7 @@ function Accept({ code, from, me, ruleset, onWatch }: {
     onWatch: () => void;
 }) {
     const router = useRouter();
-    const queryOpts = { refetchOnWindowFocus: false } as const;
-    const decks = trpc.decks.getOwn.useQuery(void 0, queryOpts);
-    const home = trpc.challenges.home.useQuery(void 0, queryOpts);
-    const [pickedDeckId, setPickedDeckId] = useState<string | null>(null);
-
-    const usable = (decks.data ?? []).filter(deck => deck.ruleset === ruleset);
-    const deckId = pickedDeckId
-        ?? usable.find(d => d.id === home.data?.lastDeckId)?.id
-        ?? usable[0]?.id
-        ?? null;
+    const { decks: usable, deckId, pick: setPickedDeckId, isLoading: decksLoading } = useDeckPick(ruleset);
 
     const accept = trpc.challenges.accept.useMutation({
         onSuccess: ({ gameId }) => router.push(`/play/game/${gameId}`),
@@ -150,7 +142,7 @@ function Accept({ code, from, me, ruleset, onWatch }: {
             <Select
                 className={styles.grow}
                 options={usable.map(d => [d.id, d.name])}
-                placeholder={decks.isLoading ? 'Loading...' : 'No decks for these rules'}
+                placeholder={decksLoading ? 'Loading...' : 'No decks for these rules'}
                 value={deckId ?? ''}
                 onSelect={setPickedDeckId}
                 disabled={!usable.length}
