@@ -98,6 +98,7 @@
 }
 
 .playMenu .menuBtn {
+    flex: 1;
     height: 22em;
     cursor: pointer;
 }
@@ -141,9 +142,5 @@
 
     .playMenu .challenge {
         align-self: stretch;
-    }
-
-    .menuBtns > * {
-        flex: 1;
     }
 }

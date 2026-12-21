@@ -71,7 +71,6 @@ export default function Play() {
                         <Text className={styles.muted}>Make a deck in Edit Decks first</Text>
                     )}
                 </div>
-                <Text className={styles.muted}>Default rules. A coin flip picks who goes first.</Text>
                 <Button
                     className={styles.challenge}
                     onClick={onChallenge}
