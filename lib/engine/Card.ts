@@ -81,6 +81,12 @@ export interface CardState {
 export type Card = {
     print: string;
     state: CardState;
+    /**
+     * Stays the same while the card moves around the board, so the client can animate it between
+     * lanes. The host assigns it when the card shows up in an event (see `assignCardUids`).
+     * Missing on cards from games saved before uids existed, until the host's next tick.
+     */
+    uid?: number;
 };
 export type CardOrPrint = {
     print: string;

@@ -1,5 +1,5 @@
 import { Action, ActionRes, isActionInvalid } from './Actions';
-import { CardPos, getCardPower, initCardFromPrint } from './Card';
+import { Card, CardPos, getCardPower, initCardFromPrint } from './Card';
 import { getBloods, getMoxes, getRoomOnSac } from './field';
 import { Event, eventSettlers, isEventInvalid, translateEvent } from './Events';
 import { FIGHT_SIDES, Fight, FightSide } from './Fight';
@@ -224,6 +224,40 @@ async function fillEvent(tick: FightTick, event: Event) {
     }
 }
 
+/** Give the card a fresh uid unless it has one that no other field card is using. */
+function ensureUid(tick: FightTick, card: Card, allowTaken = false) {
+    const taken = !allowTaken && card.uid != null
+        && FIGHT_SIDES.some(side => tick.fight.field[side].some(other => other !== card && other?.uid === card.uid));
+    if (card.uid != null && !taken) return;
+    tick.host.nextUid ??= 0;
+    card.uid = tick.host.nextUid++;
+}
+
+/**
+ * Give every card that enters the field or a hand a `uid`, so clients can follow it between lanes.
+ * Cards already in play from games saved before uids existed get one too.
+ */
+function assignCardUids(tick: FightTick, event: Event | null) {
+    if (event == null) {
+        for (const side of FIGHT_SIDES) {
+            for (const card of tick.fight.field[side]) if (card) ensureUid(tick, card, true);
+            for (const card of tick.fight.hands[side] ?? []) ensureUid(tick, card, true);
+        }
+        return;
+    }
+    if (event.type === 'transform') {
+        // the creature changes in place, so it keeps its uid
+        const [side, lane] = event.pos;
+        const replaced = tick.fight.field[side][lane]?.uid;
+        if (event.card.uid == null && replaced != null) event.card.uid = replaced;
+        else ensureUid(tick, event.card);
+    } else if (event.type === 'play') {
+        ensureUid(tick, event.card);
+    } else if (event.type === 'draw' && event.card) {
+        ensureUid(tick, event.card, true);
+    }
+}
+
 const MAX_STACK_SIZE = 1000;
 
 async function settleEvents(tick: FightTick) {
@@ -232,6 +266,7 @@ async function settleEvents(tick: FightTick) {
 
     const ruleset = rulesets[tick.fight.opts.ruleset];
     let iterations = 0;
+    assignCardUids(tick, null);
 
     for (let event = tick.queue.shift(); event; event = tick.queue.shift()) {
         if (iterations++ >= MAX_STACK_SIZE)
@@ -283,6 +318,7 @@ async function settleEvents(tick: FightTick) {
         }
 
         await fillEvent(tick, event);
+        assignCardUids(tick, event);
 
         // TODO: maybe group some events?
 

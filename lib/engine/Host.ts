@@ -10,6 +10,8 @@ export interface FightHost {
     fight: Fight<FightSide>;
     decks: Record<FightSide, ShuffledDecks>;
     backlog: Event[];
+    /** The next `Card.uid` to hand out. Missing on hosts saved before uids existed. */
+    nextUid?: number;
     waitingFor: {
         side: FightSide;
         req: ActionReq;
@@ -26,6 +28,7 @@ export function createFightHost(fight: Fight<FightSide>): FightHost {
             side: [],
         }])),
         backlog: [],
+        nextUid: 0,
         waitingFor: null,
     };
 }
