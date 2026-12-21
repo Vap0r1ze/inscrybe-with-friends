@@ -1,0 +1,171 @@
+.page {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    /* Shrink on short windows so both hands, the board and the timeline always fit, but only to sizes
+       where a game pixel is a whole number of screen pixels: browsers cut the rest off borders. */
+    --screen-px: 1px;
+    --rows: 332;
+    font-size: min(1em, round(down, (100dvh - 26em) / var(--rows) + 0.01px, var(--screen-px)));
+}
+
+.center {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.stage {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+}
+
+.client {
+    height: 100%;
+}
+
+/* Covers the board only, so the timeline still works */
+.backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.6);
+}
+
+.over {
+    width: 160em;
+    margin: 0;
+    padding: 8em;
+    gap: 6em;
+    text-align: center;
+}
+
+.over .overButton {
+    height: 18em;
+    cursor: pointer;
+}
+
+.over .primary {
+    background: var(--flow);
+    color: var(--ui);
+}
+
+.bar {
+    flex: none;
+    display: flex;
+    align-items: flex-end;
+    gap: 8em;
+    padding: 4em 8em 8em;
+    background: var(--flow);
+    border-top: 1em solid var(--ui-dark);
+}
+
+.controls {
+    display: flex;
+    gap: 3em;
+    padding-bottom: 5em;
+}
+
+.controls > button {
+    width: 16em;
+    height: 17em;
+    padding: 0;
+    cursor: pointer;
+}
+
+.controls > .play { width: 26em; }
+.controls > .speed { width: 22em; }
+
+.middle {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5em;
+}
+
+.caption {
+    display: flex;
+    justify-content: space-between;
+    gap: 6em;
+}
+
+.move {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.muted {
+    flex: none;
+    color: var(--ui-dark);
+}
+
+.timeline {
+    display: flex;
+    gap: 5em;
+}
+
+.names {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+    max-width: 60em;
+    text-align: right;
+}
+
+.names > * {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.names > :first-child { color: var(--ruby); }
+
+.track {
+    flex: 1;
+    min-width: 0;
+}
+
+@media (min-resolution: 1.5dppx) {
+    .page { --screen-px: 0.5px; }
+}
+
+@media (min-resolution: 2.5dppx) {
+    .page { --screen-px: 0.3334px; /* a hair over a third, so whole counts never land just under */ }
+}
+
+@media (max-width: 600px) {
+    /* Both hands, the board and the timeline are 396 game pixels tall below the navbar */
+    .page {
+        --rows: 396;
+    }
+
+    .bar {
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 4em;
+        padding: 2em 4em 3em;
+    }
+
+    .middle {
+        order: -1;
+        flex: 0 0 100%;
+        gap: 3em;
+    }
+
+    .controls {
+        gap: 2em;
+        padding: 0;
+    }
+
+    .controls > button { width: 20em; }
+    .controls > .play { width: 30em; }
+}

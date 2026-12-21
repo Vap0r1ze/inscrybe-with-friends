@@ -89,3 +89,48 @@
 .error {
     color: var(--flow);
 }
+
+/* Replays: room above the board for the opponent's whole hand */
+@media (min-width: 601px) {
+    .client.replay {
+        grid-template-rows: 1fr auto 62em auto;
+    }
+}
+
+/* Replays: the opponent's piles sit top right (their hand is over the board, face up).
+   On phones their hand and piles get a row of their own, mirroring yours. */
+.replayTop {
+    position: absolute;
+    top: 5em;
+    right: 6em;
+    z-index: 1;
+}
+
+.replayHand {
+    display: none;
+}
+
+@media (max-width: 600px) {
+    .replayTop {
+        position: static;
+        flex: none;
+        display: flex;
+        gap: 3em;
+        /* Shares spare height with your hand */
+        flex: 1 0 38em;
+        min-height: 0;
+        padding: 1em 3em 0;
+        overflow: hidden;
+        background: var(--client-muted);
+    }
+
+    .replayHand {
+        display: block;
+        flex: 1;
+        min-width: 0;
+    }
+
+    .replay .middle {
+        display: none !important;
+    }
+}

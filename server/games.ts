@@ -9,6 +9,7 @@ import { FightHost, createFightHost, createTick } from '@/lib/engine/Host';
 import { FIGHT_SIDES, FightSide, createFight } from '@/lib/engine/Fight';
 import { FightPacket, startGame } from '@/lib/engine/Tick';
 import { Event, translateEvent } from '@/lib/engine/Events';
+import { GameStart } from '@/lib/engine/replay';
 import { RulesetId } from '@/lib/defs/prints';
 import { defaultFightOptions, zDeckCards } from '@/lib/online/z';
 import { clone, entries, fromEntries, shuffle } from '@/lib/utils';
@@ -34,6 +35,8 @@ export const newTick = (host: FightHost, ctx?: LogContext) => {
 // Saves a packet and returns what each player is allowed to see of it
 export const handlePacket = async (gameId: string, packet: FightPacket, opts: {
     sideUsers?: Record<FightSide, string>,
+    /** Saved with the opening packet, for replays. */
+    start?: GameStart,
 } = {}) => {
     const sideUsers = opts.sideUsers ?? await (async () => {
         const players = await prisma.gamePlayer.findMany({
@@ -52,7 +55,7 @@ export const handlePacket = async (gameId: string, packet: FightPacket, opts: {
     await prisma.gamePacket.create({
         data: {
             gameId,
-            packet: packet as Prisma.JsonObject,
+            packet: { ...packet, ...(opts.start && { start: opts.start }) } as unknown as Prisma.JsonObject,
         },
     });
 
@@ -76,6 +79,10 @@ export async function createGame(
         player: zDeckCards.parse(decks.player.cards),
         opposing: zDeckCards.parse(decks.opposing.cards),
     });
+    const start: GameStart = {
+        opts: fight.opts,
+        deckSizes: fromEntries(FIGHT_SIDES.map(side => [side, { ...fight.players[side].deckSizes }])),
+    };
     const host = createFightHost(fight);
     const gameId = randomUUID();
 
@@ -97,7 +104,7 @@ export async function createGame(
 
     await kv.setHost(gameId, host);
     await kv.setGameSides(gameId, sides);
-    await handlePacket(gameId, initPacket, { sideUsers: sides });
+    await handlePacket(gameId, initPacket, { sideUsers: sides, start });
 
     logger.debug('Game started', { ...ctx, gameId });
     return gameId;

@@ -16,12 +16,15 @@ import { Text } from '../ui/Text';
 import { DeckNameContext } from './DeckNameContext';
 import { useCardScrub } from '@/hooks/useCardScrub';
 import { CardOrPrint } from '@/lib/engine/Card';
+import { useReplay } from './ReplayContext';
+import { Piles } from './ui/Piles';
 
 export const PHONE_QUERY = '(max-width: 600px)';
 const HAND_PADDING = 20;
 
 export const Hand = memo(function Hand() {
     const battleTheme = useBattleSheet();
+    const replay = useReplay();
     const isPhone = useMediaQuery(PHONE_QUERY) ?? false;
     const isPlayTurn = useFight(fight => fight.turn.side === 'player' && fight.turn.phase === 'play');
     const canDraw = useFight(fight => fight.turn.side === 'player' && fight.turn.phase === 'draw');
@@ -89,6 +92,13 @@ export const Hand = memo(function Hand() {
         if (justScrubbed()) return;
         setSelected(selected === i ? null : i);
     }, [canPlay, setSelected, selected, justScrubbed]);
+
+    if (replay) return <div className={classNames(styles.hand, styles.replay)}>
+        <div className={styles.cardsArea}>
+            <CardSelection padding={HAND_PADDING} cards={hand} />
+        </div>
+        <Piles side="player" className={styles.replayPiles} />
+    </div>;
 
     return <div className={classNames(styles.hand, {
         [styles.canDraw]: canDraw,

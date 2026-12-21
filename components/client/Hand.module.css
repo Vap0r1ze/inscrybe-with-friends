@@ -159,3 +159,35 @@
         scrollbar-width: none;
     }
 }
+
+/* Replays: nothing to click, so no dock */
+.replayPiles {
+    width: 100em;
+    padding: 0 6em;
+    justify-content: space-between;
+}
+
+@media (max-width: 600px) {
+    .hand.replay {
+        flex: 1 0 38em;
+        flex-direction: row;
+        align-items: flex-start;
+        min-height: 38em;
+        height: auto;
+        padding: 1em 3em 0;
+        gap: 3em;
+        overflow: hidden;
+    }
+
+    .replay .cardsArea {
+        min-width: 0;
+        min-height: 0;
+        padding: 0;
+        align-items: flex-start;
+    }
+
+    .replayPiles {
+        width: auto;
+        padding: 0;
+    }
+}

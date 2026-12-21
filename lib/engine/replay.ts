@@ -1,0 +1,133 @@
+import { rulesets } from '../defs/prints';
+import { clone, fromEntries } from '../utils';
+import { DeckType } from './Deck';
+import { Event, settleEvent } from './Events';
+import { FIGHT_SIDES, Fight, FightOptions, FightSide, createFight } from './Fight';
+import { oppositeSide } from './utils';
+
+/** What a game began with. Saved in its first packet, since the packets only hold what happened after. */
+export interface GameStart {
+    opts: FightOptions;
+    deckSizes: Record<FightSide, Record<DeckType, number>>;
+}
+
+export type MoveType = 'draw' | 'play' | 'sacrifice' | 'hammer' | 'activate' | 'bellRing' | 'response';
+
+export interface ReplayStep {
+    /** The whole fight just before the move, both hands included. */
+    before: Fight<FightSide>;
+    events: Event[];
+    side: FightSide;
+    type: MoveType | null;
+    /** What the player did, to follow their name: "plays Stoat in lane 2". */
+    text: string;
+    turn: number;
+    /** Who was ahead on the scale after the move, or just before the life it cost: positive for player. */
+    lead: number;
+    lifeLost: FightSide | null;
+}
+
+export interface ReplayTurn {
+    side: FightSide;
+    /** Its first step, and the one after its last. */
+    from: number;
+    to: number;
+}
+
+export interface Replay {
+    steps: ReplayStep[];
+    turns: ReplayTurn[];
+    end: Fight<FightSide>;
+}
+
+/**
+ * Plays a game's packets back, one step per move. `packets` are the host's own, not translated for a player,
+ * and the first is the opening deal, which happens before the first step.
+ */
+export function buildReplay(start: GameStart, packets: Event[][]): Replay {
+    const empty = fromEntries(FIGHT_SIDES.map(side => [side, { main: [], side: [] }]));
+    const fight = createFight(start.opts, FIGHT_SIDES, empty);
+    for (const side of FIGHT_SIDES) fight.players[side].deckSizes = { ...start.deckSizes[side] };
+
+    const [deal = [], ...moves] = packets;
+    for (const event of deal) settleEvent(fight, clone(event));
+
+    const steps: ReplayStep[] = [];
+    const turns: ReplayTurn[] = [];
+    for (const events of moves) {
+        const before = clone(fight);
+        const turnSide = fight.turn.side;
+        if (turns.at(-1)?.side !== turnSide) turns.push({ side: turnSide, from: steps.length, to: steps.length });
+        turns.at(-1)!.to++;
+
+        let lead = 0;
+        let lifeLost: FightSide | null = null;
+        for (const event of events) {
+            if (event.type === 'lifeLoss') lifeLost = event.side;
+            settleEvent(fight, clone(event));
+            if (!lifeLost) lead = fight.points.player - fight.points.opposing;
+        }
+        const response = events.find(event => event.type === 'response');
+        steps.push({
+            before,
+            events,
+            side: response?.side ?? turnSide,
+            ...describeMove(before, events),
+            turn: turns.length,
+            lead,
+            lifeLost,
+        });
+    }
+    return { steps, turns, end: fight };
+}
+
+/** Works out the move from its events: only those are saved, and the first telling one is what the player did. */
+function describeMove(before: Fight<FightSide>, events: Event[]): { type: MoveType | null, text: string } {
+    const { prints } = rulesets[before.opts.ruleset];
+    const nameOf = (print?: string) => (print && prints[print]?.name) || 'a card';
+    const cardAt = ([side, lane]: [FightSide, number]) => nameOf(before.field[side][lane]?.print);
+
+    const mustPlay = events.find(event => event.type === 'mustPlay');
+    if (mustPlay) {
+        const sacs = events.filter(event => event.type === 'perish').filter(event => event.cause === 'sac').map(event => cardAt(event.pos));
+        const card = nameOf(before.hands[mustPlay.side][mustPlay.card]?.print);
+        return { type: 'sacrifice', text: `sacrifices ${sacs.join(' and ') || 'a card'} for ${card}` };
+    }
+    for (const event of events) {
+        switch (event.type) {
+            case 'response': {
+                if (event.res.type === 'snipe') return { type: 'response', text: `aims at lane ${event.res.lane + 1}` };
+                const draw = events.find(event => event.type === 'draw');
+                return { type: 'response', text: `picks ${nameOf(draw?.card?.print)} from their deck` };
+            }
+            case 'draw': return { type: 'draw', text: `draws ${nameOf(event.card?.print)}` };
+            case 'play': return { type: 'play', text: `plays ${nameOf(event.card.print)} in lane ${event.pos[1] + 1}` };
+            case 'activate': return { type: 'activate', text: `uses ${cardAt(event.pos)}` };
+            case 'perish':
+                if (event.cause === 'hammer') return { type: 'hammer', text: `hammers ${cardAt(event.pos)}` };
+                break;
+            case 'phase':
+                if (event.phase === 'pre-attack') return { type: 'bellRing', text: 'rings the bell' };
+                break;
+        }
+    }
+    return { type: null, text: 'makes a move' };
+}
+
+/** The whole fight with `below` as `player`, so it is drawn at the bottom. Unlike translateFight, hides nothing. */
+export function viewFight(fight: Fight<FightSide>, below: FightSide): Fight<FightSide> {
+    const out = clone(fight);
+    if (below === 'player') return out;
+    const swap = <T>(sides: Record<FightSide, T>): Record<FightSide, T> => ({ player: sides.opposing, opposing: sides.player });
+    return {
+        ...out,
+        points: swap(out.points),
+        field: swap(out.field),
+        players: swap(out.players),
+        hands: swap(out.hands),
+        decks: swap(out.decks),
+        mustPlay: swap(out.mustPlay),
+        turn: { ...out.turn, side: oppositeSide(out.turn.side) },
+        waitingFor: out.waitingFor && { ...out.waitingFor, side: oppositeSide(out.waitingFor.side) },
+    };
+}

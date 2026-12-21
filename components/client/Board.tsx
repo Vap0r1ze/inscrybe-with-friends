@@ -22,13 +22,15 @@ import { triggerSound } from '@/hooks/useAudio';
 import { HiddenHand } from './ui/HiddenHand';
 import { useElementSize, useMediaQuery } from '@mantine/hooks';
 import { useEm } from '@/hooks/dom/useEm';
+import { useReplay } from './ReplayContext';
 
 export const Board = memo(function Board() {
     const battleTheme = useBattleSheet();
     const prints = useFight(fight => rulesets[fight.opts.ruleset].prints);
     const field = useFight(fight => fight.field);
     const hand = useFight(fight => fight.hands.player);
-    const isPlayTurn = useFight(fight => fight.turn.side === 'player' && fight.turn.phase === 'play');
+    const replay = useReplay();
+    const isPlayTurn = useFight(fight => !replay && fight.turn.side === 'player' && fight.turn.phase === 'play');
     const mustPlay = useFight(fight => fight.mustPlay.player);
     const [hammering, setHammering] = useClientProp('hammering');
     const [holdingIdx, setHolding] = useHolding();
@@ -37,7 +39,7 @@ export const Board = memo(function Board() {
     const [sacs, { clear: clearSacs, toggle: toggleSac }] = useSet<number>();
     // No hover on touch screens: show the marching-ants border on everything you can tap right now.
     const isTouch = useMediaQuery('(hover: none)') ?? false;
-    const wantsTarget = useFight(fight => fight.waitingFor?.req.type === 'snipe' && fight.waitingFor.side === 'player') && !pending;
+    const wantsTarget = useFight(fight => !replay && fight.waitingFor?.req.type === 'snipe' && fight.waitingFor.side === 'player') && !pending;
 
     const holding = holdingIdx == null ? null : hand[holdingIdx];
     const holdingPrint = holding && prints[holding.print];

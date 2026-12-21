@@ -32,12 +32,14 @@ export interface FightClient {
         image?: string;
     };
     uiOpen?: number;
+    /** How fast this client's events play, instead of the player's animation speed. */
+    speed?: number;
     queueConsumer?: symbol | null;
 }
 
 export interface FightStore {
     clients: Partial<Record<string, FightClient>>;
-    newClient: (id: string, fight: Fight<'player'>) => void;
+    newClient: (id: string, fight: Fight<'player'>, speed?: number) => void;
     deleteClient: (id: string) => void;
     setClient: (id: string, mutator: (client: FightClient) => FightClient) => void;
     addPacket: (id: string, packet: FightPacket) => void;
@@ -50,7 +52,7 @@ export interface FightStore {
 
 export const useClientStore = create(devtools<FightStore>((set, get) => ({
     clients: {},
-    newClient(id, fight) {
+    newClient(id, fight, speed) {
         set(state => ({
             clients: {
                 ...state.clients,
@@ -58,6 +60,7 @@ export const useClientStore = create(devtools<FightStore>((set, get) => ({
                     id,
                     nonce: crypto.randomUUID(),
                     fight,
+                    speed,
                     pending: false,
                     settled: [],
                     queue: [],
@@ -120,7 +123,7 @@ export const useClientStore = create(devtools<FightStore>((set, get) => ({
             if (get().clients[id]?.animating?.timeout !== timeout) return;
             this.setClient(id, client => ({ ...client, animating: null, settled: [...client.settled, ...events] }));
             this.maybeConsume(id, consumer);
-        }, batchDuration(events, getAnimationSpeed()) * 1000);
+        }, batchDuration(events, client.speed ?? getAnimationSpeed()) * 1000);
 
         this.setClient(id, client => ({
             ...client,
@@ -147,7 +150,7 @@ export const useClientStore = create(devtools<FightStore>((set, get) => ({
         const client = get().clients[id];
         if (!client) return;
 
-        if (!silent) triggerEventSound(event, client.fight);
+        if (!silent) triggerEventSound(event, client.fight, client.speed ?? getAnimationSpeed());
         commitEvents(client, [clone(event)]);
         useClientStore.getState().setClient(id, client => client);
     },
@@ -202,7 +205,7 @@ export function useClientActions() {
                 id,
                 Date.now() - startTime
             );
-            if (msg.type === 'action') triggerActionSound(msg.action);
+            if (msg.type === 'action') triggerActionSound(msg.action.type);
         }).catch(error => {
             if (error instanceof FightError) {
                 const handler = handlers?.[error.type];

@@ -1,6 +1,7 @@
 import styles from './GameRows.module.css';
 import classNames from 'classnames';
 import { Button } from '@/components/inputs/Button';
+import { PixelIcon } from '@/components/ui/PixelIcon';
 import { Avatar } from '@/components/ui/Avatar';
 import { Text } from '@/components/ui/Text';
 import { RouterOutputs, trpc } from '@/lib/trpc';
@@ -70,6 +71,7 @@ const timeFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute:
 
 // `now` shows how long ago it ended; without it, the date (and time on wide screens)
 export function EndedGameRow({ game, actions, now }: { game: EndedGame; actions: GameActions; now?: number }) {
+    const router = useRouter();
     const result = !game.winnerId ? 'Ended' : game.winnerId === game.opponent?.id ? 'You lost' : 'You won';
     const endedAt = new Date(game.endedAt!);
     const when = now != null
@@ -81,6 +83,9 @@ export function EndedGameRow({ game, actions, now }: { game: EndedGame; actions:
         userId={game.opponent?.id}
         title={`vs ${game.opponent?.name ?? '?'}`}
         detail={<>{result}, {when}</>}
+        secondary={<PixelIcon name="play" />}
+        secondaryTitle="Watch replay"
+        onSecondary={() => router.push(`/play/replay/${game.id}`)}
         action="Rematch"
         disabled={actions.rematching}
         onClick={() => actions.onRematch(game.id)}
@@ -96,18 +101,20 @@ interface GameRowProps {
     dark?: boolean;
     disabled?: boolean;
     onClick: () => void;
-    secondary?: string;
+    secondary?: ReactNode;
+    /** Names an icon-only second button. */
+    secondaryTitle?: string;
     onSecondary?: () => void;
 }
-function GameRow({ name, userId, title, detail, action, dark, disabled, onClick, secondary, onSecondary }: GameRowProps) {
+function GameRow({ name, userId, title, detail, action, dark, disabled, onClick, secondary, secondaryTitle, onSecondary }: GameRowProps) {
     return <div className={styles.gameRow}>
         <Avatar name={name ?? '?'} userId={userId} size={18} />
         <div className={styles.gameText}>
             <Text fit>{title}</Text>
             <Text size={8} className={styles.detail}>{detail}</Text>
         </div>
-        {secondary && <Button className={styles.rowAction} onClick={onSecondary}>
-            <Text>{secondary}</Text>
+        {secondary && <Button className={classNames(styles.rowAction, { [styles.icon]: secondaryTitle })} title={secondaryTitle} onClick={onSecondary}>
+            {secondaryTitle ? secondary : <Text>{secondary}</Text>}
         </Button>}
         <Button className={classNames(styles.rowAction, { [styles.dark]: dark })} onClick={onClick} disabled={disabled}>
             <Text>{action}</Text>

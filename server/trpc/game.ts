@@ -6,6 +6,7 @@ import { Prisma } from '@prisma/client';
 import { zFightSide, zPlayerMessage } from '@/lib/online/z';
 import { kv } from '../kv';
 import { FIGHT_SIDES, FightSide, translateFight } from '@/lib/engine/Fight';
+import type { GameStart } from '@/lib/engine/replay';
 import { FightPacket, handleAction, handleResponse, translatePacket } from '@/lib/engine/Tick';
 import { entries } from '@/lib/utils';
 import { triggerFightPacket, triggerSpectatorPacket } from '../pusher';
@@ -81,6 +82,33 @@ export const gameRouter = router({
                 ...base,
                 fight: outboundFight,
                 initPacket: initPacket && translatePacket(initPacket, viewSide, true, !side),
+            };
+        }),
+    // Everything that happened in a finished game, both hands included. Never for a live one: it would give the hands away
+    replay: protectedProcedure
+        .input(z.object({ gameId: z.string() }))
+        .query(async ({ ctx, input }) => {
+            const game = await prisma.game.findFirst({
+                where: { id: input.gameId },
+                include: {
+                    players: { include: { user: publicUser } },
+                    packets: { orderBy: { createdAt: 'asc' }, select: { packet: true } },
+                },
+            });
+            if (!game) throw new TRPCError({ code: 'NOT_FOUND', message: 'Game not found' });
+            if (!game.endedAt) throw new TRPCError({ code: 'BAD_REQUEST', message: 'You can watch this once the game is over' });
+
+            const packets = game.packets.map(({ packet }) => packet as unknown as FightPacket & { start?: GameStart });
+            if (!packets.length) throw new TRPCError({ code: 'NOT_FOUND', message: 'This game has no replay' });
+
+            const me = game.players.find(p => p.userId === ctx.session.user.id);
+            return {
+                players: game.players.map(p => ({ ...p.user, side: zFightSide.parse(p.side) })),
+                side: me ? zFightSide.parse(me.side) : null,
+                winnerId: game.winnerId,
+                // Missing for games from before replays
+                start: packets[0].start ?? null,
+                packets: packets.map(packet => packet.settled),
             };
         }),
     // Live games you're in, your last few finished ones, and your record

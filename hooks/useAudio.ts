@@ -73,31 +73,30 @@ const soundPlayers: Partial<Record<Sound, () => void>> = {
 
 const ready = () => buffers.loaded && !buffers.disposed;
 
-export function triggerSound(sound: Sound) {
+export function triggerSound(sound: Sound, rate = 1) {
     if (!ready() || Tone.now() < 1) return;
     try {
         if (soundPlayers[sound]) soundPlayers[sound]!();
-        else playSound(sound);
+        else playSound(sound, rate);
     } catch (error) {
         console.error(error);
     }
 }
 
-export function triggerActionSound(action: Action) {
-    if (action.type === 'bellRing') triggerSound('bellRing');
-    if (action.type === 'hammer') triggerSound('hammer');
-    if (action.type === 'activate') triggerSound('select');
+export function triggerActionSound(type: Action['type'], rate = 1) {
+    if (type === 'bellRing') triggerSound('bellRing', rate);
+    if (type === 'hammer') triggerSound('hammer', rate);
+    if (type === 'activate') triggerSound('select', rate);
 }
 /**
- * Plays the sound eventPresentation gives an event, slowed to the animation speed (but never sped up).
+ * Plays the sound eventPresentation gives an event, slowed to the speed its client plays at (but never sped up).
  * Events don't throttle, so two quick blips both play.
  */
-export function triggerEventSound(event: Event, fight: Fight<'player'>) {
+export function triggerEventSound(event: Event, fight: Fight<'player'>, speed: number) {
     const sound = eventSound(event, fight);
     if (!sound || !ready()) return;
-    const speed = useSettingsStore.getState().animationSpeed;
     try {
-        playSound(sound, Number.isFinite(speed) && speed > 0 ? Math.min(speed, 1) : 1);
+        playSound(sound, Math.min(speed, 1));
     } catch (error) {
         console.error(error);
     }

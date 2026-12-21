@@ -1,10 +1,10 @@
 import seedRandom from 'seed-random';
 import { Action, ActionRes } from '@/lib/engine/Actions';
 import { getBloods, getRoomOnSac } from '@/lib/engine/field';
-import { DECK_TYPES, DeckCards } from '@/lib/engine/Deck';
+import { DECK_TYPES, DeckCards, DeckType } from '@/lib/engine/Deck';
 import { INTERNAL_ERRORS, FightError } from '@/lib/engine/Errors';
 import { Event, eventSettlers } from '@/lib/engine/Events';
-import { FIGHT_SIDES, Fight, FightSide, createFight, translateFight } from '@/lib/engine/Fight';
+import { FIGHT_SIDES, Fight, FightOptions, FightSide, createFight, translateFight } from '@/lib/engine/Fight';
 import { FightHost, createFightHost, createTick } from '@/lib/engine/Host';
 import { FightPacket, FightTick, handleAction, handleResponse, startGame, translatePacket } from '@/lib/engine/Tick';
 import { defaultFightOptions } from '@/lib/online/z';
@@ -38,6 +38,8 @@ const MAX_MOVES = 600;
 
 /** Plays a whole game where both sides pick random legal moves, checking invariants after every move. */
 export interface RandomGameOpts {
+    /** Called with the rules, pile sizes and opening packet, like the server saves for replays. */
+    onStart?: (opts: FightOptions, deckSizes: Record<FightSide, Record<DeckType, number>>, packet: FightPacket) => void;
     /** Called after each move with the host as it was before the move. Return true to stop the game there. */
     onMove?: (before: FightHost, move: Move, packet: FightPacket) => boolean | void;
 }
@@ -83,7 +85,10 @@ export async function playRandomGame(seed: string, opts: RandomGameOpts = {}): P
         }
     };
 
-    receive(await startGame(newTick(host)));
+    const deckSizes = Object.fromEntries(FIGHT_SIDES.map(side => [side, { ...fight.players[side].deckSizes }])) as Record<FightSide, Record<DeckType, number>>;
+    const opening = await startGame(newTick(host));
+    opts.onStart?.(fight.opts, deckSizes, opening);
+    receive(opening);
 
     let stopped = false;
     for (let n = 0; n < MAX_MOVES && result.problems.length === 0; n++) {

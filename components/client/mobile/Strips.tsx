@@ -6,6 +6,7 @@ import { SpriteBorder } from '@/components/ui/SpriteBorder';
 import { Sprite } from '@/components/sprites/Sprite';
 import { Spritesheets } from '@/lib/spritesheets';
 import { Text } from '@/components/ui/Text';
+import { useReplay } from '../ReplayContext';
 import { Lives } from '../ui/Lives';
 import { Status } from '../ui/Status';
 import { ScoreDial } from '../ui/ScoreDial';
@@ -13,16 +14,17 @@ import { ScoreDial } from '../ui/ScoreDial';
 /** Phone layout: the opponent's lives, status and hand count, on the board's left wood floating in from the right. */
 export const OpponentStrip = memo(function OpponentStrip() {
     const sheet = useBattleSheet();
+    const replay = useReplay();
     const handSize = useFight(fight => fight.players.opposing.handSize);
 
     return <section className={styles.strip} aria-label="Opponent">
         <SpriteBorder className={`${styles.panel} ${styles.opposing}`} sheet={sheet} name="boardLeft" slice={[13, 0, 13, 14]}>
             <div className={styles.lives}><Lives side="opposing" /></div>
             <Status className={styles.status} side="opposing" />
-            <div className={styles.hand} aria-label={`Opponent hand: ${handSize} cards`}>
+            {!replay && <div className={styles.hand} aria-label={`Opponent hand: ${handSize} cards`}>
                 <div className={styles.handBack}><Sprite sheet={Spritesheets.cards} name="common_back" /></div>
                 <Badge n={handSize} className={styles.handBadge} />
-            </div>
+            </div>}
         </SpriteBorder>
     </section>;
 });

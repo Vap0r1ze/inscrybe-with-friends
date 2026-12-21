@@ -15,6 +15,9 @@ import { NSlice } from '../ui/NSlice';
 import { useBattleSheet } from '@/hooks/useBattleTheme';
 import classNames from 'classnames';
 import { OpponentStrip, PlayerStrip } from './mobile/Strips';
+import { useReplay } from './ReplayContext';
+import { Piles } from './ui/Piles';
+import { HiddenHand } from './ui/HiddenHand';
 import { DeckNameContext } from './DeckNameContext';
 
 export interface ClientProps {
@@ -27,6 +30,7 @@ export interface ClientProps {
     forceReducedMotion?: boolean
 }
 export const Client = memo(function Client({ id, className, debug, deckName = null, forceReducedMotion = false }: ClientProps) {
+    const replay = useReplay();
     const battleTheme = useBattleSheet();
     // Only what this component draws: children subscribe to their own parts of the client
     const hasClient = useClientStore(state => !!state.clients[id]);
@@ -37,7 +41,8 @@ export const Client = memo(function Client({ id, className, debug, deckName = nu
         useClientStore.getState().setClient(id, client => ({ ...client, errors: client.errors.slice(1) }));
     };
 
-    const speed = useSettingsStore(state => state.animationSpeed);
+    const settingsSpeed = useSettingsStore(state => state.animationSpeed);
+    const speed = useClientStore(state => state.clients[id]?.speed) ?? settingsSpeed;
     const reducedMotion = useReducedMotion() || forceReducedMotion;
     const animationVars = useMemo(() => {
         const vars: Record<string, string> = {};
@@ -63,7 +68,7 @@ export const Client = memo(function Client({ id, className, debug, deckName = nu
 
     return <div className={classNames(styles.root, className)}>
         <ErrorBoundary fallbackRender={ClientError}>
-            {hasClient ? <div className={styles.client} style={{
+            {hasClient ? <div className={classNames(styles.client, { [styles.replay]: replay })} style={{
                 '--lane-count': lanes,
                 ...animationVars,
             } as CSSProperties}>
@@ -71,6 +76,10 @@ export const Client = memo(function Client({ id, className, debug, deckName = nu
                     <ClientContext.Provider value={id}>
                         <DeckNameContext.Provider value={deckName}>
                             <LeftInfo />
+                            {replay && <div className={styles.replayTop}>
+                                <div className={styles.replayHand}><HiddenHand side="opposing" /></div>
+                                <Piles side="opposing" />
+                            </div>}
                             <div className={classNames(styles.gap, styles.stripGap)} />
                             <OpponentStrip />
                             <div className={classNames(styles.gap, styles.boardGap)} />

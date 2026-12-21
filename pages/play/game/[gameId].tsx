@@ -182,6 +182,7 @@ function ResultPanel({ gameId, message, players, side, onBack }: {
             </Button>
         </>}
         {!isPlayer && <Text>If they play again, you&apos;ll follow them to the next game.</Text>}
+        <Button className={styles.button} onClick={() => router.push(`/play/replay/${gameId}`)}><Text>Watch Replay</Text></Button>
         <Button className={styles.button} onClick={onBack}><Text>Back to Play</Text></Button>
         {error && <Text className={styles.error}>{error.message}</Text>}
     </Box>;

@@ -28,6 +28,10 @@ const rootParts: Partial<Record<string, Part>> = {
                 name: 'Game',
                 params: 1,
             },
+            replay: {
+                name: 'Replay',
+                params: 1,
+            },
             'edit-decks': {
                 name: 'Edit Decks',
             },

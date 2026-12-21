@@ -28,6 +28,12 @@
     color: var(--ui);
 }
 
+/* Square, like the eye button */
+.gameRow .rowAction.icon {
+    width: 17em;
+    padding: 0;
+}
+
 @media (max-width: 600px) {
     /* One width for every row action, so rows line up and Forfeit -> Sure? doesn't jump */
     .gameRow .rowAction {
@@ -37,5 +43,9 @@
 
     .wideOnly {
         display: none;
+    }
+
+    .gameRow .rowAction.icon {
+        width: 16em;
     }
 }
