@@ -3,7 +3,8 @@ import { RULESET_IDS, RulesetId, isRulesetId, rulesets } from '@/lib/defs/prints
 import { entries } from '@/lib/utils';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import classNames from 'classnames';
-import { Asset } from '@/components/sprites/Asset';
+import { Sprite } from '@/components/sprites/Sprite';
+import { Spritesheets } from '@/lib/spritesheets';
 import { useDeckSync } from '@/hooks/useDeckStore';
 import { useLeaveGuard } from '@/hooks/useLeaveGuard';
 import { PrintList } from '@/components/ui/PrintList';
@@ -223,7 +224,7 @@ export default function EditDecks() {
                         <Text size={10}>{cardCount} · {sideDeckName} side deck</Text>
                     </div>
                     <Button className={styles.action} title="New Deck" disabled={!canMakeNew} onClick={onCreateDeck}>
-                        <span className={styles.actionIcon}><Asset path="/assets/plus.png" /></span>
+                        <span className={styles.actionIcon}><Sprite sheet={Spritesheets.icons} name="plus" /></span>
                         <Text size={10} className={styles.wideOnly}>New</Text>
                     </Button>
                     <Button
@@ -232,11 +233,11 @@ export default function EditDecks() {
                         disabled={!isDirty || isSaving}
                         onClick={onSaveDeck}
                     >
-                        <span className={styles.actionIcon}><Asset path="/assets/disk.png" /></span>
+                        <span className={styles.actionIcon}><Sprite sheet={Spritesheets.icons} name="disk" /></span>
                         <Text size={10} className={styles.wideOnly}>Save</Text>
                     </Button>
                     <Button className={styles.action} title="Delete Deck" disabled={!hasDeckSelected || isDeleting} onClick={onAskDelete}>
-                        <span className={styles.actionIcon}><Asset path="/assets/trash.png" /></span>
+                        <span className={styles.actionIcon}><Sprite sheet={Spritesheets.icons} name="trash" /></span>
                         <Text size={10} className={styles.wideOnly}>Delete</Text>
                     </Button>
                     <div className={styles.menuAnchor}>
@@ -262,7 +263,7 @@ export default function EditDecks() {
                                     onSelect={onSideDeckSelect}
                                 />
                                 <Button className={styles.previewButton} title="Preview Side Deck" onClick={() => setPreviewingSide(true)}>
-                                    <Asset path="/assets/eye.png" />
+                                    <Sprite sheet={Spritesheets.icons} name="eye" />
                                 </Button>
                             </div>
                             <Button className={styles.menuButton} disabled={!deck.main.length} onClick={onClearDeck}>
@@ -330,7 +331,7 @@ export default function EditDecks() {
                     className={classNames(styles.tab, { [styles.activeTab]: mobileTab === 'cards' })}
                     onClick={() => setMobileTab('cards')}
                 >
-                    <Asset path="/assets/plus.png" />
+                    <Sprite sheet={Spritesheets.icons} name="plus" />
                     <Text size={11}>Add Cards</Text>
                 </Button>
             </div>

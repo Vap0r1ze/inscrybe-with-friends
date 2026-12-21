@@ -1,4 +1,5 @@
 import { CardSprites } from './cards';
+import { CardMarkSprites } from './cardMarks';
 import { PortraitSprites } from './portraits';
 import { SigilSprites } from './sigils';
 import { ActivatedSigilSprites } from './activatedSigils';
@@ -6,6 +7,7 @@ import { CostSprites } from './costs';
 import { CharSprites } from './text';
 import { BorderCharSprites } from './textBorder';
 import { StatSprites } from './stats';
+import { IconSprites } from './icons';
 
 export interface Spritesheet {
     path: string;
@@ -22,8 +24,10 @@ export const Spritesheets = {
     sigils: SigilSprites,
     buttonSigils: ActivatedSigilSprites,
     cards: CardSprites,
+    cardMarks: CardMarkSprites,
     costs: CostSprites,
     chars: CharSprites,
     borderChars: BorderCharSprites,
     stats: StatSprites,
+    icons: IconSprites,
 };

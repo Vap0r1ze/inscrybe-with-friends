@@ -5,7 +5,6 @@ import { useShallow } from 'zustand/shallow';
 import { CardPrint, CardState, FieldPos, getCardPower } from '@/lib/engine/Card';
 import { CircuitSlot, getCircuit } from '@/lib/engine/field';
 import { CostSprite } from './CostSprite';
-import { Asset } from './Asset';
 import { StatSprite } from './StatSprite';
 import { Sprite } from './Sprite';
 import { Spritesheets } from '@/lib/spritesheets';
@@ -103,7 +102,7 @@ export const CardSprite = memo(function CardSprite({
                     <Sprite sheet={Spritesheets.cards} name="conduitRight" />
                 </div>}
                 {print.noSac && <div className={styles.noSac}>
-                    <Asset path="/assets/no-sac.png" />
+                    <Sprite sheet={Spritesheets.cardMarks} name="noSac" />
                 </div>}
                 <div className={styles.sigils}>
                     {rowSigils.map(({ sigil, added }, i) => <RulebookSpot key={i} className={classNames(styles.sigil, {
@@ -183,6 +182,7 @@ function SigilIcon({ sigil, scale, onActivate }: SigilIconProps) {
 
 function SigilStamp({ sigil, onActivate }: SigilIconProps) {
     return <div className={styles.stamp}>
+        <Sprite className={styles.stampFrame} sheet={Spritesheets.cardMarks} name="stamp" />
         <div className={styles.stampGlyph}>
             <SigilIcon sigil={sigil} scale={0.9} onActivate={onActivate} />
         </div>

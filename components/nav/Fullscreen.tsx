@@ -1,6 +1,7 @@
 import styles from './Settings.module.css';
 import { useEffect, useState } from 'react';
-import { Asset } from '../sprites/Asset';
+import { Sprite } from '../sprites/Sprite';
+import { Spritesheets } from '@/lib/spritesheets';
 import { HoverBorder } from '../ui/HoverBorder';
 
 // Hides the browser bars so the game gets the whole screen. Not shown where the browser
@@ -32,7 +33,7 @@ export function Fullscreen() {
         aria-label={active ? 'Exit fullscreen' : 'Fullscreen'}
         onClick={onClick}
     >
-        <Asset path={active ? '/assets/fullscreen-exit.png' : '/assets/fullscreen.png'} />
+        <Sprite sheet={Spritesheets.icons} name={active ? 'fullscreenExit' : 'fullscreen'} />
         <HoverBorder color="--ui-dark" inset={-2} />
     </div>;
 }

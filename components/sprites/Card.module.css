@@ -74,14 +74,19 @@
 
 /* A sigil the card gained during the game: a brown postage stamp (19 game px) with a mint glyph */
 .stamp {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
     width: 19em;
     height: 19em;
     margin: -1em;
-    background: url(/assets/gbc/stamp.png) 0 0 / 19em 19em no-repeat;
-    image-rendering: pixelated;
+}
+
+.stampFrame {
+    position: absolute;
+    top: 0;
+    left: 0;
 }
 
 .stamps .stamp {

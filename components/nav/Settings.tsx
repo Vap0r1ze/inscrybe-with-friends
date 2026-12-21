@@ -2,7 +2,8 @@ import styles from './Settings.module.css';
 import { useState } from 'react';
 import { ScreenEffects, VolumeType, useReducedMotion, useScreenEffects, useSettingsStore } from '@/hooks/useSettings';
 import { triggerSound } from '@/hooks/useAudio';
-import { Asset } from '../sprites/Asset';
+import { Sprite } from '../sprites/Sprite';
+import { Spritesheets } from '@/lib/spritesheets';
 import { HoverBorder } from '../ui/HoverBorder';
 import { Box } from '../ui/Box';
 import { Text } from '../ui/Text';
@@ -23,7 +24,7 @@ export function Settings() {
             data-hover-blip
             onClick={() => setOpen(open => !open)}
         >
-            <Asset path="/assets/settings.png" />
+            <Sprite sheet={Spritesheets.icons} name="settings" />
             <HoverBorder color="--ui-dark" inset={-2} />
         </div>
         {open && <div className={styles.backdrop} onClick={() => setOpen(false)}>

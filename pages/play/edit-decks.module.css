@@ -135,7 +135,7 @@
 }
 
 /* Square, as tall as the side deck dropdown beside it (the sides are 1em thinner than top + lip).
-   eye.png is 14px wide so it centres on whole pixels. */
+   the eye icon is 14px wide so it centres on whole pixels. */
 .menu .previewButton {
     flex: none;
     width: 14em;

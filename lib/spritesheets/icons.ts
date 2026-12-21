@@ -1,0 +1,19 @@
+import { Spritesheet } from '.';
+
+export const IconSprites: Spritesheet = {
+    path: '/assets/icons.png',
+    size: [71, 45],
+    sprites: {
+        settings: [1, 1, 19, 19],
+        fullscreen: [21, 1, 19, 19],
+        fullscreenExit: [41, 1, 19, 19],
+
+        disk: [1, 21, 15, 15],
+        pencil: [17, 21, 15, 15],
+        plus: [33, 21, 15, 15],
+        trash: [49, 21, 15, 15],
+        caret: [65, 21, 5, 5],
+
+        eye: [1, 37, 14, 7],
+    },
+};

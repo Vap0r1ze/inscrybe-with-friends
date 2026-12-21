@@ -3,7 +3,8 @@ import classNames from 'classnames';
 import { Button } from '@/components/inputs/Button';
 import { Box } from '@/components/ui/Box';
 import { Text } from '@/components/ui/Text';
-import { Asset } from '@/components/sprites/Asset';
+import { Sprite } from '@/components/sprites/Sprite';
+import { Spritesheets } from '@/lib/spritesheets';
 import { trpc } from '@/lib/trpc';
 import { ChallengeRow, EndedGameRow, LiveGameRow, useGameActions } from '@/components/play/GameRows';
 import { useRouter } from 'next/router';
@@ -88,7 +89,7 @@ export default function Play() {
                 {actions.error && <Text className={styles.error}>{actions.error}</Text>}
             </Box>
             <Button className={styles.editDecks} onClick={() => router.push('/play/edit-decks')}>
-                <span className={styles.pencil}><Asset path="/assets/pencil.png" /></span>
+                <span className={styles.pencil}><Sprite sheet={Spritesheets.icons} name="pencil" /></span>
                 <Text size={12} outline="var(--flow)">Edit Decks</Text>
             </Button>
         </div>
