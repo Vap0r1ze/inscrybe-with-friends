@@ -38,14 +38,24 @@
     font-size: 10em;
 }
 
-/* Fills the space between the name and the actions; hides first when tight */
+/* Fills the space between the name and the actions. When the text doesn't fit,
+   it wraps past the zero-width ::before onto a hidden second line, instead of being cut off. */
 .summary {
     flex: 1 1 0;
     min-width: 0;
+    height: 12em;
     padding-left: 2em;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     color: var(--flow);
     opacity: .7;
     overflow: hidden;
+}
+
+.summary::before {
+    content: '';
+    height: 100%;
 }
 
 .summary > span {
@@ -177,6 +187,22 @@
     overflow: auto;
 }
 
+/* Narrow desktops: a 3-wide card list and icon-only actions, so the name box keeps room */
+@media (min-width: 1024px) and (max-width: 1359px) {
+    .editor {
+        grid-template-columns: minmax(0, 1fr) 150em;
+    }
+
+    .editor .action .wideOnly {
+        display: none;
+    }
+
+    .controls .action {
+        min-width: 11em;
+        padding: 0 2em;
+    }
+}
+
 /* Phone-only pieces, hidden on wider screens */
 .editor .narrowOnly,
 .tabs,
@@ -184,7 +210,8 @@
     display: none;
 }
 
-@media (max-width: 600px) {
+/* Phones and tablets: Deck / Add Cards tabs */
+@media (max-width: 1023px) {
     .editor {
         grid-template-columns: 100%;
         grid-template-rows: auto 1fr auto;
