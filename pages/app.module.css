@@ -16,6 +16,12 @@
     font-size: 0.1875em;
 }
 
+/* Light screen effects (Settings): skip the chromatic aberration pass */
+:global(html[data-screen-effects="light"]) .play,
+:global(html[data-screen-effects="light"]) .screen {
+    filter: url(#grade) url(#bloom);
+}
+
 /* Scroll bars look like the buttons: a raised thumb in a muted track.
    Mouse only, so touch screens keep their overlay scroll bars. */
 @media (hover: hover) and (pointer: fine) {

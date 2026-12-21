@@ -21,6 +21,23 @@
     width: 100%;
 }
 
+.options {
+    display: flex;
+    gap: 4em;
+    margin: 2em 0 4em;
+}
+
+.option.option {
+    flex: 1;
+    height: 13em;
+    cursor: pointer;
+}
+
+.option.picked {
+    background: var(--flow);
+    color: var(--ui);
+}
+
 .discordLink {
     display: flex;
     flex-direction: column;

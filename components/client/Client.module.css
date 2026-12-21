@@ -19,6 +19,13 @@
     background: var(--client-bg);
 }
 
+/* Light screen effects: the page filter already covers the board. isolation keeps the
+   stacking context the filter made, so the board background stays behind the board */
+:global(html[data-screen-effects="light"]) .client {
+    filter: none;
+    isolation: isolate;
+}
+
 .middle {
     grid-area: middle;
 }

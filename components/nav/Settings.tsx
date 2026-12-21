@@ -1,6 +1,6 @@
 import styles from './Settings.module.css';
 import { useState } from 'react';
-import { VolumeType, useSettingsStore } from '@/hooks/useSettings';
+import { ScreenEffects, VolumeType, useScreenEffects, useSettingsStore } from '@/hooks/useSettings';
 import { triggerSound } from '@/hooks/useAudio';
 import { Asset } from '../sprites/Asset';
 import { HoverBorder } from '../ui/HoverBorder';
@@ -9,6 +9,7 @@ import { Text } from '../ui/Text';
 import { Range } from '../inputs/Range';
 import { Button } from '../inputs/Button';
 import { useShallow } from 'zustand/shallow';
+import classNames from 'classnames';
 
 const DISCORD_LINK = 'https://discord.gg/me2Me5ztMz';
 
@@ -30,6 +31,7 @@ export function Settings() {
                 <VolumeSetting type="all" />
                 <VolumeSetting type="music" />
                 <VolumeSetting type="sfx" />
+                <ScreenEffectsSetting />
                 <a className={styles.discordLink} href={DISCORD_LINK} target="_blank">
                     <Button className={styles.discordButton} border="--discord-dark"><Text>Join Discord</Text></Button>
                 </a>
@@ -54,5 +56,34 @@ function VolumeSetting({ type }: { type: VolumeType }) {
     return <div className={styles.group}>
         <Text size={16}>{volumeLabel[type]}</Text>
         <Range min={0} max={1} steps={10} value={volume} onChange={onChange} type="sound" />
+    </div>;
+}
+
+const screenEffectsLabel: Record<ScreenEffects, string> = {
+    full: 'Full',
+    light: 'Light',
+};
+function ScreenEffectsSetting() {
+    const screenEffects = useScreenEffects();
+    const setScreenEffects = useSettingsStore(state => state.setScreenEffects);
+
+    const pick = (effects: ScreenEffects) => {
+        setScreenEffects(effects);
+        triggerSound('select');
+    };
+
+    return <div className={styles.group}>
+        <Text size={16}>SCREEN EFFECTS</Text>
+        <div className={styles.options}>
+            {(['full', 'light'] as const).map(effects => (
+                <Button
+                    key={effects}
+                    className={classNames(styles.option, screenEffects === effects && styles.picked)}
+                    onClick={() => pick(effects)}
+                >
+                    <Text>{screenEffectsLabel[effects]}</Text>
+                </Button>
+            ))}
+        </div>
     </div>;
 }

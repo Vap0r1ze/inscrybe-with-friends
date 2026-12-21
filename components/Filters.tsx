@@ -1,7 +1,15 @@
+import { useEffect } from 'react';
 import { useFrame } from '@/hooks/useFrames';
+import { useScreenEffects } from '@/hooks/useSettings';
 
 export default function Filters() {
     const [frame] = useFrame(10);
+    const screenEffects = useScreenEffects();
+
+    // app.module.css and Client.module.css pick the screen filters from this attribute
+    useEffect(() => {
+        document.documentElement.dataset.screenEffects = screenEffects;
+    }, [screenEffects]);
 
     // The svg must stay rendered (not display: none) or Firefox drops the filters,
     // and every filter pins sRGB because Chrome falls back to it for display: none svgs.
@@ -68,6 +76,14 @@ export default function Filters() {
                     in2="final" />
             </filter>
 
+            {/* Light screen effects: a colour grade fitted to the abberation filter's average tint, at a fraction of its cost */}
+            <filter colorInterpolationFilters="sRGB" id="grade">
+                <feColorMatrix
+                    values="1.022 -0.062 0.061 0 0.012
+                            -0.029 1.132 -0.136 0 0.012
+                            -0.078 0.106 0.984 0 0.012
+                            0 0 0 1 0" />
+            </filter>
             <filter colorInterpolationFilters="sRGB" id="bloom">
                 <feGaussianBlur in="SourceGraphic" stdDeviation="40" />
                 <feColorMatrix type="saturate" values="3"/>
