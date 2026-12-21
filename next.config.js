@@ -5,6 +5,10 @@ const nextConfig = {
     },
     reactStrictMode: true,
 
+    // Next starts a helper process to check dynamic routes. On Windows it crashes
+    // once the console that started the server is gone, and Next restarts it forever.
+    experimental: process.env.APP_MODE === 'local' ? { workerThreads: true } : {},
+
     // Keep preview deployments (like the dev domain) out of search engines.
     async headers() {
         if (process.env.VERCEL_ENV === 'production') return [];
