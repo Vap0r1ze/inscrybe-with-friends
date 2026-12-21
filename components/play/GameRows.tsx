@@ -68,15 +68,22 @@ export function ChallengeRow({ challenge, now }: { challenge: OpenChallenge; now
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
 const timeFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
+const yearFormat = new Intl.DateTimeFormat(undefined, { year: 'numeric' });
 
-// `now` shows how long ago it ended; without it, the date (and time on wide screens)
+function isOverYearAgo(date: Date) {
+    const yearAgo = new Date();
+    yearAgo.setFullYear(yearAgo.getFullYear() - 1);
+    return date < yearAgo;
+}
+
+// `now` shows how long ago it ended; without it, the date (and time, or year if over a year ago, on wide screens)
 export function EndedGameRow({ game, actions, now }: { game: EndedGame; actions: GameActions; now?: number }) {
     const router = useRouter();
     const result = !game.winnerId ? 'Ended' : game.winnerId === game.opponent?.id ? 'You lost' : 'You won';
     const endedAt = new Date(game.endedAt!);
     const when = now != null
         ? `${formatDuration(now - +endedAt)} ago`
-        : <>{dateFormat.format(endedAt)}<span className={styles.wideOnly}>, {timeFormat.format(endedAt)}</span></>;
+        : <>{dateFormat.format(endedAt)}<span className={styles.wideOnly}>, {(isOverYearAgo(endedAt) ? yearFormat : timeFormat).format(endedAt)}</span></>;
 
     return <GameRow
         name={game.opponent?.name}
