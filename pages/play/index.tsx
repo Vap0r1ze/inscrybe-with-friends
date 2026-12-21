@@ -51,8 +51,10 @@ export default function Play() {
                             className={classNames(styles.deck, { [styles.picked]: deck.id === deckId })}
                             onClick={() => setPickedDeckId(deck.id)}
                         >
-                            <span className={styles.deckIcon} />
-                            <Text fit>{deck.name} ({deck.cards.main.length})</Text>
+                            <span className={styles.deckIcon}>
+                                <span className={styles.deckCount}><Text size={7}>{deck.cards.main.length}</Text></span>
+                            </span>
+                            <Text size={7} className={styles.deckName}>{deck.name}</Text>
                         </Button>
                     ))}
                     {decks.isFetched && !deckList.length && (
