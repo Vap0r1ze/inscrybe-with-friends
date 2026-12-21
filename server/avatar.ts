@@ -17,7 +17,7 @@ export async function saveAvatar(userId: string, image: string) {
 }
 
 async function fetchDiscordUser(discordId: string) {
-    const token = process.env.DISCORD_BOT_TOKEN;
+    const token = process.env.DISCORD_CLIENT_TOKEN;
     if (!token) return null;
 
     try {
