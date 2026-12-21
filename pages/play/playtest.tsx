@@ -1,3 +1,4 @@
+import { defaultFightOptions } from '@/lib/online/z';
 import { DevMenu } from '@/components/DevMenu';
 import styles from './playtest.module.css';
 import { Text } from '@/components/ui/Text';
@@ -106,14 +107,7 @@ function PlayTestPage() {
 
         const decks = fromEntries(entries(selectedDecks).map(([side, deckId]) => [side, deckStore[deckId!].cards]));
 
-        const fight = createFight({
-            features: [],
-            hammersPerTurn: 1,
-            lanes: 4,
-            lives: 2,
-            startingHand: 3,
-            ruleset: 'imfComp',
-        }, FIGHT_SIDES, decks);
+        const fight = createFight(defaultFightOptions(), FIGHT_SIDES, decks);
         const host = createFightHost(fight);
 
         useGameStore.getState().newLocalGame('playtest', host);
