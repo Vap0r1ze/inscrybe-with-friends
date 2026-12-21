@@ -251,12 +251,13 @@ function hasCardsInDecks(tick: FightTick, side: FightSide) {
     return Object.values(tick.host.decks[side]).some(deck => deck.length > 0);
 }
 
-/** The nth Starvation a player is dealt is an n/n. */
+/** The nth Starvation a player is dealt is an n/n, and from the 3rd on it is Airborne too. */
 function starvationDraw(tick: FightTick, side: FightSide): Event<'draw'> {
     const card = initCardFromPrint(rulesets[tick.fight.opts.ruleset].prints, 'starvation');
     const n = (tick.fight.players[side].starvations ?? 0) + 1;
     card.state.power = n;
     card.state.health = n;
+    if (n >= 3) card.state.sigils.push('airborne');
     return { type: 'draw', side, card, starvation: true };
 }
 

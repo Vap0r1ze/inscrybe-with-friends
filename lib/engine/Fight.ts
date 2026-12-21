@@ -10,7 +10,7 @@ export enum FightFeatures {
     Rotary = 'rotary',
     /**
      * At the start of a turn, if the opponent has no cards left in their decks, get a Starvation card.
-     * Each player's nth Starvation is an n/n.
+     * Each player's nth Starvation is an n/n, and Airborne from the 3rd on.
      */
     Starvation = 'starvation',
 }

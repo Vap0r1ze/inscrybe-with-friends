@@ -43,6 +43,7 @@ describe('starvation', () => {
         expect(stats('opposing')).toEqual([[1, 1], [2, 2], [3, 3]]);
         expect(stats('player')).toEqual([[1, 1], [2, 2], [3, 3]]);
         expect(s.fight.players.player.starvations).toBe(3);
+        expect(s.fight.hands.player.map(card => card.state.sigils.includes('airborne'))).toEqual([false, false, true]);
     });
 
     it('counts from 1 in games saved before the counter existed', async () => {
