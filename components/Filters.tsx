@@ -1,9 +1,15 @@
-import { useEffect } from 'react';
-import { useFrame } from '@/hooks/useFrames';
+import { useEffect, useRef } from 'react';
+import { useFrameCallback } from '@/hooks/useFrames';
 import { useScreenEffects } from '@/hooks/useSettings';
 
 export default function Filters() {
-    const [frame] = useFrame(10);
+    const wobbleRef = useRef<SVGFETurbulenceElement>(null);
+    const grainRef = useRef<SVGFETurbulenceElement>(null);
+    // New noise seeds 10 times a second, set on the elements directly so the svg never re-renders
+    useFrameCallback(10, frame => {
+        wobbleRef.current?.setAttribute('seed', String(Math.floor(frame / 2) * 10));
+        grainRef.current?.setAttribute('seed', String(frame * 10));
+    });
     const screenEffects = useScreenEffects();
 
     // app.module.css and Client.module.css pick the screen filters from this attribute
@@ -108,10 +114,11 @@ export default function Filters() {
 
             <filter colorInterpolationFilters="sRGB" id="wobble">
                 <feTurbulence
+                    ref={wobbleRef}
                     type="fractalNoise"
                     baseFrequency={0.1}
                     numOctaves={1}
-                    seed={Math.floor(frame/2)*10}
+                    seed={0}
                     stitchTiles="stitch"
                     result="noise"
                 />
@@ -125,10 +132,11 @@ export default function Filters() {
             </filter>
             <filter colorInterpolationFilters="sRGB" id="grain">
                 <feTurbulence
+                    ref={grainRef}
                     type="fractalNoise"
                     baseFrequency={0.4}
                     numOctaves={4}
-                    seed={frame*10}
+                    seed={0}
                     stitchTiles="stitch"
                 />
                 <feColorMatrix
