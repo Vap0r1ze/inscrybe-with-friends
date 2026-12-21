@@ -216,6 +216,9 @@ export default function EditDecks() {
                         onSelect={id => onSelectDeck(id)}
                         onEdit={name => onDeckNameChange(name)}
                     />
+                    <div className={styles.summary}>
+                        <Text size={10}>{cardCount} · {sideDeckName} side deck</Text>
+                    </div>
                     <Button className={styles.action} title="New Deck" disabled={!canMakeNew} onClick={onCreateDeck}>
                         <span className={styles.actionIcon}><Asset path="/assets/plus.png" /></span>
                         <Text size={10} className={styles.wideOnly}>New</Text>

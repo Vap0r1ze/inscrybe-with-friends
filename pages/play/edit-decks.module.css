@@ -26,8 +26,9 @@
     gap: 4em;
 }
 
+/* Fixed size on wide screens, shrinking only when the bar runs out of room */
 .controls .deckSelect {
-    flex: 1;
+    flex: 0 1 160em;
     min-width: 0;
     width: auto;
     height: 16em;
@@ -35,6 +36,20 @@
 
 .controls .deckSelect input {
     font-size: 10em;
+}
+
+/* Fills the space between the name and the actions; hides first when tight */
+.summary {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-left: 2em;
+    color: var(--flow);
+    opacity: .7;
+    overflow: hidden;
+}
+
+.summary > span {
+    white-space: pre;
 }
 
 .controls .action {
@@ -206,6 +221,14 @@
 
     .editor .controls {
         margin: 2em 4em 0;
+    }
+
+    .controls .deckSelect {
+        flex: 1;
+    }
+
+    .summary {
+        display: none;
     }
 
     .controls .deckSelect,
