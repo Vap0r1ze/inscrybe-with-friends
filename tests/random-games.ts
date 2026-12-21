@@ -39,7 +39,7 @@ const MAX_MOVES = 600;
 /** Plays a whole game where both sides pick random legal moves, checking invariants after every move. */
 export interface RandomGameOpts {
     /** Called with the rules, pile sizes and opening packet, like the server saves for replays. */
-    onStart?: (opts: FightOptions, deckSizes: Record<FightSide, Record<DeckType, number>>, packet: FightPacket) => void;
+    onStart?: (opts: FightOptions, deckSizes: Record<FightSide, Record<DeckType, number>>, packet: FightPacket, decks: Record<FightSide, DeckCards>) => void;
     /** Called after each move with the host as it was before the move. Return true to stop the game there. */
     onMove?: (before: FightHost, move: Move, packet: FightPacket) => boolean | void;
 }
@@ -87,7 +87,7 @@ export async function playRandomGame(seed: string, opts: RandomGameOpts = {}): P
 
     const deckSizes = Object.fromEntries(FIGHT_SIDES.map(side => [side, { ...fight.players[side].deckSizes }])) as Record<FightSide, Record<DeckType, number>>;
     const opening = await startGame(newTick(host));
-    opts.onStart?.(fight.opts, deckSizes, opening);
+    opts.onStart?.(fight.opts, deckSizes, opening, decks);
     receive(opening);
 
     let stopped = false;

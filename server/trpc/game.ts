@@ -3,12 +3,14 @@ import { downConcurrency, protectedProcedure, router, upConcurrency } from '.';
 import { TRPCError } from '@trpc/server';
 import { prisma } from '../db';
 import { Prisma } from '@prisma/client';
-import { zFightSide, zPlayerMessage } from '@/lib/online/z';
+import { defaultFightOptions, zDeckCards, zFightSide, zPlayerMessage } from '@/lib/online/z';
 import { kv } from '../kv';
 import { FIGHT_SIDES, FightSide, translateFight } from '@/lib/engine/Fight';
-import type { GameStart } from '@/lib/engine/replay';
+import { GameStart, sizesFromDeck } from '@/lib/engine/replay';
+import { Event } from '@/lib/engine/Events';
+import { isRulesetId } from '@/lib/defs/prints';
 import { FightPacket, handleAction, handleResponse, translatePacket } from '@/lib/engine/Tick';
-import { entries } from '@/lib/utils';
+import { entries, fromEntries } from '@/lib/utils';
 import { triggerFightPacket, triggerSpectatorPacket } from '../pusher';
 import { logger } from '../logger';
 import { endGame, handlePacket, newTick } from '../games';
@@ -29,6 +31,21 @@ function toGameEntry(gamePlayer: GamePlayerWithGame, userId: string) {
         createdAt: gamePlayer.game.createdAt,
         endedAt: gamePlayer.game.endedAt,
         winnerId: gamePlayer.game.winnerId,
+    };
+}
+
+/** Games from before replays didn't save how they started, so work it out from the decks played. */
+async function guessStart(players: { side: string; deckId: string | null }[], packets: Event[][]): Promise<GameStart> {
+    const deckIds = players.map(p => p.deckId).filter(id => id != null);
+    const decks = await prisma.deck.findMany({ where: { id: { in: deckIds } } });
+    const deckOf = (side: FightSide) => decks.find(deck => deck.id === players.find(p => p.side === side)?.deckId);
+    const ruleset = deckOf('player')?.ruleset;
+    return {
+        opts: defaultFightOptions(ruleset && isRulesetId(ruleset) ? ruleset : undefined),
+        deckSizes: fromEntries(FIGHT_SIDES.map(side => {
+            const cards = zDeckCards.safeParse(deckOf(side)?.cards);
+            return [side, cards.success ? sizesFromDeck(packets, side, cards.data) : null];
+        })),
     };
 }
 
@@ -101,14 +118,14 @@ export const gameRouter = router({
             const packets = game.packets.map(({ packet }) => packet as unknown as FightPacket & { start?: GameStart });
             if (!packets.length) throw new TRPCError({ code: 'NOT_FOUND', message: 'This game has no replay' });
 
+            const settled = packets.map(packet => packet.settled);
             const me = game.players.find(p => p.userId === ctx.session.user.id);
             return {
                 players: game.players.map(p => ({ ...p.user, side: zFightSide.parse(p.side) })),
                 side: me ? zFightSide.parse(me.side) : null,
                 winnerId: game.winnerId,
-                // Missing for games from before replays
-                start: packets[0].start ?? null,
-                packets: packets.map(packet => packet.settled),
+                start: packets[0].start ?? await guessStart(game.players, settled),
+                packets: settled,
             };
         }),
     // Live games you're in, your last few finished ones, and your record

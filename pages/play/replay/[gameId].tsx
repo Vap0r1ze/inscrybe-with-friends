@@ -13,9 +13,8 @@ import { triggerActionSound } from '@/hooks/useAudio';
 import { useClientStore } from '@/hooks/useClientStore';
 import { translateEvent } from '@/lib/engine/Events';
 import { Fight, FightSide } from '@/lib/engine/Fight';
-import { GameStart, Replay, buildReplay, viewFight } from '@/lib/engine/replay';
+import { Replay, buildReplay, viewFight } from '@/lib/engine/replay';
 import { oppositeSide } from '@/lib/engine/utils';
-import { defaultFightOptions } from '@/lib/online/z';
 import { RouterOutputs, trpc } from '@/lib/trpc';
 import { clone } from '@/lib/utils';
 
@@ -24,12 +23,6 @@ const SPEEDS = [0.5, 1, 2, 4];
 const MOVE_GAP = 350;
 
 type ReplayData = RouterOutputs['game']['replay'];
-
-/** Games from before replays didn't save their start: they all used the default rules, and their pile sizes are lost. */
-const unknownStart = (): GameStart => ({
-    opts: defaultFightOptions(),
-    deckSizes: { player: { main: 0, side: 0 }, opposing: { main: 0, side: 0 } },
-});
 
 export default function ReplayPage() {
     const router = useRouter();
@@ -43,7 +36,7 @@ export default function ReplayPage() {
     const replay = useMemo(() => {
         if (!data) return null;
         try {
-            return buildReplay(data.start ?? unknownStart(), data.packets);
+            return buildReplay(data.start, data.packets);
         } catch (err) {
             // The engine has changed since some old games were played
             console.error(err);
@@ -182,8 +175,8 @@ function ReplayPlayer({ id, data, replay }: { id: string, data: ReplayData, repl
     const [topName, bottomName] = [nameOf(oppositeSide(below)), nameOf(below)];
     const view = useMemo(() => ({
         names: { player: bottomName, opposing: topName },
-        piles: !!data.start,
-    }), [topName, bottomName, data.start]);
+        piles: { player: !!data.start.deckSizes[below], opposing: !!data.start.deckSizes[oppositeSide(below)] },
+    }), [topName, bottomName, below, data.start]);
 
     // While playing, the move on screen; while paused, the one that led here
     const step = replay.steps[playing ? Math.min(at, total - 1) : at - 1];

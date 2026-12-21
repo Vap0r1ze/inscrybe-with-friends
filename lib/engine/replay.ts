@@ -1,6 +1,6 @@
 import { rulesets } from '../defs/prints';
 import { clone, fromEntries } from '../utils';
-import { DeckType } from './Deck';
+import { DECK_TYPES, DeckCards, DeckType } from './Deck';
 import { Event, settleEvent } from './Events';
 import { FIGHT_SIDES, Fight, FightOptions, FightSide, createFight } from './Fight';
 import { oppositeSide } from './utils';
@@ -8,7 +8,23 @@ import { oppositeSide } from './utils';
 /** What a game began with. Saved in its first packet, since the packets only hold what happened after. */
 export interface GameStart {
     opts: FightOptions;
-    deckSizes: Record<FightSide, Record<DeckType, number>>;
+    /** null for a side whose sizes weren't saved and can't be worked out. */
+    deckSizes: Record<FightSide, Record<DeckType, number> | null>;
+}
+
+/**
+ * Pile sizes for a game that didn't save them, from the deck that side used. The deck may have been edited since,
+ * so this gives up unless it still holds every card the game drew from it.
+ */
+export function sizesFromDeck(packets: Event[][], side: FightSide, deck: DeckCards): Record<DeckType, number> | null {
+    const left = { main: deck.main.slice(), side: deck.side.slice() };
+    for (const event of packets.flat()) {
+        if (event.type !== 'draw' || event.side !== side || !event.source || !event.card) continue;
+        const i = left[event.source].indexOf(event.card.print);
+        if (i < 0) return null;
+        left[event.source].splice(i, 1);
+    }
+    return fromEntries(DECK_TYPES.map(type => [type, deck[type].length]));
 }
 
 export type MoveType = 'draw' | 'play' | 'sacrifice' | 'hammer' | 'activate' | 'bellRing' | 'response';
@@ -47,7 +63,10 @@ export interface Replay {
 export function buildReplay(start: GameStart, packets: Event[][]): Replay {
     const empty = fromEntries(FIGHT_SIDES.map(side => [side, { main: [], side: [] }]));
     const fight = createFight(start.opts, FIGHT_SIDES, empty);
-    for (const side of FIGHT_SIDES) fight.players[side].deckSizes = { ...start.deckSizes[side] };
+    for (const side of FIGHT_SIDES) {
+        const sizes = start.deckSizes[side];
+        if (sizes) fight.players[side].deckSizes = { ...sizes };
+    }
 
     const [deal = [], ...moves] = packets;
     for (const event of deal) settleEvent(fight, clone(event));

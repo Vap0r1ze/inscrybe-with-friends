@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FIGHT_SIDES, Fight, FightSide } from '@/lib/engine/Fight';
-import { GameStart, buildReplay, viewFight } from '@/lib/engine/replay';
+import { DeckCards } from '@/lib/engine/Deck';
+import { GameStart, buildReplay, sizesFromDeck, viewFight } from '@/lib/engine/replay';
 import { Event, settleEvent } from '@/lib/engine/Events';
 import { translatePacket } from '@/lib/engine/Tick';
 import { clone } from '@/lib/utils';
@@ -14,8 +15,10 @@ async function record(seed: string) {
     const packets: Event[][] = [];
     const hosts: Fight<FightSide>[] = [];
     let start: GameStart | null = null;
+    let decks: Record<FightSide, DeckCards> | null = null;
     const result = await playRandomGame(seed, {
-        onStart(opts, deckSizes, packet) {
+        onStart(opts, deckSizes, packet, played) {
+            decks = played;
             start = clone({ opts, deckSizes });
             packets.push(JSON.parse(JSON.stringify(packet.settled)));
         },
@@ -24,7 +27,7 @@ async function record(seed: string) {
             packets.push(JSON.parse(JSON.stringify(packet.settled)));
         },
     });
-    return { start: start!, packets, hosts, result };
+    return { start: start!, decks: decks!, packets, hosts, result };
 }
 
 describe('buildReplay', () => {
@@ -79,5 +82,19 @@ describe('buildReplay', () => {
             expect(shown(fight), `move ${n}`).toEqual(shown(viewFight(steps[n + 1]?.before ?? end, 'opposing')));
         });
         for (const side of FIGHT_SIDES) expect(viewFight(end, 'opposing').hands[side]).toEqual(end.hands[side === 'player' ? 'opposing' : 'player']);
+    });
+});
+
+describe('sizesFromDeck', () => {
+    it('gives the sizes the game started with when the deck is unchanged', async () => {
+        for (let i = 0; i < 10; i++) {
+            const { start, packets, decks } = await record(`replay-${i}`);
+            for (const side of FIGHT_SIDES) expect(sizesFromDeck(packets, side, decks[side])).toEqual(start.deckSizes[side]);
+        }
+    });
+
+    it('gives up when a card the game drew is no longer in the deck', async () => {
+        const { packets, decks } = await record('replay-0');
+        expect(sizesFromDeck(packets, 'player', { ...decks.player, main: [] })).toBeNull();
     });
 });
