@@ -4,15 +4,17 @@ import { entries } from '@/lib/utils';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import classNames from 'classnames';
 import { Asset } from '@/components/sprites/Asset';
-import { isCardsDirty, useDeckSync } from '@/hooks/useDeckStore';
+import { useDeckSync } from '@/hooks/useDeckStore';
+import { useLeaveGuard } from '@/hooks/useLeaveGuard';
 import { PrintList } from '@/components/ui/PrintList';
-import { AssetButton } from '@/components/inputs/AssetButton';
 import { Select } from '@/components/inputs/Select';
 import { Text } from '@/components/ui/Text';
 import { Button } from '@/components/inputs/Button';
 import { getSideDeckPrintIds } from '@/lib/engine/Card';
 import { Box } from '@/components/ui/Box';
-import { DeckCards } from '@/lib/engine/Deck';
+import { ConfirmModal } from '@/components/ui/ConfirmModal';
+import { Modal } from '@/components/ui/Modal';
+import { DeckCards, MAX_DECKS } from '@/lib/engine/Deck';
 
 function useDeck(init: DeckCards) {
     const [deck, setDeck] = useState(init);
@@ -22,6 +24,9 @@ function useDeck(init: DeckCards) {
     return [deck, { addCard, removeCard, setSide, setDeck }] as const;
 }
 
+// Codes the server uses for save problems the player can act on
+const SAVE_ERROR_CODES = ['FORBIDDEN', 'NOT_FOUND', 'CONFLICT'];
+
 // On phones the editor shows one of these at a time, picked from the tab bar
 type MobileTab = 'deck' | 'cards';
 
@@ -30,11 +35,14 @@ export default function EditDecks() {
     const [addedPrintId, setAddedPrintId] = useState<string | null>(null);
     const addedTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
     const [selectedDeckId, setSelectedDeckId] = useState<string | null>(null);
+    const [confirmingDelete, setConfirmingDelete] = useState(false);
+    const [deleteFailed, setDeleteFailed] = useState(false);
     const [deckNameInput, setDeckName] = useState('');
     const [selectedRuleset, setSelectedRuleset] = useState<RulesetId>(RULESET_IDS[0]);
     // TODO: unpair side-decks from rulesets, (add 'custom' option for when side deck isnt part of ruleset)
-    const [defaultSideDeckId, defaultSideDeck] = Object.entries(rulesets[selectedRuleset].sideDecks)[0];
-    const [selectedSideDeck, setSelectedSideDeck] = useState(defaultSideDeckId);
+    const [defaultSideDeck] = Object.values(rulesets[selectedRuleset].sideDecks);
+    const [menuOpen, setMenuOpen] = useState(false);
+    const [previewingSide, setPreviewingSide] = useState(false);
     const [deck, { addCard, removeCard, setSide, setDeck }] = useDeck({
         main: [],
         side: getSideDeckPrintIds(defaultSideDeck),
@@ -47,40 +55,46 @@ export default function EditDecks() {
         isDeleting,
         isSaving,
         errorSaving,
+        clearSaveError,
     } = useDeckSync();
 
     const deckName = deckNameInput.trim();
     const hasDeckSelected = !!(selectedDeckId && decks[selectedDeckId]);
 
+    const savedCount = hasDeckSelected ? decks[selectedDeckId].cards.main.length : 0;
+
     let isDirty = false;
     if (hasDeckSelected) {
-        isDirty ||= isCardsDirty(selectedDeckId, deck);
+        isDirty ||= JSON.stringify(deck) !== JSON.stringify(decks[selectedDeckId].cards);
         isDirty ||= deckName !== decks[selectedDeckId].name;
         isDirty ||= selectedRuleset !== decks[selectedDeckId].ruleset;
     }
 
-    const canMakeNew = !isDirty;
+    const canMakeNew = !isDirty && Object.keys(decks).length < MAX_DECKS;
 
+    // Cards picked before the deck was first created count too
+    const hasUnsavedWork = isDirty || (!hasDeckSelected && !!deck.main.length);
+    const leaveGuard = useLeaveGuard(hasUnsavedWork);
+
+    // Escape closes the side deck preview first, then the menu under it
     useEffect(() => {
-        function onBeforeUnload(event: BeforeUnloadEvent) {
-            if (isDirty) event.preventDefault();
+        if (!menuOpen || previewingSide) return;
+        function onKeyDown(event: KeyboardEvent) {
+            if (event.key === 'Escape') setMenuOpen(false);
         }
-        window.addEventListener('beforeunload', onBeforeUnload);
-        return () => window.removeEventListener('beforeunload', onBeforeUnload);
-    }, [isDirty]);
-
-    /* eslint-disable react-hooks/exhaustive-deps */
-    useEffect(() => {
-        if (!hasDeckSelected) return;
-
-        decks[selectedDeckId].local = deck;
-    }, [decks, deck, selectedDeckId]);
-    /* eslint-enable react-hooks/exhaustive-deps */
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [menuOpen, previewingSide]);
 
     const onSelectDeck = (id: string) => {
+        // Picking the open deck again keeps its unsaved edits
+        if (id === selectedDeckId) return;
         setSelectedDeckId(id);
         if (!id) return;
-        setDeck(decks[id].local);
+        clearSaveError();
+        const { ruleset } = decks[id];
+        if (isRulesetId(ruleset)) setSelectedRuleset(ruleset);
+        setDeck(decks[id].cards);
         setDeckName(decks[id].name);
     };
     const onDeckNameChange = (name: string) => {
@@ -94,7 +108,6 @@ export default function EditDecks() {
             const defaultSideDeck = Object.keys(rulesets[selectedRuleset].sideDecks)[0];
             deckToCreate = { main: [], side: getSideDeckPrintIds(rulesets[selectedRuleset].sideDecks[defaultSideDeck]) };
             setDeck(deckToCreate);
-            setSelectedSideDeck(defaultSideDeck);
             setSelectedDeckId(null);
             deckNameToCreate = '';
         }
@@ -115,7 +128,7 @@ export default function EditDecks() {
         }).then((deck) => {
             setSelectedDeckId(deck.id);
             setDeckName(deck.name);
-        });
+        }, () => { /* shown through errorSaving */ });
     };
     const onSaveDeck = () => {
         if (!hasDeckSelected) return;
@@ -123,31 +136,41 @@ export default function EditDecks() {
             name: deckName,
             ruleset: selectedRuleset,
             cards: deck,
-        });
+        }).catch(() => { /* shown through errorSaving */ });
     };
-    const onDeleteDeck = (id: string) => {
-        if (id === selectedDeckId) {
-            setDeck({ main: [], side: getSideDeckPrintIds(defaultSideDeck) });
-            setSelectedDeckId(null);
-            setDeckName('');
+    const onAskDelete = () => {
+        setDeleteFailed(false);
+        setConfirmingDelete(true);
+    };
+    const onCancelDelete = useCallback(() => setConfirmingDelete(false), []);
+    const onDeleteDeck = async () => {
+        if (!hasDeckSelected) return;
+        setDeleteFailed(false);
+        try {
+            await deleteDeck(selectedDeckId);
+        } catch {
+            setDeleteFailed(true);
+            return;
         }
-        deleteDeck(id);
+        setConfirmingDelete(false);
+        setDeck({ main: [], side: getSideDeckPrintIds(defaultSideDeck) });
+        setSelectedDeckId(null);
+        setDeckName('');
     };
     const onChangeRuleset = (id: string) => {
         if (id === selectedRuleset || !isRulesetId(id)) return;
         const defaultSideDeck = Object.keys(rulesets[id].sideDecks)[0];
+        clearSaveError();
         setSelectedRuleset(id);
-        setSelectedSideDeck(defaultSideDeck);
         setDeck({ main: [], side: getSideDeckPrintIds(rulesets[id].sideDecks[defaultSideDeck]) });
         setDeckName('');
         setSelectedDeckId(null);
     };
 
+    const onSideDeckSelect = (id: string) => setSide(getSideDeckPrintIds(rulesets[selectedRuleset].sideDecks[id]));
+    const onClosePreview = useCallback(() => setPreviewingSide(false), []);
+
     /* eslint-disable react-hooks/exhaustive-deps */
-    const onSideDeckSelect = useCallback((id: string) => {
-        setSelectedSideDeck(id);
-        setSide(getSideDeckPrintIds(rulesets[selectedRuleset].sideDecks[id]));
-    }, []);
     const onPrintSelect = useCallback((id: string) => {
         addCard(id);
         setAddedPrintId(id);
@@ -168,6 +191,10 @@ export default function EditDecks() {
     const addedPrint = addedPrintId ? rulesets[selectedRuleset].prints[addedPrintId] : null;
 
     const sideEntries = entries(rulesets[selectedRuleset].sideDecks);
+    const sideKey = JSON.stringify(deck.side);
+    const selectedSideDeck = sideEntries.find(([, sideDeck]) => JSON.stringify(getSideDeckPrintIds(sideDeck)) === sideKey);
+    const sideDeckName = selectedSideDeck?.[1].name ?? 'Custom';
+    const cardCount = `${deck.main.length} card${deck.main.length === 1 ? '' : 's'}`;
     const deckEntries = entries(decks).sort(([, { name: a }], [, { name: b }]) => a.localeCompare(b));
 
     // TODO: figure out how to prevent deck select from flickering on create/rename
@@ -180,16 +207,8 @@ export default function EditDecks() {
             <Box className={styles.controls}>
                 <div className={styles.controlsRow}>
                     <Select
-                        className={styles.select}
-                        options={entries(rulesets).map(([id, ruleset]) => [id, ruleset.name])}
-                        value={selectedRuleset}
-                        placeholder="Select Ruleset"
-                        onSelect={id => onChangeRuleset(id)}
-                    />
-                    <Select
-                        className={styles.select}
+                        className={styles.deckSelect}
                         options={deckEntries.map(([, { id, name }]) => [id, name])}
-                        disabled={!deckEntries.length}
                         value={selectedDeckId}
                         content={deckNameInput}
                         placeholder="Select a Deck"
@@ -197,30 +216,58 @@ export default function EditDecks() {
                         onSelect={id => onSelectDeck(id)}
                         onEdit={name => onDeckNameChange(name)}
                     />
-                    <div className={styles.wideOnly} style={{ flex: 1 }} />
-                    <Button className={styles.wideOnly} onClick={onClearDeck}>
-                        <Text size={12}>Clear Deck</Text>
+                    <Button className={styles.action} title="New Deck" disabled={!canMakeNew} onClick={onCreateDeck}>
+                        <span className={styles.actionIcon}><Asset path="/assets/plus.png" /></span>
+                        <Text size={10} className={styles.wideOnly}>New</Text>
                     </Button>
-                </div>
-                <div className={styles.controlsRow}>
-                    <div className={styles.actions}>
-                        <AssetButton path="/assets/plus.png" title="Create New Deck" disabled={!canMakeNew} onClick={() => onCreateDeck()} />
-                        <AssetButton path="/assets/disk.png" title="Save Deck" disabled={!isDirty || isSaving} onClick={() => onSaveDeck()} />
-                        <AssetButton path="/assets/trash.png" title="Delete Deck" disabled={!hasDeckSelected || isDeleting} onClick={() => onDeleteDeck(selectedDeckId!)} />
-                        <AssetButton
-                            // disabled={!isDirty || isSaving}
-                            disabled
-                            path={`/assets/${!isDirty ? 'cloudgreen' : errorSaving ? 'cloudred' : 'cloud'}.png`}
-                            title={!isDirty ? 'Synced' : errorSaving ? 'Error while saving deck' : 'Syncing'}
-                            onClick={() => onSaveDeck()}
-                        />
+                    <Button
+                        className={classNames(styles.action, { [styles.unsaved]: isDirty })}
+                        title="Save Deck"
+                        disabled={!isDirty || isSaving}
+                        onClick={onSaveDeck}
+                    >
+                        <span className={styles.actionIcon}><Asset path="/assets/disk.png" /></span>
+                        <Text size={10} className={styles.wideOnly}>Save</Text>
+                    </Button>
+                    <Button className={styles.action} title="Delete Deck" disabled={!hasDeckSelected || isDeleting} onClick={onAskDelete}>
+                        <span className={styles.actionIcon}><Asset path="/assets/trash.png" /></span>
+                        <Text size={10} className={styles.wideOnly}>Delete</Text>
+                    </Button>
+                    <div className={styles.menuAnchor}>
+                        <Button className={styles.action} title="Deck Options" onClick={() => setMenuOpen(open => !open)}>
+                            <Text size={10}>...</Text>
+                        </Button>
+                        {menuOpen && <div className={styles.menuBackdrop} onClick={() => setMenuOpen(false)} />}
+                        {menuOpen && <Box className={styles.menu}>
+                            <Text>Ruleset</Text>
+                            <Select
+                                className={styles.menuSelect}
+                                options={entries(rulesets).map(([id, ruleset]) => [id, ruleset.name])}
+                                value={selectedRuleset}
+                                onSelect={id => onChangeRuleset(id)}
+                            />
+                            <Text>Side Deck</Text>
+                            <div className={styles.menuRow}>
+                                <Select
+                                    className={styles.menuSelect}
+                                    options={sideEntries.map(([id, sideDeck]) => [id, sideDeck.name])}
+                                    value={selectedSideDeck?.[0] ?? ''}
+                                    content={sideDeckName}
+                                    onSelect={onSideDeckSelect}
+                                />
+                                <Button className={styles.menuButton} title="Preview Side Deck" onClick={() => setPreviewingSide(true)}>
+                                    <Text>Preview</Text>
+                                </Button>
+                            </div>
+                            <Button className={styles.menuButton} disabled={!deck.main.length} onClick={onClearDeck}>
+                                <Text>Clear {cardCount}</Text>
+                            </Button>
+                        </Box>}
                     </div>
-                    <div style={{ flex:1 }} />
-                    <Text size={14} className={styles.wideOnly}>{`${deck.main.length}`} card{deck.main.length === 1 ? '' : 's'}</Text>
-                    <Button className={classNames(styles.narrowOnly, styles.clear)} onClick={onClearDeck}>
-                        <Text size={12}>Clear</Text>
-                    </Button>
                 </div>
+                {errorSaving && <div role="alert"><Text>
+                    {SAVE_ERROR_CODES.includes(errorSaving.data?.code ?? '') ? errorSaving.message : 'Could not save the deck. Try again.'}
+                </Text></div>}
             </Box>
             <div className={styles.deck}>
                 {!deck.main.length && <div className={styles.emptyDeck}>
@@ -232,19 +279,6 @@ export default function EditDecks() {
                 </div>}
                 <PrintList editable prints={deck.main} onSelect={onDeckPrintSelect} ruleset={selectedRuleset} />
             </div>
-            <Box className={styles.sideDeck}>
-                <div className={styles.sideDeckPrints}>
-                    <PrintList stacked prints={deck.side} ruleset={selectedRuleset} />
-                </div>
-                <div className={styles.sideDeckSelector}>
-                    <Text size={14}>Side Deck:</Text>
-                    <Select
-                        options={sideEntries.map(([id, sideDeck]) => [id, sideDeck.name])}
-                        value={selectedSideDeck}
-                        onSelect={onSideDeckSelect}
-                    />
-                </div>
-            </Box>
             <div className={styles.prints}>
                 <div className={classNames(styles.narrowOnly, styles.printsHint)}>
                     <Text size={10}>Tap a card to add it</Text>
@@ -254,6 +288,32 @@ export default function EditDecks() {
             {addedPrint && <div className={styles.added} role="status">
                 <Text size={10}>Added {addedPrint.name}</Text>
             </div>}
+            {confirmingDelete && hasDeckSelected && <ConfirmModal
+                title="Delete deck?"
+                confirmLabel="Delete"
+                error={deleteFailed ? 'Could not delete the deck. Try again.' : undefined}
+                busy={isDeleting}
+                onConfirm={onDeleteDeck}
+                onCancel={onCancelDelete}
+            >
+                {`"${decks[selectedDeckId].name}" and its ${savedCount} card${savedCount === 1 ? '' : 's'} will be deleted. This can't be undone.`}
+            </ConfirmModal>}
+            {leaveGuard.isLeaving && <ConfirmModal
+                title="Leave without saving?"
+                confirmLabel="Leave"
+                onConfirm={leaveGuard.leave}
+                onCancel={leaveGuard.stay}
+            >
+                {deckName ? `Your changes to "${deckName}" will be lost.` : 'Your changes to this deck will be lost.'}
+            </ConfirmModal>}
+            {previewingSide && <Modal title={`Side Deck: ${sideDeckName}`} className={styles.sidePreview} onClose={onClosePreview}>
+                <div className={styles.sideSpread}>
+                    <PrintList stacked prints={deck.side} ruleset={selectedRuleset} />
+                </div>
+                <Button className={styles.previewClose} onClick={onClosePreview}>
+                    <Text size={12}>Close</Text>
+                </Button>
+            </Modal>}
             <div className={styles.tabs} role="tablist">
                 <Button
                     className={classNames(styles.tab, { [styles.activeTab]: mobileTab === 'deck' })}

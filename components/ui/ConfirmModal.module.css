@@ -1,0 +1,21 @@
+.actions {
+    display: flex;
+    gap: 4em;
+}
+
+.actions .button {
+    flex: 1;
+    height: 20em;
+    cursor: pointer;
+}
+
+.actions .confirm {
+    background: var(--flow);
+    color: var(--ui);
+}
+
+@media (max-width: 600px) {
+    .actions .button {
+        height: 24em;
+    }
+}

@@ -1,54 +1,9 @@
+import { useMemo } from 'react';
 import { RulesetId } from '@/lib/defs/prints';
 import { DeckCards } from '@/lib/engine/Deck';
 import { RouterOutputs, trpc } from '@/lib/trpc';
-import { create } from 'zustand';
-import { Deck } from '@prisma/client';
-
-const remoteKey = Symbol('remote');
-
-type DeckLocation = 'local' | typeof remoteKey;
-type RemoteDeckData = {
-    [K in DeckLocation]: DeckCards;
-};
-type RemoteDeckInfo = Pick<Deck, 'id' | 'name' | 'ruleset' | 'createdAt' | 'updatedAt'>;
-
-export interface DeckStore {
-    decks: Record<string, RemoteDeck>
-}
-
-export interface RemoteDeck extends RemoteDeckInfo, RemoteDeckData {}
-
-export const useDeckStore = create<DeckStore>((set, get) => ({
-    decks: {},
-}));
-
-if (typeof localStorage !== 'undefined') {
-    localStorage.removeItem('decks');
-}
 
 type QueriedDeck = RouterOutputs['decks']['getOwn'][number];
-function importRemoteDeck(deck: QueriedDeck) {
-    useDeckStore.setState((state) => {
-        const { decks } = state;
-        const { id, name, ruleset, createdAt, updatedAt } = deck;
-        const deckData = {
-            id,
-            name,
-            ruleset,
-            createdAt: new Date(createdAt),
-            updatedAt: updatedAt == null ? null : new Date(updatedAt),
-            local: deck.cards,
-            [remoteKey]: deck.cards,
-        };
-        decks[id] = deckData;
-        return state;
-    });
-}
-
-export function isCardsDirty(deckId: string, cards?: DeckCards) {
-    const deck = useDeckStore.getState().decks[deckId];
-    return JSON.stringify(cards ?? deck.local) !== JSON.stringify(deck[remoteKey]);
-}
 
 export type DeckSave = {
     name: string;
@@ -56,42 +11,36 @@ export type DeckSave = {
     cards: DeckCards;
 };
 export function useDeckSync() {
+    const utils = trpc.useUtils();
     const remoteDecks = trpc.decks.getOwn.useQuery();
     const remoteSaveDeck = trpc.decks.save.useMutation({
-        onSuccess: () => remoteDecks.refetch(),
+        // Runs on failure too, e.g. when the deck was deleted in another tab
+        onSettled: () => remoteDecks.refetch(),
     });
     const remoteDeleteDeck = trpc.decks.delete.useMutation({
-        onSuccess: () => remoteDecks.refetch(),
+        onSuccess: async (_, { id }) => {
+            // A list request already in flight could still include the deleted deck
+            await utils.decks.getOwn.cancel();
+            utils.decks.getOwn.setData(undefined, decks => decks?.filter(deck => deck.id !== id));
+        },
+        // Runs on failure too, e.g. when the deck was already deleted in another tab
+        onSettled: () => { utils.decks.getOwn.invalidate(); },
     });
 
-    for (const deck of remoteDecks.data ?? []) {
-        importRemoteDeck(deck);
-    }
+    // The query is the only source, so decks that are gone from the server are gone here too
+    const decks = useMemo(() => {
+        const decks: Record<string, QueriedDeck> = {};
+        for (const deck of remoteDecks.data ?? []) decks[deck.id] = deck;
+        return decks;
+    }, [remoteDecks.data]);
 
     // Mutations
     function saveDeck(id: string | undefined, deckSave: DeckSave) {
-        // if (id && !useDeckStore.getState().decks[id]) return;
-
-        return new Promise<QueriedDeck>((resolve, reject) => {
-            remoteSaveDeck.mutate({
-                id,
-                ...deckSave,
-            }, {
-                onSuccess: (deck) => resolve(deck),
-                onError: (e) => reject(e),
-            });
-        });
+        return remoteSaveDeck.mutateAsync({ id, ...deckSave });
     }
     function deleteDeck(id: string) {
-        useDeckStore.setState((state) => {
-            const { decks } = state;
-            delete decks[id];
-            return state;
-        });
-        remoteDeleteDeck.mutate({ id });
+        return remoteDeleteDeck.mutateAsync({ id });
     }
-
-    const decks = useDeckStore(state => state.decks);
 
     return {
         decks,
@@ -99,6 +48,7 @@ export function useDeckSync() {
         isSaving: remoteSaveDeck.isPending,
         isDeleting: remoteDeleteDeck.isPending,
         errorSaving: remoteSaveDeck.error,
+        clearSaveError: remoteSaveDeck.reset,
         saveDeck,
         deleteDeck,
     };

@@ -9,14 +9,18 @@ export interface ButtonProps {
     onClick?: () => void;
     disabled?: boolean;
     border?: string
+    title?: string;
 }
-export function Button({ className, children, onClick, disabled, border }: ButtonProps) {
+export function Button({ className, children, onClick, disabled, border, title }: ButtonProps) {
     return <button
         className={classNames(styles.button, className, {
             [styles.disabled]: disabled,
         })}
         data-hover-target
         data-hover-blip
+        title={title}
+        aria-label={title}
+        disabled={disabled}
         onClick={onClick}
     >
         {children}

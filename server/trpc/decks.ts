@@ -1,9 +1,19 @@
 import { protectedProcedure, router } from '@/server/trpc';
 import { prisma } from '../db';
 import { TRPCError } from '@trpc/server';
+import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { RULESET_IDS } from '@/lib/defs/prints';
+import { MAX_DECKS } from '@/lib/engine/Deck';
 import { zDeckCards } from '@/lib/online/z';
+
+// Deck names are unique per player
+function rethrowSaveError(error: unknown): never {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new TRPCError({ code: 'CONFLICT', message: 'You already have a deck with that name' });
+    }
+    throw error;
+}
 
 export const deckRouter = router({
     getOwn: protectedProcedure
@@ -29,49 +39,26 @@ export const deckRouter = router({
             cards: zDeckCards,
         }))
         .mutation(async ({ ctx, input }) => {
-            const exists = input.id && !!await prisma.deck.findFirst({
-                where: {
-                    id: input.id,
-                    ownerId: ctx.session.user.id,
-                },
-            });
-            if (exists) {
-                const deckCount = await prisma.deck.count({
-                    where: {
-                        ownerId: ctx.session.user.id,
-                    },
-                });
-                if (deckCount >= 20) throw new TRPCError({ code: 'FORBIDDEN', message: 'You can only have up to 20 decks' });
-            }
+            const ownerId = ctx.session.user.id;
+            const data = {
+                name: input.name,
+                ruleset: input.ruleset,
+                cards: input.cards,
+            };
 
             if (input.id) {
-                return await prisma.deck.upsert({
-                    where: {
-                        id: input.id,
-                    },
-                    update: {
-                        name: input.name,
-                        ruleset: input.ruleset,
-                        cards: input.cards,
-                    },
-                    create: {
-                        id: input.id,
-                        ownerId: ctx.session.user.id,
-                        name: input.name,
-                        ruleset: input.ruleset,
-                        cards: input.cards,
-                    },
-                });
-            } else {
-                return await prisma.deck.create({
-                    data: {
-                        ownerId: ctx.session.user.id,
-                        name: input.name,
-                        ruleset: input.ruleset,
-                        cards: input.cards,
-                    },
-                });
+                const where = { id: input.id, ownerId };
+                if (!await prisma.deck.findUnique({ where })) {
+                    throw new TRPCError({ code: 'NOT_FOUND', message: 'This deck no longer exists' });
+                }
+                return await prisma.deck.update({ where, data }).catch(rethrowSaveError);
             }
+
+            const deckCount = await prisma.deck.count({ where: { ownerId } });
+            if (deckCount >= MAX_DECKS) {
+                throw new TRPCError({ code: 'FORBIDDEN', message: `You can only have up to ${MAX_DECKS} decks` });
+            }
+            return await prisma.deck.create({ data: { ...data, ownerId } }).catch(rethrowSaveError);
         }),
     delete: protectedProcedure
         .input(z.object({

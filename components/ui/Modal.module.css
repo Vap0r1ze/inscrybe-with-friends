@@ -1,0 +1,20 @@
+.backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgb(0, 0, 0, .6);
+}
+
+.backdrop .modal {
+    width: 180em;
+    max-width: calc(100% - 16em);
+    max-height: calc(100% - 16em);
+    margin: 0;
+    padding: 6em;
+    gap: 6em;
+    overflow: auto;
+    overflow-wrap: anywhere;
+}

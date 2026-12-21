@@ -61,7 +61,7 @@ function PlayTestPage() {
 
     const decks = useMemo(() => {
         if (!ruleset) return [];
-        return entries(deckStore).map(([id, { local, name }]) => ({ id, name, deck: local }));
+        return entries(deckStore).map(([id, { cards, name }]) => ({ id, name, deck: cards }));
     }, [deckStore, ruleset]);
 
     const noDecks = !decks.length;
@@ -104,7 +104,7 @@ function PlayTestPage() {
     const onFightStart = () => {
         if (game || !ruleset || !deckStore || Object.values(selectedDecks).some(deck => !deck)) return;
 
-        const decks = fromEntries(entries(selectedDecks).map(([side, deckId]) => [side, deckStore[deckId!].local]));
+        const decks = fromEntries(entries(selectedDecks).map(([side, deckId]) => [side, deckStore[deckId!].cards]));
 
         const fight = createFight({
             features: [],
