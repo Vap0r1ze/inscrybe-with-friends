@@ -261,8 +261,8 @@ export default function EditDecks() {
                                     content={sideDeckName}
                                     onSelect={onSideDeckSelect}
                                 />
-                                <Button className={styles.menuButton} title="Preview Side Deck" onClick={() => setPreviewingSide(true)}>
-                                    <Text>Preview</Text>
+                                <Button className={styles.previewButton} title="Preview Side Deck" onClick={() => setPreviewingSide(true)}>
+                                    <Asset path="/assets/eye.png" />
                                 </Button>
                             </div>
                             <Button className={styles.menuButton} disabled={!deck.main.length} onClick={onClearDeck}>

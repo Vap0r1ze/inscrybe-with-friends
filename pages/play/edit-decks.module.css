@@ -134,6 +134,16 @@
     cursor: pointer;
 }
 
+/* Square, as tall as the side deck dropdown beside it (the sides are 1em thinner than top + lip).
+   eye.png has a blank right column so the eye centres on whole pixels. */
+.menu .previewButton {
+    flex: none;
+    width: 14em;
+    height: 13em;
+    padding: 0;
+    cursor: pointer;
+}
+
 /* The hand's spread in a black box; hovering parts the cards past its sides, so clip those.
    A card raised by a touch scrub may still rise above the box. */
 .sideSpread {
@@ -285,6 +295,11 @@
     }
 
     .menu .menuButton {
+        height: 19em;
+    }
+
+    .menu .previewButton {
+        width: 20em;
         height: 19em;
     }
 
