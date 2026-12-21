@@ -30,7 +30,15 @@
         justify-content: center;
         height: 11em;
         width: 38em;
+    }
+
+    .nameText {
+        max-width: 100%;
+        box-sizing: border-box;
+        /* Room for the outline, which the overflow would cut off (a game pixel is 1/9 of this text) */
+        padding: calc(1em / 9);
         overflow: hidden;
         white-space: nowrap;
+        text-overflow: ellipsis;
     }
 }
