@@ -134,11 +134,12 @@
    behind the centered lanes; the frame and the opponent's hand move to the strips. */
 @media (max-width: 600px) {
     .board {
-        flex: none;
-        height: 152em;
+        /* Less wood above and below the lanes when height is short (see .gap in Client) */
+        flex: 1000 0 134em;
+        max-height: 152em;
         padding: 0;
         align-items: center;
-        justify-content: flex-start;
+        justify-content: center;
     }
 
     .boardRow {
@@ -147,7 +148,7 @@
 
     .playerRow {
         margin-top: 6em;
-        margin-bottom: 15em;
+        margin-bottom: 0;
     }
 
     .boardBg,
@@ -161,15 +162,9 @@
     }
 
     .boardTiles {
-        display: flex;
-        justify-content: center;
+        display: block;
         position: absolute;
         inset: 0;
-        overflow: hidden;
         z-index: -10;
-    }
-
-    .boardTiles > * {
-        flex: none;
     }
 }

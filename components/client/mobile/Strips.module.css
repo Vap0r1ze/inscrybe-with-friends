@@ -18,16 +18,17 @@
 }
 
 @media (max-width: 600px) {
+    /* Slimmer when height is short; grows back together with the spacing (see .gap in Client) */
     .strip {
-        flex: none;
+        flex: 1000 0 42em;
+        max-height: 48em;
         display: flex;
-        align-items: center;
+        align-items: stretch;
     }
 
     .panel {
         width: 186em;
         max-width: calc(100% - 4em);
-        height: 48em;
         box-sizing: border-box;
         display: flex;
         align-items: center;
@@ -36,11 +37,11 @@
 
     .opposing {
         margin-left: auto;
-        padding: 8em 3em 8em 9em;
+        padding: 0 3em 0 9em;
     }
 
     .player {
-        padding: 8em 9em 8em 2em;
+        padding: 0 9em 0 2em;
     }
 
     .lives {

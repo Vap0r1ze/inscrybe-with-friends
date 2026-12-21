@@ -4,9 +4,8 @@
     flex-direction: column;
     /* Shrink on short windows so both hands, the board and the timeline always fit, but only to sizes
        where a game pixel is a whole number of screen pixels: browsers cut the rest off borders. */
-    --screen-px: 1px;
     --rows: 332;
-    font-size: min(1em, round(down, (100dvh - 26em) / var(--rows) + 0.01px, var(--screen-px)));
+    font-size: min(1em, round(down, (100dvh - 26em) / var(--rows) + 0.01px, var(--screen-px, 1px)));
 }
 
 .center {
@@ -132,14 +131,6 @@
 .track {
     flex: 1;
     min-width: 0;
-}
-
-@media (min-resolution: 1.5dppx) {
-    .page { --screen-px: 0.5px; }
-}
-
-@media (min-resolution: 2.5dppx) {
-    .page { --screen-px: 0.3334px; /* a hair over a third, so whole counts never land just under */ }
 }
 
 @media (max-width: 600px) {

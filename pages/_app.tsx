@@ -15,6 +15,7 @@ import { isGamePage } from '@/lib/routes';
 import classNames from 'classnames';
 import { MotionConfig } from 'motion/react';
 import { useReducedMotion } from '@/hooks/useSettings';
+import { useScreenPixel } from '@/hooks/useScreenPixel';
 
 // iOS Safari only applies :active on touch when the page listens for touchstart;
 // HoverBorder shows its highlight on touch only while pressed (:active).
@@ -24,6 +25,7 @@ const App: AppType<{ session: any }> = ({ Component, pageProps, ...appProps }) =
     const version = process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) || 'dev';
 
     const reducedMotion = useReducedMotion();
+    useScreenPixel();
 
     const versionTag = <div className={styles.version}>
         <Text>Alpha ({ version })</Text>

@@ -119,9 +119,18 @@
         font-size: 0.125em;
     }
 
-    /* Game pages: shrink below 2px per game pixel when the whole game (412 game pixels tall,
+    /* Game pages: shrink below 2px per game pixel when the whole game (378 game pixels tall,
        navbar included) would not fit the visible height, e.g. with the browser bars showing */
     .play.fit {
-        font-size: min(0.125em, calc(100dvh / 412));
+        font-size: min(0.125em, calc(100dvh / 378));
+    }
+}
+
+/* Browsers cut border widths down to whole screen pixels, so a fractional game pixel gives borders that are
+   too thin. Snap the shrunk size down to whole screen pixels. Dense screens only: on others the steps are
+   so big that the game would shrink to half size. */
+@media (max-width: 600px) and (min-resolution: 2dppx) {
+    .play.fit {
+        font-size: round(down, min(0.125em, 100dvh / 378) + 0.001px, var(--screen-px, 0.001px));
     }
 }

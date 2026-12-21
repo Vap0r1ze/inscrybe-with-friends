@@ -15,6 +15,7 @@ import { PlayedCard } from './animations/PlayedCard';
 import { AnimatePresence } from 'motion/react';
 import { FIGHT_SIDES } from '@/lib/engine/Fight';
 import { entries, fromEntries } from '@/lib/utils';
+import { SpriteBorder } from '../ui/SpriteBorder';
 import { NSlice } from '../ui/NSlice';
 import { useBattleSheet } from '@/hooks/useBattleTheme';
 import { Projectiles } from './animations/Projectiles';
@@ -134,11 +135,7 @@ export const Board = memo(function Board() {
 
     return <div className={styles.board} ref={boardRef}>
         <Sprite className={styles.boardBg} sheet={battleTheme} name="board" />
-        <div className={styles.boardTiles} aria-hidden>
-            <Sprite sheet={battleTheme} name="board" />
-            <Sprite sheet={battleTheme} name="board" />
-            <Sprite sheet={battleTheme} name="board" />
-        </div>
+        <SpriteBorder className={styles.boardTiles} sheet={battleTheme} name="board" slice={[60, 0, 60, 0]} />
         <div data-z-plane className={classNames(styles.boardRow, styles.playerRow)}>
             {field.player.map((card, i) => (
                 <div key={i} data-hover-target className={styles.cardSlot} onClick={() => onTryPlay(i)}>
