@@ -148,6 +148,26 @@ export default function Filters() {
                     in="SourceGraphic"
                 />
             </filter>
+            {/* Sigils a card gained during the game: the ink turns mint and every other colour stays */}
+            <filter colorInterpolationFilters="sRGB" id="addedSigil">
+                <feColorMatrix
+                    values="0 0 0 0 0
+                            0 0 0 0 0
+                            0 0 0 0 0
+                            -3 -3 -3 1 0"
+                    in="SourceGraphic"
+                    result="ink"
+                />
+                <feComponentTransfer in="ink" result="ink">
+                    <feFuncA type="discrete" tableValues="0 1" />
+                </feComponentTransfer>
+                <feFlood floodColor="#74ffdc" result="mint" />
+                <feComposite in="mint" in2="ink" operator="in" result="mintInk" />
+                <feMerge>
+                    <feMergeNode in="SourceGraphic" />
+                    <feMergeNode in="mintInk" />
+                </feMerge>
+            </filter>
             <filter colorInterpolationFilters="sRGB" id="warningValue">
                 <feColorMatrix
                     values="0 0 0 0.68 0

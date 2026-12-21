@@ -65,6 +65,33 @@
     top: 32em;
 }
 
+.stamps {
+    display: flex;
+    position: absolute;
+    top: 2em;
+    left: 2em;
+}
+
+/* A sigil the card gained during the game: a brown postage stamp (19 game px) with a mint glyph */
+.stamp {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 19em;
+    height: 19em;
+    margin: -1em;
+    background: url(/assets/gbc/stamp.png) 0 0 / 19em 19em no-repeat;
+    image-rendering: pixelated;
+}
+
+.stamps .stamp {
+    margin: 0;
+}
+
+.stampGlyph {
+    filter: url(#addedSigil);
+}
+
 .sigil {
     transition: transform var(--event-move-duration, 0.5s) ease-in-out;
     cursor: help;

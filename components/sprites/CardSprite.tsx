@@ -48,6 +48,8 @@ export const CardSprite = memo(function CardSprite({
     const portrait = print.portrait ?? 'empty';
     const face = print.face ?? 'common';
 
+    const { rowSigils, stampedSigils } = splitSigils(print.sigils ?? [], state?.sigils);
+
     let back = 'common_back';
     if ((state?.sigils ?? print.sigils)?.some(sigil => waterborneSigils.includes(sigil))) back = 'submerged_back';
 
@@ -102,17 +104,25 @@ export const CardSprite = memo(function CardSprite({
                     <Asset path="/assets/no-sac.png" />
                 </div>}
                 <div className={styles.sigils}>
-                    {print.sigils?.map((sigil, i) => <RulebookSpot key={i} className={classNames(styles.sigil, {
+                    {rowSigils.map(({ sigil, added }, i) => <RulebookSpot key={i} className={classNames(styles.sigil, {
                         [styles.backward]: state?.backward && horizonalSigils.includes(sigil),
                         [styles.upsideDown]: isOpposing && verticalSigils.includes(sigil),
                     })} style={{
-                        marginLeft: `${(print.sigils!.length % 2) ? 0 : 1}em`,
+                        marginLeft: `${(rowSigils.length % 2) ? 0 : 1}em`,
                     }} tag={`sigil:${sigil}`}>
-                        {sigil.startsWith('activated')
-                            ? <SigilButton sigil={sigil} onClick={() => onActivate?.(sigil)} />
-                            : <Sprite sheet={Spritesheets.sigils} name={sigil} />}
+                        {added
+                            ? <SigilStamp sigil={sigil} onActivate={onActivate} />
+                            : <SigilIcon sigil={sigil} onActivate={onActivate} />}
                     </RulebookSpot>)}
                 </div>
+                {stampedSigils.length > 0 && <div className={styles.stamps}>
+                    {stampedSigils.map((sigil, i) => <RulebookSpot key={i} className={classNames(styles.sigil, {
+                        [styles.backward]: state?.backward && horizonalSigils.includes(sigil),
+                        [styles.upsideDown]: isOpposing && verticalSigils.includes(sigil),
+                    })} tag={`sigil:${sigil}`}>
+                        <SigilStamp sigil={sigil} onActivate={onActivate} />
+                    </RulebookSpot>)}
+                </div>}
                 {!noCost && print.cost && <div className={styles.cost}>
                     <CostSprite cost={print.cost} />
                 </div>}
@@ -132,6 +142,48 @@ export const CardSprite = memo(function CardSprite({
         </div>
     </div>;
 });
+
+/**
+ * Printed sigils stay in the sigil row. Sigils the card gained during the game are stamped: in the
+ * portrait's corner, or in the row when the card has no printed sigil left to show there.
+ */
+function splitSigils(printed: Sigil[], current?: Sigil[]) {
+    if (!current) return { rowSigils: printed.map(sigil => ({ sigil, added: false })), stampedSigils: [] };
+
+    const unclaimed = [...printed];
+    const rowSigils: { sigil: Sigil; added: boolean }[] = [];
+    const added: Sigil[] = [];
+    for (const sigil of current) {
+        const idx = unclaimed.indexOf(sigil);
+        if (idx === -1) {
+            added.push(sigil);
+        } else {
+            unclaimed.splice(idx, 1);
+            rowSigils.push({ sigil, added: false });
+        }
+    }
+    if (rowSigils.length === 0 && added.length) rowSigils.push({ sigil: added.shift()!, added: true });
+    return { rowSigils, stampedSigils: added };
+}
+
+interface SigilIconProps {
+    sigil: Sigil;
+    scale?: number;
+    onActivate?: (sigil: Sigil) => void;
+}
+function SigilIcon({ sigil, scale, onActivate }: SigilIconProps) {
+    return sigil.startsWith('activated')
+        ? <SigilButton sigil={sigil} onClick={() => onActivate?.(sigil)} />
+        : <Sprite sheet={Spritesheets.sigils} name={sigil} scale={scale} />;
+}
+
+function SigilStamp({ sigil, onActivate }: SigilIconProps) {
+    return <div className={styles.stamp}>
+        <div className={styles.stampGlyph}>
+            <SigilIcon sigil={sigil} scale={0.9} onActivate={onActivate} />
+        </div>
+    </div>;
+}
 
 interface RulebookSpotProps {
     tag: string;
