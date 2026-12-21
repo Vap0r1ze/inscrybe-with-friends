@@ -134,9 +134,9 @@
    behind the centered lanes; the frame and the opponent's hand move to the strips. */
 @media (max-width: 600px) {
     .board {
-        /* Less wood above and below the lanes when height is short (see .gap in Client) */
-        flex: 1000 0 134em;
-        max-height: 152em;
+        /* Less wood above and below the lanes when height is short (see --spare in Client) */
+        flex: none;
+        height: calc(134em + clamp(0em, round(down, var(--spare) * 0.36, 2em), 18em));
         padding: 0;
         align-items: center;
         justify-content: center;

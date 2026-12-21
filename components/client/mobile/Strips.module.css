@@ -18,10 +18,10 @@
 }
 
 @media (max-width: 600px) {
-    /* Slimmer when height is short; grows back together with the spacing (see .gap in Client) */
+    /* Slimmer when height is short (see --spare in Client) */
     .strip {
-        flex: 1000 0 42em;
-        max-height: 48em;
+        flex: none;
+        height: calc(42em + clamp(0em, round(down, var(--spare) * 0.12, 2em), 6em));
         display: flex;
         align-items: stretch;
     }
@@ -48,12 +48,13 @@
         flex: none;
         width: 24em;
         display: flex;
-        margin-top: -4em;
+        margin-top: -3em;
     }
 
     .status {
         flex: none;
         width: 100em;
+        margin-top: 1em;
     }
 
     .hand {

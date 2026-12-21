@@ -1,10 +1,17 @@
 .root {
     --client-bg: var(--flow);
     --client-muted: #3a2d2d;
+    overflow: hidden;
+    background: var(--client-bg);
 }
 
+/* The whole client sits on one grid of game pixels (which the scanlines share), so its size rounds up to
+   whole ones, cut off at the edge by .root. Steps of 4 in width and 6 in height keep the parts that the
+   layout splits it into whole too (4em is the height of .middle). Inside, a part with an odd size in an
+   even space gets a 1em margin on one side, or centering would put it on a half game pixel. */
 .client {
-    height: 100%;
+    width: round(up, 100%, 4em);
+    height: calc(round(up, 100% - 4em, 6em) + 4em);
     display: grid;
     grid-template-columns: 1fr auto 1fr auto;
     grid-template-rows: 2fr auto 1fr auto;
@@ -39,29 +46,40 @@
    Desktop-only parts (side panels, debug) hide themselves; the strips only exist here. */
 @media (max-width: 600px) {
     .client {
+        /* Height left once every part is at its shortest: strips 42em each, board 134em, separator 4em
+           and hand 125em. The spacing, strips and board grow with it first, in whole game pixels, up to
+           50em in total. The rest goes to the hand. */
+        --spare: (100% - 347em);
+        width: round(up, 100%, 2em);
+        /* Down, because the dock sits at the bottom edge (the leftover has its color). Even, for the hand. */
+        height: round(down, 100%, 2em);
         display: flex;
         flex-direction: column;
         overflow-x: hidden;
         overflow-y: auto;
     }
 
+    .client.replay {
+        /* Both hands at 38em each, and no separator */
+        height: round(up, 100%, 1em);
+        --spare: (100% - 294em);
+    }
+
     .middle {
         flex: none;
     }
 
-    /* Leftover height goes to this spacing first (it is the first to shrink and the first to
-       come back), and only once it is back in full to the hand, which grows with flex-grow 1. */
     .gap {
         display: block;
-        flex: 1000 1 0;
+        flex: none;
     }
 
     .stripGap {
-        max-height: 6em;
+        height: clamp(0em, round(down, var(--spare) * 0.12, 1em), 6em);
     }
 
     .boardGap {
-        max-height: 4em;
+        height: clamp(0em, round(down, var(--spare) * 0.08, 1em), 4em);
     }
 }
 
@@ -120,9 +138,9 @@
         position: static;
         flex: none;
         display: flex;
-        gap: 3em;
+        gap: 4em;
         /* Shares spare height with your hand */
-        flex: 1 0 38em;
+        height: calc(38em + max(0em, round(down, (var(--spare) - 50em) / 2, 1em)));
         min-height: 0;
         padding: 1em 3em 0;
         overflow: hidden;

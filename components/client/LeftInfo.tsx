@@ -37,8 +37,8 @@ export const LeftInfo = memo(function LeftInfo() {
                     {turnSide === side && <Text>Their turn</Text>}
                 </div>)}
             </div> : <>
-                <SpriteButton sheet={battleTheme} name="bell" disabled={!isPlayTurn} onClick={onRing} />
-                <SpriteButton sheet={battleTheme} name="hammer" disabled={!isPlayTurn} selected={hammering} onClick={onHammerToggle} />
+                <SpriteButton className={styles.button} sheet={battleTheme} name="bell" disabled={!isPlayTurn} onClick={onRing} />
+                <SpriteButton className={styles.button} sheet={battleTheme} name="hammer" disabled={!isPlayTurn} selected={hammering} onClick={onHammerToggle} />
             </>}
             <Status side="player" />
         </div>

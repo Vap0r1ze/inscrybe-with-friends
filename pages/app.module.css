@@ -98,6 +98,13 @@
     text-shadow: 0 0 1em var(--flow), 0 0 1em var(--flow), 0 0 1em var(--flow), 0 0 1em var(--flow), 0 0 1em var(--flow), 0 0 1em var(--flow), 0 0 1em var(--flow), 0 0 1em var(--flow), 0 0 1em var(--flow);
 }
 
+/* Replays shrink on short windows, but only to sizes where a game pixel is a whole number of screen pixels
+   (see .fit below). Everything fits in 306 game pixels; a whole size down is a lot smaller, so first let up
+   to 24 of them go off the top of the opponent's hand. */
+.play.replay {
+    font-size: min(0.1875em, round(down, 100dvh / 282 + 0.01px, var(--screen-px, 1px)));
+}
+
 .notFound {
     color: var(--ui);
     display: flex;
@@ -119,10 +126,16 @@
         font-size: 0.125em;
     }
 
-    /* Game pages: shrink below 2px per game pixel when the whole game (378 game pixels tall,
-       navbar included) would not fit the visible height, e.g. with the browser bars showing */
+    /* Game pages: shrink below 2px per game pixel when the whole game (navbar included) would not
+       fit the visible height, e.g. with the browser bars showing */
     .play.fit {
-        font-size: min(0.125em, calc(100dvh / 378));
+        --rows: 378;
+        font-size: min(0.125em, calc(100dvh / var(--rows)));
+    }
+
+    /* Both hands, the board and the timeline */
+    .play.fit.replay {
+        --rows: 422;
     }
 }
 
@@ -131,6 +144,6 @@
    so big that the game would shrink to half size. */
 @media (max-width: 600px) and (min-resolution: 2dppx) {
     .play.fit {
-        font-size: round(down, min(0.125em, 100dvh / 378) + 0.001px, var(--screen-px, 0.001px));
+        font-size: round(down, min(0.125em, 100dvh / var(--rows)) + 0.001px, var(--screen-px, 0.001px));
     }
 }

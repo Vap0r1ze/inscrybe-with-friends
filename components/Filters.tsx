@@ -197,7 +197,7 @@ export default function Filters() {
             pointerEvents: 'none',
             position: 'absolute',
             inset: 0,
-            backgroundImage: 'linear-gradient(to bottom, rgba(0, 0, 0, .1) 50%, transparent 60%)',
+            backgroundImage: 'linear-gradient(to bottom, rgba(0, 0, 0, .1) 50%, transparent 50%)',
             backgroundSize: '100% 2em',
             zIndex: 100,
         }}/>

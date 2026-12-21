@@ -111,6 +111,8 @@ export const CardSprite = memo(function CardSprite({
                         [styles.upsideDown]: isOpposing && verticalSigils.includes(sigil),
                     })} style={{
                         marginLeft: `${(rowSigils.length % 2) ? 0 : 1}em`,
+                        // Keeps an odd row on whole game pixels in the even card
+                        marginRight: `${(rowSigils.length % 2) && i === rowSigils.length - 1 ? 1 : 0}em`,
                     }} tag={`sigil:${sigil}`}>
                         {added
                             ? <SigilStamp sigil={sigil} onActivate={onActivate} />

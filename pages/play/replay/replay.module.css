@@ -1,12 +1,9 @@
 .page {
-    height: 100%;
+    /* Whole game pixels, like the client in it */
+    height: round(down, 100%, 1em);
+    background: var(--flow);
     display: flex;
     flex-direction: column;
-    /* Shrink on short windows, but only to sizes where a game pixel is a whole number of screen pixels:
-       browsers cut the rest off borders. Everything fits in 280 game pixels below the navbar; a whole size
-       down is a lot smaller, so first let up to 24 of them go off the top of the opponent's hand. */
-    --rows: 256;
-    font-size: min(1em, round(down, (100dvh - 26em) / var(--rows) + 0.01px, var(--screen-px, 1px)));
 }
 
 .center {
@@ -61,7 +58,7 @@
     grid-template: "move timeline turn" auto "controls timeline options" auto / 150em minmax(0, 1fr) auto;
     align-items: end;
     gap: 3em 8em;
-    padding: 3em 8em;
+    padding: 3em calc(8em + mod(100%, 1em)) 3em 8em;
     background: var(--flow);
     border-top: 1em solid var(--ui-dark);
 }
@@ -89,6 +86,7 @@
 
 .move {
     grid-area: move;
+    line-height: calc(8em / 9);
     min-width: 0;
     overflow: hidden;
     white-space: nowrap;
@@ -97,6 +95,7 @@
 
 .turn {
     grid-area: turn;
+    line-height: calc(8em / 9);
     text-align: right;
     color: var(--ui-dark);
 }
@@ -113,6 +112,7 @@
     display: flex;
     flex-direction: column;
     justify-content: space-around;
+    width: calc-size(max-content, round(up, size, 1em));
     max-width: 60em;
     text-align: right;
 }
@@ -131,15 +131,10 @@
 }
 
 @media (max-width: 600px) {
-    /* Both hands, the board and the timeline are 396 game pixels tall below the navbar */
-    .page {
-        --rows: 396;
-    }
-
     .bar {
         grid-template: "move turn" auto "timeline timeline" auto "controls options" auto / minmax(0, 1fr) auto;
         gap: 3em 4em;
-        padding: 2em 4em 3em;
+        padding: 2em calc(4em + mod(100%, 1em)) 3em 4em;
     }
 
     .controls {

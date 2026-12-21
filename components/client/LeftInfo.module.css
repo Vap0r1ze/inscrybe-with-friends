@@ -16,6 +16,10 @@
     height: 100%;
 }
 
+.button {
+    margin-right: 1em;
+}
+
 .bg {
     position: absolute;
     bottom: 2em;

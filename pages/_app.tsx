@@ -68,8 +68,9 @@ const App: AppType<{ session: any }> = ({ Component, pageProps, ...appProps }) =
 
         // Game pages shrink the pixel unit on phones so the whole board fits the visible height
         const fitsScreen = isGamePage(appProps.router.pathname);
+        const isReplay = appProps.router.pathname.startsWith('/play/replay/');
 
-        return <div className={classNames(styles.play, fitsScreen && styles.fit)} onClick={() => Tone.start()}>
+        return <div className={classNames(styles.play, fitsScreen && styles.fit, isReplay && styles.replay)} onClick={() => Tone.start()}>
             <SessionProvider>
                 <MotionConfig reducedMotion={reducedMotion ? 'always' : 'never'}>
                     <div className={styles.main}>

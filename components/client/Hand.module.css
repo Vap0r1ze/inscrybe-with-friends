@@ -92,7 +92,8 @@
         min-height: 62em;
         display: flex;
         align-items: center;
-        padding: 6em 6em 2em;
+        /* Adds up to an odd height, so the cards center on whole game pixels */
+        padding: 5em 6em 2em;
         touch-action: none;
     }
 
@@ -175,7 +176,7 @@
         min-height: 38em;
         height: auto;
         padding: 1em 3em 0;
-        gap: 3em;
+        gap: 4em;
         overflow: hidden;
     }
 
