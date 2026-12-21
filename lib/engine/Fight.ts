@@ -8,6 +8,8 @@ export enum FightFeatures {
     Anticipated = 'anticipated',
     EarlyPlay = 'early-play',
     Rotary = 'rotary',
+    /** At the start of a turn, if the opponent has no cards left in their decks, get a Starvation card. */
+    Starvation = 'starvation',
 }
 
 export const FIGHT_SIDES = ['player', 'opposing'] as const;

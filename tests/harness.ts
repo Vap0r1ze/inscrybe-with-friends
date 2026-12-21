@@ -2,7 +2,7 @@ import { Action, ActionRes } from '@/lib/engine/Actions';
 import { Card, getCardPower, initCardFromPrint } from '@/lib/engine/Card';
 import { DeckCards } from '@/lib/engine/Deck';
 import { Event } from '@/lib/engine/Events';
-import { FIGHT_SIDES, Fight, FightSide, Phase, createFight } from '@/lib/engine/Fight';
+import { FIGHT_SIDES, Fight, FightFeatures, FightSide, Phase, createFight } from '@/lib/engine/Fight';
 import { FightHost, createFightHost, createTick } from '@/lib/engine/Host';
 import { FightTick, handleAction, handleEvents, handleResponse } from '@/lib/engine/Tick';
 import { defaultFightOptions } from '@/lib/online/z';
@@ -25,6 +25,8 @@ export interface ScenarioOpts {
     phase?: Phase;
     bones?: Partial<Record<FightSide, number>>;
     energy?: Partial<Record<FightSide, number>>;
+    /** Off by default, since scenario decks start empty and would hand out Starvation every turn. */
+    features?: FightFeatures[];
 }
 
 /**
@@ -37,7 +39,7 @@ export class Scenario {
     events: Event[] = [];
 
     constructor(opts: ScenarioOpts = {}) {
-        const fightOpts = { ...defaultFightOptions(opts.ruleset), lanes: opts.lanes ?? 4 };
+        const fightOpts = { ...defaultFightOptions(opts.ruleset), lanes: opts.lanes ?? 4, features: opts.features ?? [] };
         const decks = Object.fromEntries(FIGHT_SIDES.map(side => [side, {
             main: opts.decks?.[side]?.main ?? [],
             side: opts.decks?.[side]?.side ?? [],

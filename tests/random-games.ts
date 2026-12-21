@@ -1,7 +1,7 @@
 import seedRandom from 'seed-random';
 import { Action, ActionRes } from '@/lib/engine/Actions';
 import { getBloods, getRoomOnSac } from '@/lib/engine/field';
-import { DeckCards } from '@/lib/engine/Deck';
+import { DECK_TYPES, DeckCards } from '@/lib/engine/Deck';
 import { INTERNAL_ERRORS, FightError } from '@/lib/engine/Errors';
 import { Event, eventSettlers } from '@/lib/engine/Events';
 import { FIGHT_SIDES, Fight, FightSide, createFight, translateFight } from '@/lib/engine/Fight';
@@ -20,8 +20,9 @@ export interface GameResult {
     seed: string;
     moves: Move[];
     /**
-     * Why the game stopped. `stalled` means a player had to draw from two empty decks, which the
-     * engine has no rule for yet. `no-legal-move` means a soft-lock.
+     * Why the game stopped. `stalled` means the move limit was hit after both players ran out of
+     * cards, which Starvation can't always break (Repulsive Starvations facing each other).
+     * `no-legal-move` means a soft-lock.
      */
     end: 'lives' | 'stalled' | 'move-limit' | 'no-legal-move' | 'problem';
     /** Broken invariants or internal engine errors, with the move that caused them. */
@@ -88,8 +89,7 @@ export async function playRandomGame(seed: string): Promise<GameResult> {
         const side = sideOf(host);
         const candidates = candidateMoves(host, side, rand, shuffled);
         if (candidates.length === 0) {
-            const { main, side: sideDeck } = host.decks[side];
-            result.end = host.fight.turn.phase === 'draw' && main.length + sideDeck.length === 0 ? 'stalled' : 'no-legal-move';
+            result.end = 'no-legal-move';
             break;
         }
 
@@ -120,6 +120,8 @@ export async function playRandomGame(seed: string): Promise<GameResult> {
             break;
         }
     }
+    const decksEmpty = FIGHT_SIDES.every(side => DECK_TYPES.every(deck => host.decks[side][deck].length === 0));
+    if (result.end === 'move-limit' && decksEmpty) result.end = 'stalled';
     if (result.problems.length) result.end = 'problem';
     result.host = host;
     return result;

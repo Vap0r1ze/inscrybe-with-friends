@@ -1,0 +1,48 @@
+import { describe, expect, it } from 'vitest';
+import { FightFeatures } from '@/lib/engine/Fight';
+import { scenario } from './harness';
+import { checkInvariants } from './invariants';
+
+const starvation = [FightFeatures.Starvation];
+
+describe('starvation', () => {
+    it('a player with empty decks skips the draw instead of getting stuck', async () => {
+        const s = scenario({ features: starvation, decks: { player: { main: ['bat'] } } });
+        await s.act('player', { type: 'bellRing' });
+        expect(s.fight.turn).toEqual({ side: 'opposing', phase: 'play' });
+        expect(checkInvariants(s.host)).toEqual([]);
+    });
+
+    it('gives a Starvation at the start of your turn when the opponent has no cards left', async () => {
+        const s = scenario({ features: starvation, decks: { player: { main: ['bat'] } } });
+        await s.act('player', { type: 'bellRing' });
+        // the opponent still has nothing to fear from the player's deck
+        expect(s.hand('opposing')).toEqual([]);
+        await s.act('opposing', { type: 'bellRing' });
+        expect(s.hand('player')).toEqual(['starvation']);
+        expect(s.fight.turn).toEqual({ side: 'player', phase: 'draw' });
+        expect(checkInvariants(s.host)).toEqual([]);
+    });
+
+    it('both players get one each turn once both are out', async () => {
+        const s = scenario({ features: starvation });
+        await s.act('player', { type: 'bellRing' });
+        await s.act('opposing', { type: 'bellRing' });
+        expect(s.hand('opposing')).toEqual(['starvation']);
+        expect(s.hand('player')).toEqual(['starvation']);
+        expect(s.fight.turn).toEqual({ side: 'player', phase: 'play' });
+    });
+
+    it('does nothing when the feature is off', async () => {
+        const s = scenario({ features: [] });
+        await s.act('player', { type: 'bellRing' });
+        await s.act('opposing', { type: 'bellRing' });
+        expect(s.hand('player')).toEqual([]);
+        expect(s.hand('opposing')).toEqual([]);
+    });
+
+    it('is on by default', async () => {
+        const { defaultFightOptions } = await import('@/lib/online/z');
+        expect(defaultFightOptions().features).toContain(FightFeatures.Starvation);
+    });
+});

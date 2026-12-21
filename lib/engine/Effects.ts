@@ -1,7 +1,7 @@
 import { ActionReq, ActionRes } from './Actions';
 import { Card, CardInfo, CardPos, CardPrint, CardState, FieldPos, HandPos, Ruleset, getCardPower, initCardFromPrint } from './Card';
 import { Event } from './Events';
-import { FIGHT_SIDES, Fight, FightSide } from './Fight';
+import { FIGHT_SIDES, Fight, FightFeatures, FightSide } from './Fight';
 import { FightTick } from './Tick';
 import { Sigil, SigilPos, sigils } from '../defs/sigils';
 import { positions } from './utils';
@@ -247,6 +247,10 @@ export function getActiveSigils<T extends keyof ActiveSigils>(
     return activeSigils;
 }
 
+function hasCardsInDecks(tick: FightTick, side: FightSide) {
+    return Object.values(tick.host.decks[side]).some(deck => deck.length > 0);
+}
+
 export const defaultEffects: {
     preSettle: {
         [T in Event['type']]?: (this: FightTick, event: Readonly<Event<T>>) => void;
@@ -273,12 +277,19 @@ export const defaultEffects: {
             if (event.phase === 'pre-turn') {
                 const { side } = this.fight.turn;
                 const [energy, totalEnergy] = this.fight.players[side].energy;
-                this.queue.unshift({
-                    type: 'energy',
-                    side,
-                    amount: totalEnergy - energy + 1,
-                }, { type: 'phase', phase: 'draw' });
+                const opposing = side === 'player' ? 'opposing' : 'player';
+                const starving = this.fight.opts.features.includes(FightFeatures.Starvation) && !hasCardsInDecks(this, opposing);
+                const { prints } = rulesets[this.fight.opts.ruleset];
+                this.queue.unshift(
+                    { type: 'energy', side, amount: totalEnergy - energy + 1 },
+                    ...(starving && prints.starvation
+                        ? [{ type: 'draw', side, card: initCardFromPrint(prints, 'starvation') } as const]
+                        : []),
+                    { type: 'phase', phase: 'draw' },
+                );
             } else if (event.phase === 'draw') {
+                // Nothing to draw from, so go straight to playing
+                if (!hasCardsInDecks(this, this.fight.turn.side)) this.queue.unshift({ type: 'phase', phase: 'play' });
             } else if (event.phase === 'play') {
             } else if (event.phase === 'pre-attack') {
                 this.queue.push({ type: 'phase', phase: 'attack' });
