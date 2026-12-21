@@ -118,10 +118,19 @@
     cursor: pointer;
 }
 
-.playMenu .menuBtn {
-    flex: 1;
-    height: 22em;
+/* Edit Decks: deep teal with 2px diagonal stripes (#095d5d, in stripes.png) on the game pixel grid */
+.playMenu .editDecks {
+    --lip: 3em;
+    gap: 6em;
+    height: 26em;
+    background: #023846 url(/assets/stripes.png) 0 0 / 6em 6em;
+    image-rendering: pixelated;
+    color: var(--ui);
     cursor: pointer;
+}
+
+.pencil {
+    display: flex;
 }
 
 .muted {
@@ -130,11 +139,6 @@
 
 .error {
     color: var(--blood-dark);
-}
-
-.menuBtns {
-    display: flex;
-    gap: 6em;
 }
 
 @media (max-width: 600px) {
@@ -167,7 +171,7 @@
         height: 21em;
     }
 
-    .playMenu .menuBtn {
+    .playMenu .editDecks {
         height: 21em;
     }
 }

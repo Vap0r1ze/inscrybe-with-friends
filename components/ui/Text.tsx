@@ -40,8 +40,10 @@ interface TextProps {
     className?: string;
     fit?: boolean;
     size?: number;
+    /** Draws a 1 game pixel outline in this color around each glyph. */
+    outline?: string;
 }
-export function Text({ className, children = null, fit, size = 9 }: TextProps) {
+export function Text({ className, children = null, fit, size = 9, outline }: TextProps) {
     const innerSize = fit ? 1 : size;
     const wrapper = (content: JSX.Element) => {
         if (fit) return <Fit size={size}>{content}</Fit>;
@@ -50,5 +52,14 @@ export function Text({ className, children = null, fit, size = 9 }: TextProps) {
 
     return wrapper(<span className={classNames(styles.text, className, {
         [styles.fit]: fit,
-    })} style={{ fontSize: `${innerSize}em` }}>{children}</span>);
+    })} style={{
+        fontSize: `${innerSize}em`,
+        textShadow: outline && outlineShadow(outline, 1 / size),
+    }}>{children}</span>);
+}
+
+/** Eight hard shadows one game pixel out (px is a game pixel in the text's em), for a solid outline. */
+function outlineShadow(color: string, px: number) {
+    const offsets = [-1, 0, 1].flatMap(x => [-1, 0, 1].map(y => [x, y])).filter(([x, y]) => x || y);
+    return offsets.map(([x, y]) => `${x * px}em ${y * px}em 0 ${color}`).join(', ');
 }

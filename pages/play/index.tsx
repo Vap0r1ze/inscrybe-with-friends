@@ -3,6 +3,7 @@ import classNames from 'classnames';
 import { Button } from '@/components/inputs/Button';
 import { Box } from '@/components/ui/Box';
 import { Text } from '@/components/ui/Text';
+import { Asset } from '@/components/sprites/Asset';
 import { trpc } from '@/lib/trpc';
 import { ChallengeRow, EndedGameRow, LiveGameRow, useGameActions } from '@/components/play/GameRows';
 import { useRouter } from 'next/router';
@@ -86,17 +87,10 @@ export default function Play() {
                 {empty && <Text className={styles.muted}>No games yet</Text>}
                 {actions.error && <Text className={styles.error}>{actions.error}</Text>}
             </Box>
-            <Box className={styles.panel}>
-                <Text size={16}>Decks</Text>
-                <div className={styles.menuBtns}>
-                    <Button className={styles.menuBtn} onClick={() => router.push('/play/edit-decks')}>
-                        <Text size={12}>Edit Decks</Text>
-                    </Button>
-                    <Button className={styles.menuBtn} onClick={() => router.push('/play/playtest')}>
-                        <Text size={12}>Playtest</Text>
-                    </Button>
-                </div>
-            </Box>
+            <Button className={styles.editDecks} onClick={() => router.push('/play/edit-decks')}>
+                <span className={styles.pencil}><Asset path="/assets/pencil.png" /></span>
+                <Text size={12} outline="var(--flow)">Edit Decks</Text>
+            </Button>
         </div>
     </div>;
 }
