@@ -1,7 +1,7 @@
 .page {
     color: var(--ui);
     text-align: left;
-    padding: 8em;
+    padding: 4em 8em 8em;
     display: flex;
     flex-direction: column;
     gap: 8em;
@@ -39,14 +39,21 @@
 .panelHead { padding: 0 4em; display: flex; flex-direction: column; align-items: flex-start; gap: 2em; }
 .panelSub { color: #4a5530; }
 
-.scenarios { width: 100em; flex: none; }
-.events { width: 120em; flex: none; }
+.side {
+    width: 150em;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8em;
+}
+.events { flex: 1; min-height: 0; }
+.events .list { max-height: 150em; }
 
 .list {
     display: flex;
     flex-direction: column;
     overflow-y: auto;
-    max-height: 260em;
+    max-height: 200em;
 }
 
 .row {
@@ -91,7 +98,7 @@
     position: relative;
     border: 1em solid #2a3320;
     background: #000;
-    height: 240em;
+    height: 205em;
     display: flex;
 }
 .client { flex: 1; min-width: 0; }
@@ -134,18 +141,6 @@
     padding: 2em 4em;
 }
 
-.filmstrip {
-    background: #0c140e;
-    border: 1em solid #2a3320;
-    padding: 6em;
-    display: flex;
-    flex-direction: column;
-    gap: 4em;
-}
-.frames { display: flex; gap: 4em; flex-wrap: wrap; }
-.frame { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 2em; }
-.frame img { width: 116em; image-rendering: pixelated; border: 1em solid #2a3320; }
-
 .modalBackdrop {
     position: fixed;
     inset: 0;
@@ -166,3 +161,9 @@
     color: var(--flow);
 }
 .modal .buttons { padding: 0 4em; }
+
+/* Show about ten options, then scroll. */
+.query > div:last-child {
+    max-height: 140em;
+    overflow-y: auto;
+}
