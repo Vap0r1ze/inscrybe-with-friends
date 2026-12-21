@@ -155,7 +155,7 @@ export const Board = memo(function Board() {
                         )}
                         <AnimatePresence initial={false}>
                             {card && (
-                                <PlayedCard lane={i} key="player">
+                                <PlayedCard lane={i} uid={card.uid} key={card.uid ?? 'player'}>
                                     <CardSprite
                                         print={prints[card.print]}
                                         state={card.state}
@@ -198,7 +198,7 @@ export const Board = memo(function Board() {
                     })}>
                         <AnimatePresence initial={false}>
                             {card && (
-                                <PlayedCard lane={i} opposing key="opposing">
+                                <PlayedCard lane={i} uid={card.uid} opposing key={card.uid ?? 'opposing'}>
                                     {card && <CardSprite
                                         print={prints[card.print]}
                                         state={card.state}
