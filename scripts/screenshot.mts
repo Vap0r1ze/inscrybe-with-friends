@@ -22,8 +22,21 @@ const { values, positionals } = parseArgs({
 });
 
 // Playwright is not a project dependency: it is expected as a global install,
-// found through NODE_PATH or npm's global root.
-type Playwright = typeof import('playwright');
+// found through NODE_PATH or npm's global root. These types cover only what this script uses.
+type Page = {
+    on(event: 'pageerror', listener: (err: Error) => void): void
+    goto(url: string, options?: { waitUntil?: 'networkidle', timeout?: number }): Promise<unknown>
+    evaluate<Arg, Result>(fn: (arg: Arg) => Promise<Result>, arg: Arg): Promise<Result>
+    addStyleTag(options: { content: string }): Promise<unknown>
+    waitForTimeout(ms: number): Promise<void>
+    screenshot(options: { path: string }): Promise<unknown>
+};
+type Browser = {
+    newPage(options: { viewport: { width: number, height: number } }): Promise<Page>
+    close(): Promise<void>
+};
+type BrowserType = { launch(): Promise<Browser> };
+type Playwright = Record<'chromium' | 'firefox' | 'webkit', BrowserType>;
 function loadPlaywright(): Playwright | null {
     const roots = [import.meta.url];
     try {
