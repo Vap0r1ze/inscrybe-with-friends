@@ -213,8 +213,6 @@ async function fillEvent(tick: FightTick, event: Event) {
         const card = initCardFromPrint(prints, printId);
         event.card = card;
     } else if (event.type === 'attack') {
-        const target = tick.fight.field[event.to[0]][event.to[1]];
-        if (target?.state.flipped) event.direct = true;
         event.damage ??= getCardPower(prints, tick.fight, event.from)!;
     } else if (event.type === 'move') {
         const [toSide, toLane] = event.to;
@@ -292,6 +290,9 @@ async function settleEvents(tick: FightTick) {
             tick.logger?.debug('Event was invalid!');
             continue;
         };
+
+        // Attacks pass over a submerged card, so none of the effects of striking it should run
+        if (event.type === 'attack' && tick.fight.field[event.to[0]][event.to[1]]?.state.flipped) event.direct = true;
 
         const targets = getTargets(tick.fight, event);
 

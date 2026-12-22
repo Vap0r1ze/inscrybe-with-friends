@@ -216,18 +216,20 @@ export const combatSigils = {
     vampiric: defineSigil({
         name: 'Vampiric',
         description: 'When this card attacks another, it heals for the amount of damage dealt.',
+        // Sharp Quills hits back first, so it can kill this card before it heals
+        runAfter: ['sharp'],
         runAs: 'played',
-        postSettle: {
+        // Runs before the hit lands, while the target still has the health it's about to lose
+        preSettleRead: {
             attack(event) {
                 if (event.direct) return;
 
                 const target = this.getCardState(event.to);
                 if (!target) return;
-                const targetHealth = target.health;
-                const healAmount = Math.min(targetHealth, event.damage!);
+                const damage = event.damage ?? this.getPower(event.from)!;
                 this.createEvent('heal', {
                     pos: this.fieldPos,
-                    amount: healAmount,
+                    amount: Math.min(target.health, damage),
                 });
             },
         },

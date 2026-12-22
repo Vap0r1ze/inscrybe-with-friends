@@ -1,15 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { Sigil } from '@/lib/defs/sigils';
 import { Scenario, scenario } from './harness';
 
 // Interactions the sigil descriptions don't settle, with the rulings Justice confirmed.
-// `it.fails` marks a ruling the engine doesn't follow yet: it passes while the bug is there,
-// and should become a normal `it` once the engine is fixed.
 
 const ringBell = (s: Scenario) => s.act(s.fight.turn.side, { type: 'bellRing' });
 
 describe('Double Death', () => {
-    // Bug: each death adds a copy, so you get two.
-    it.fails('with Unkillable, puts only one copy in your hand', async () => {
+    it('with Unkillable, puts only one copy in your hand', async () => {
         const s = scenario({ field: { player: ['necromancer', 'cockroach'] } });
         await s.act('player', { type: 'hammer', lane: 1 });
         expect(s.hand('player')).toEqual(['cockroach']);
@@ -92,16 +90,14 @@ describe('Gem Dependant', () => {
         expect(s.printAt('player', 1)).toBeNull();
     });
 
-    // Bug: it checks whenever any card is played, not just itself.
-    it.fails('does not check when another card is played', async () => {
+    it('does not check when another card is played', async () => {
         const s = scenario({ hands: { player: ['squirrel'] }, field: { player: ['moxO', 'gemFiend'] } });
         await s.act('player', { type: 'hammer', lane: 0 });
         await s.act('player', { type: 'play', card: 0, lane: 3 });
         expect(s.printAt('player', 1)).toBe('gemFiend');
     });
 
-    // Bug: it checks at the end of every turn, not just its owner's.
-    it.fails('does not check at the end of the opponent\'s turn', async () => {
+    it('does not check at the end of the opponent\'s turn', async () => {
         const s = scenario({ field: { opposing: [null, 'gemFiend'] } });
         await ringBell(s);
         const types = s.events.map(e => e.type === 'phase' ? `phase:${e.phase}` : e.type);
@@ -120,12 +116,59 @@ describe('scale', () => {
 
 describe('Vampiric', () => {
     // Ruling: a killing blow heals only as much health as the target had left.
-    // Bug: it reads the target's health after the hit, so a killing blow heals nothing.
-    it.fails('on a killing blow heals as much as the target had left', async () => {
+    it('on a killing blow heals as much as the target had left', async () => {
         const s = scenario({ field: { player: ['grizzly'], opposing: ['stoat'] } });
         s.addSigils('player', 0, 'vampiric');
         s.at('player', 0)!.state.health = 1;
         await ringBell(s);
         expect(s.at('player', 0)!.state.health).toBe(4);
+    });
+
+    it('still dies to Sharp Quills before it can heal', async () => {
+        const s = scenario({ field: { player: ['grizzly'], opposing: ['urayuli'] } });
+        s.addSigils('player', 0, 'vampiric');
+        s.addSigils('opposing', 0, 'sharp');
+        s.at('player', 0)!.state.health = 1;
+        await ringBell(s);
+        expect(s.printAt('player', 0)).toBeNull();
+    });
+
+    it('works the same when the opponent attacks', async () => {
+        const s = scenario({ turn: 'opposing', field: { player: ['urayuli'], opposing: ['grizzly'] } });
+        s.addSigils('opposing', 0, 'vampiric');
+        s.addSigils('player', 0, 'sharp');
+        s.at('opposing', 0)!.state.health = 1;
+        await ringBell(s);
+        expect(s.printAt('opposing', 0)).toBeNull();
+    });
+});
+
+describe('Waterborne', () => {
+    /** Attacks a submerged Urayuli with a Grizzly, giving each side extra sigils. */
+    async function attackSubmerged({ attacker = [], submerged = [] }: { attacker?: Sigil[], submerged?: Sigil[] }) {
+        const s = scenario({ field: { player: ['grizzly'], opposing: ['urayuli'] } });
+        s.addSigils('player', 0, ...attacker);
+        s.addSigils('opposing', 0, ...submerged);
+        s.at('opposing', 0)!.state.flipped = true;
+        await ringBell(s);
+        expect(s.at('opposing', 0)?.state.health).toBe(7);
+        expect(s.eventsOfType('attack')).toHaveLength(1);
+        expect(s.fight.points.player).toBe(4);
+        return s;
+    }
+
+    it('is not killed by Death Touch while submerged', async () => {
+        await attackSubmerged({ attacker: ['deathTouch'] });
+    });
+
+    it('does not heal a Vampiric attacker while submerged', async () => {
+        const s = await attackSubmerged({ attacker: ['vampiric'] });
+        expect(s.eventsOfType('heal')).toHaveLength(0);
+    });
+
+    it('does not use its own Sharp Quills, Bees Within, Repulsive or Mighty Leap while submerged', async () => {
+        const s = await attackSubmerged({ attacker: ['airborne'], submerged: ['sharp', 'beesWithin', 'voidDamage', 'mightyLeap'] });
+        expect(s.at('player', 0)!.state.health).toBe(5);
+        expect(s.hand('opposing')).toEqual([]);
     });
 });

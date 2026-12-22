@@ -4,7 +4,7 @@ import { ErrorType, FightError } from '../../engine/Errors';
 import { positions } from '../../engine/utils';
 import type { ReaderCardContext } from '../../engine/Effects';
 import type { FightSide } from '../../engine/Fight';
-import { defineSigil } from './define';
+import { defineSigil, isOwnerTurnEnd } from './define';
 
 /** Spends an activated sigil's cost, or throws if its owner can't afford it. */
 function payCost(ctx: ReaderCardContext, side: FightSide, resource: 'bones' | 'energy', cost: number) {
@@ -27,7 +27,7 @@ export const resourceSigils = {
         runAt: 'field',
         postSettle: {
             phase(event, [bones]) {
-                if (event.phase !== 'post-attack') return;
+                if (!isOwnerTurnEnd(this, event)) return;
                 this.createEvent('bones', {
                     side: this.side,
                     amount: bones,
@@ -202,15 +202,15 @@ export const resourceSigils = {
         params: ['number'],
         runAt: 'field',
         postSettle: {
-            phase(event) {
-                const [side] = this.fieldPos;
-                const { turn } = this.tick.fight;
-                if (turn.phase !== 'pre-turn' || turn.side !== side) return;
-                // TODO: check circuit
+            phase(event, [maxEnergy]) {
+                if (!isOwnerTurnEnd(this, event)) return;
+                const [side, lane] = this.fieldPos;
+                const circuit = getCircuit(this.prints, this.tick.fight.field[side]);
+                if (!circuit[lane]) return;
                 this.createEvent('energy', {
                     side,
                     amount: 0,
-                    total: 3,
+                    total: maxEnergy,
                 });
             },
         },

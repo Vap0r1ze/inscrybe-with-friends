@@ -1,12 +1,6 @@
-import { Event } from '../../engine/Events';
 import { ReaderCardContext } from '../../engine/Effects';
 import { cardCanPush } from '../../engine/utils';
-import { defineSigil } from './define';
-
-/** True at the end of the turn of the card's owner, after attacks. */
-function isOwnerTurnEnd(ctx: ReaderCardContext, event: Readonly<Event<'phase'>>) {
-    return event.phase === 'post-attack' && ctx.tick.fight.turn.side === ctx.side;
-}
+import { defineSigil, isOwnerTurnEnd } from './define';
 
 /** Moves the card one space in its direction, turning around if that space is taken or off the board. */
 function strafe(ctx: ReaderCardContext) {

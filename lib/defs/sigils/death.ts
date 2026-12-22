@@ -136,12 +136,12 @@ export const deathSigils = {
         description: 'If this card\'s owner controls no [tribe:mox|Mox] cards, this card perishes.',
         runAt: 'field',
         postSettle: {
-            play() {
-                perishWithoutMox(this);
+            play(event) {
+                if (this.isPlayed && !event.transient) perishWithoutMox(this);
             },
-            phase() {
-                if (this.tick.fight.turn.phase !== 'pre-turn' && this.tick.fight.turn.phase !== 'post-attack') return;
-                perishWithoutMox(this);
+            phase(event) {
+                if (this.tick.fight.turn.side !== this.side) return;
+                if (event.phase === 'pre-turn' || event.phase === 'post-attack') perishWithoutMox(this);
             },
         },
     }),

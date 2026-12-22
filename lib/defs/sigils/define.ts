@@ -1,6 +1,7 @@
 import { CardPos } from '../../engine/Card';
 import { SigilParam, SigilParamType } from '../../engine/constants';
-import { EffectTarget, EffectTriggers } from '../../engine/Effects';
+import { EffectTarget, EffectTriggers, ReaderCardContext } from '../../engine/Effects';
+import { Event } from '../../engine/Events';
 import { Buff } from '../buffs';
 
 /** The values a ruleset passes for a sigil's `params`, e.g. `['print']` becomes `[string]`. */
@@ -32,4 +33,9 @@ export interface SigilDef<P extends readonly SigilParamType[] = readonly SigilPa
  */
 export function defineSigil<const P extends readonly SigilParamType[] = []>(def: SigilDef<P>): SigilDef<P> {
     return def;
+}
+
+/** True at the end of the turn of the card's owner, after attacks. */
+export function isOwnerTurnEnd(ctx: ReaderCardContext, event: Readonly<Event<'phase'>>) {
+    return event.phase === 'post-attack' && ctx.tick.fight.turn.side === ctx.side;
 }

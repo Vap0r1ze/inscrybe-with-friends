@@ -170,7 +170,9 @@ export const cardSigils = {
         description: 'When this card perishes, a copy of it enters your hand.',
         runAs: 'played',
         preSettleRead: {
-            perish() {
+            perish(event) {
+                // Double Death's second death doesn't give another copy
+                if (event.cause === 'transient') return;
                 const card = this.initCard(this.card.print);
                 card.state.sigils = this.card.state.sigils;
                 // TODO - Redo this using a card print effect system
