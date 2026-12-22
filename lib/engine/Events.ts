@@ -2,7 +2,7 @@ import { pick } from 'lodash';
 import { rulesets } from '../defs/prints';
 import { Sigil } from '../defs/sigils';
 import { ActionReq, ActionRes } from './Actions';
-import { Card, CardPos, FieldPos, getCardPower, HandPos } from './Card';
+import { Card, CardPos, CardState, FieldPos, getCardPower, HandPos, withState } from './Card';
 import { FightTick } from './Tick';
 import { DeckType } from './Deck';
 import { FIGHT_SIDES, Fight, FightSide, Phase } from './Fight';
@@ -38,7 +38,11 @@ type EventMap = {
     points: { side: FightSide; amount: number };
 };
 
-// NOTE: assume the `fight` object is always dirty, clone any objects inside it before making state from it
+function changeCard(cards: (Card | null)[], idx: number, changes: Partial<CardState>) {
+    cards[idx] = withState(cards[idx]!, changes);
+}
+
+// NOTE: cards are shared with events and with copies of the fight, so replace them instead of changing them in place
 export const eventSettlers: {
     [T in Event['type']]: (fight: Fight<FightSide>, event: Event<T>) => void;
 } = {
@@ -80,13 +84,13 @@ export const eventSettlers: {
         const [toSide, toLane] = event.to;
         const target = fight.field[toSide][toLane];
         if (event.direct || !target) fight.points[event.from[0]] += event.damage;
-        else target.state.health = Math.max(0, target.state.health - event.damage);
+        else changeCard(fight.field[toSide], toLane, { health: Math.max(0, target.state.health - event.damage) });
     },
     shoot(fight, event) {
         const [toSide, toLane] = event.to;
         const target = fight.field[toSide][toLane];
         if (!target || target.state.flipped) return;
-        target.state.health = Math.max(0, target.state.health - event.damage);
+        changeCard(fight.field[toSide], toLane, { health: Math.max(0, target.state.health - event.damage) });
     },
     play(fight, event) {
         const [side, lane] = event.pos;
@@ -114,7 +118,7 @@ export const eventSettlers: {
         const [fromSide, fromLane] = event.from;
         const [toSide, toLane] = event.to;
         const card = fight.field[fromSide][fromLane]!;
-        if (event.turnAround) card.state.backward = !card.state.backward;
+        if (event.turnAround) changeCard(fight.field[fromSide], fromLane, { backward: !card.state.backward });
         if (event.failed) return;
         fight.field[toSide][toLane] = fight.field[fromSide][fromLane];
         fight.field[fromSide][fromLane] = null;
@@ -123,7 +127,7 @@ export const eventSettlers: {
         const [fromSide, fromLane] = event.from;
         const lanes = fight.field[fromSide];
         const card = lanes[fromLane]!;
-        if (event.turnAround) card.state.backward = !card.state.backward;
+        if (event.turnAround) changeCard(lanes, fromLane, { backward: !card.state.backward });
         if (event.failed) return;
 
         // get hole for abs(dx) === 1
@@ -138,28 +142,30 @@ export const eventSettlers: {
     heal(fight, event) {
         const [side, lane] = event.pos;
         const card = fight.field[side][lane]!;
-        card.state.health += event.amount;
+        changeCard(fight.field[side], lane, { health: card.state.health + event.amount });
     },
     stats(fight, event) {
         const [side, lane] = event.pos;
         const card = fight.field[side][lane]!;
-        if (event.power != null) card.state.power = event.power;
+        const changes: Partial<CardState> = {};
+        if (event.power != null) changes.power = event.power;
         if (event.health != null) {
             const gained = event.health - card.state.health;
-            if (gained > 0) card.state.bonusHealth = (card.state.bonusHealth ?? 0) + gained;
-            card.state.health = event.health;
+            if (gained > 0) changes.bonusHealth = (card.state.bonusHealth ?? 0) + gained;
+            changes.health = event.health;
         }
+        changeCard(fight.field[side], lane, changes);
     },
     activate(fight, event) {},
     newSigil(fight, event) {
         const [area, [side, idx]] = event.pos;
-        const card = area === 'field' ? fight.field[side][idx]! : fight.hands[side][idx];
-        card.state.sigils.push(event.sigil);
+        const cards = area === 'field' ? fight.field[side] : fight.hands[side];
+        changeCard(cards, idx, { sigils: [...cards[idx]!.state.sigils, event.sigil] });
     },
     flip(fight, event) {
         const [side, lane] = event.pos;
         const card = fight.field[side][lane]!;
-        card.state.flipped = !card.state.flipped;
+        changeCard(fight.field[side], lane, { flipped: !card.state.flipped });
     },
     request(fight, event) {
         fight.waitingFor = pick(event, ['side', 'req']);

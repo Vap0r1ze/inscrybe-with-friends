@@ -1,8 +1,8 @@
 import { DECK_TYPES, DeckType } from '../engine/Deck';
 import { Event, translateEvent } from '../engine/Events';
 import { Fight, FightSide, translateFight } from '../engine/Fight';
-import { FightHost } from '../engine/Host';
-import { viewFight } from '../engine/replay';
+import { FightHost, copyFight } from '../engine/Host';
+import { swapSides } from '../engine/replay';
 import type { Sigil } from '../defs/sigils';
 import { clone, fromEntries } from '../utils';
 
@@ -28,12 +28,12 @@ function hideEvent(event: Event, side: FightSide): Event[] {
 
 export function getSeatView<Side extends FightSide>(host: FightHost, side: Side): SeatView<Side> {
     const { waitingFor } = host;
+    const seen = translateFight(host.fight, side, host.decks) as Fight<FightSide>;
     const [event] = waitingFor?.side === side ? hideEvent(waitingFor.event, side) : [];
     return {
         side,
-        // translateFight hides things and puts `side` at the bottom, viewFight puts the sides back, and clone
-        // drops the keys left empty for the opponent
-        fight: clone(viewFight(translateFight(host.fight, side, host.decks) as Fight<FightSide>, side) as Fight<Side>),
+        // translateFight hides things and puts `side` at the bottom, so put the sides back
+        fight: copyFight(side === 'player' ? seen : swapSides(seen)) as Fight<Side>,
         left: fromEntries(DECK_TYPES.map(type => [type, host.decks[side][type].slice().sort((a, b) => a - b)])),
         pending: event ? {
             event,

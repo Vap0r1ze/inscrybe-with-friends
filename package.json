@@ -60,6 +60,7 @@
     "@types/seed-random": "^2.2.1",
     "@types/toposort": "^2.0.3",
     "dotenv-cli": "^7.2.1",
+    "esbuild": "^0.28.2",
     "eslint": "^9.39.5",
     "eslint-config-next": "15.3.8",
     "eslint-plugin-unused-imports": "^4.4.1",

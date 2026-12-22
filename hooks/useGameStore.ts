@@ -29,7 +29,7 @@ interface GameStore {
 
     createTick(gameId: string): FightTick,
     /** Runs one engine step on a local game's host as its current side, saves it, and sends the packet to the client. */
-    runLocal(gameId: string, run: (tick: FightTick, side: FightSide) => Promise<FightPacket>): Promise<void>,
+    runLocal(gameId: string, run: (tick: FightTick, side: FightSide) => FightPacket | Promise<FightPacket>): Promise<void>,
     startHost(gameId: string): Promise<void>,
     sendLocalAction(gameId: string, action: Action): Promise<void>,
     sendLocalResponse(gameId: string, res: ActionRes): Promise<void>,

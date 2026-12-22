@@ -1,5 +1,5 @@
 import { rulesets } from '../defs/prints';
-import { getCardPower } from '../engine/Card';
+import { BuffSource, getCardPower } from '../engine/Card';
 import { Fight, FightSide } from '../engine/Fight';
 import { oppositeSide } from '../engine/utils';
 
@@ -18,7 +18,7 @@ function getStrikes(sigils: readonly string[], lane: number): number[] {
  * How much damage `side` would deal directly if it attacked with the board as it is now. This follows the sigils that
  * decide what gets blocked, but not the ones that change the board halfway, so it's an estimate.
  */
-export function getDirectDamage(fight: Fight<FightSide>, side: FightSide): number {
+export function getDirectDamage(fight: Fight<FightSide>, side: FightSide, buffSources?: BuffSource[]): number {
     const { prints } = rulesets[fight.opts.ruleset];
     const { lanes } = fight.opts;
     // A submerged card blocks nothing
@@ -28,7 +28,7 @@ export function getDirectDamage(fight: Fight<FightSide>, side: FightSide): numbe
 
     let direct = 0;
     for (const [lane, card] of fight.field[side].entries()) {
-        const power = card && getCardPower(prints, fight, [side, lane]);
+        const power = card && getCardPower(prints, fight, [side, lane], buffSources);
         if (!power) continue;
         const { sigils } = card.state;
         const isAirborne = sigils.includes('airborne');

@@ -118,7 +118,7 @@ export const cardSigils = {
                         choices: this.tick.host.decks[this.side].main.slice().sort((a, b) => a - b),
                     }];
                 },
-                async onResponse(event, res: ActionRes<'chooseDraw'>, req: ActionReq<'chooseDraw'>) {
+                onResponse(event, res: ActionRes<'chooseDraw'>, req: ActionReq<'chooseDraw'>) {
                     if (!req.choices.includes(res.idx)) throw FightError.create(ErrorType.InvalidAction, 'Cannot draw card that is not in deck');
                     const side = event.pos[0];
                     this.createEvent('draw', {

@@ -1,5 +1,5 @@
 import { DeckType, ShuffledDecks } from '../engine/Deck';
-import { FIGHT_SIDES, Fight, FightSide } from '../engine/Fight';
+import { FIGHT_SIDES, Fight, FightSide, PlayerState } from '../engine/Fight';
 import { ActionReq } from './Actions';
 import { Sigil } from '../defs/sigils';
 import { Event } from './Events';
@@ -36,6 +36,44 @@ export function createFightHost(fight: Fight<FightSide>, seed?: string): FightHo
         nextUid: 0,
         ...(seed != null && { seed, rolls: 0 }),
         waitingFor: null,
+    };
+}
+
+const copyPlayer = (player: PlayerState): PlayerState => ({
+    ...player,
+    energy: [...player.energy],
+    deckSizes: { ...player.deckSizes },
+});
+
+/** A copy that can be played on without touching the original. Cards, deck lists and rules never change, so both share them. */
+export function copyFight<Side extends FightSide>(fight: Fight<Side>): Fight<Side> {
+    const { points, turn, field, players, mustPlay, decks } = fight;
+    const hands: Fight<Side>['hands'] = { ...fight.hands };
+    for (const side in hands) hands[side] = hands[side].slice();
+    return {
+        ...fight,
+        points: { ...points },
+        turn: { ...turn },
+        field: { player: field.player.slice(), opposing: field.opposing.slice() },
+        players: { player: copyPlayer(players.player), opposing: copyPlayer(players.opposing) },
+        mustPlay: { ...mustPlay },
+        hands,
+        decks: { ...decks },
+    };
+}
+
+/** The same for a whole host. Much faster than `clone`, for bots that try out a lot of moves. */
+export function copyHost(host: FightHost): FightHost {
+    const { fight, decks: { player, opposing }, backlog } = host;
+    return {
+        ...host,
+        fight: copyFight(fight),
+        decks: {
+            player: { main: player.main.slice(), side: player.side.slice() },
+            opposing: { main: opposing.main.slice(), side: opposing.side.slice() },
+        },
+        // Settling an event fills in details like its damage
+        backlog: backlog.map(event => ({ ...event })),
     };
 }
 

@@ -1,6 +1,5 @@
-import { sum } from 'lodash';
 import { rulesets } from '../defs/prints';
-import { Card, CardPrint, getCardPower, initCardFromPrint } from '../engine/Card';
+import { BuffSource, Card, CardPrint, Cost, getBuffSources, getCardPower, initCardFromPrint } from '../engine/Card';
 import { FIGHT_SIDES, Fight, FightSide } from '../engine/Fight';
 import { getBloods, getMoxes } from '../engine/field';
 import { oppositeSide } from '../engine/utils';
@@ -83,35 +82,42 @@ function scoreBody(prints: Prints, { print, state }: Card, power: number, weight
 
 const basePower = ({ state }: Card) => typeof state.power === 'number' ? state.power : 1;
 
-/** How close a side is to paying for a card in its hand: 1 when it can next turn, less the further off it is. */
-function getPayable(prints: Prints, fight: Fight<FightSide>, side: FightSide, card: Card): number {
-    const { cost } = prints[card.print];
-    if (!cost) return 1;
-    const { bones, energy } = fight.players[side];
-    const cards = [...fight.field[side], ...fight.hands[side].filter(other => other !== card && !prints[other.print].cost)];
-    switch (cost.type) {
-        case 'blood': return Math.min(1, getBloods(prints, cards) / cost.amount);
-        case 'bone': return Math.min(1, (bones + 1) / cost.amount);
-        case 'energy': return Math.max(0, Math.min(1, 1 - (cost.amount - energy[1] - 1) / 4));
-        case 'mox': return (getMoxes(cards) & cost.needs) === cost.needs ? 1 : 0.2;
-    }
-}
-
 function scoreHand(prints: Prints, fight: Fight<FightSide>, side: FightSide, weights: ScoreWeights): number {
-    let gems = getMoxes(fight.field[side]);
-    const values = fight.hands[side].map(card => {
+    const hand = fight.hands[side];
+    const { bones, energy } = fight.players[side];
+    // What the side can pay with next turn: free cards can still be played first
+    const free = hand.filter(card => !prints[card.print].cost);
+    const bloods = getBloods(prints, fight.field[side]) + getBloods(prints, free);
+    const fieldMoxes = getMoxes(fight.field[side]);
+    const moxes = fieldMoxes | getMoxes(free);
+    /** How close the side is to paying for a card: 1 when it can next turn, less the further off it is. */
+    const getPayable = (cost?: Cost): number => {
+        switch (cost?.type) {
+            case 'blood': return Math.min(1, bloods / cost.amount);
+            case 'bone': return Math.min(1, (bones + 1) / cost.amount);
+            case 'energy': return Math.max(0, Math.min(1, 1 - (cost.amount - energy[1] - 1) / 4));
+            case 'mox': return (moxes & cost.needs) === cost.needs ? 1 : 0.2;
+            default: return 1;
+        }
+    };
+
+    let gems = fieldMoxes;
+    const values = hand.map(card => {
         // Another gem of a color it already has only helps once that one is gone
         const given = getMoxes([card]);
         const isSpare = given !== 0 && (given & ~gems) === 0;
         gems |= given;
         if (isSpare) return 0;
         const value = weights.handValue * scoreBody(prints, card, basePower(card), weights);
-        return weights.handCard + value * getPayable(prints, fight, side, card);
+        return weights.handCard + value * getPayable(prints[card.print].cost);
     });
-    return sum(values.sort((a, b) => b - a).slice(0, MAX_USEFUL.handCards));
+    values.sort((a, b) => b - a);
+    let score = 0;
+    for (let i = 0; i < values.length && i < MAX_USEFUL.handCards; i++) score += values[i];
+    return score;
 }
 
-function scoreSide(fight: Fight<FightSide>, side: FightSide, weights: ScoreWeights): number {
+function scoreSide(fight: Fight<FightSide>, side: FightSide, weights: ScoreWeights, buffSources: BuffSource[]): number {
     const { prints } = rulesets[fight.opts.ruleset];
     const player = fight.players[side];
     const facing = fight.field[oppositeSide(side)];
@@ -121,13 +127,15 @@ function scoreSide(fight: Fight<FightSide>, side: FightSide, weights: ScoreWeigh
         + scoreHand(prints, fight, side, weights)
         + weights.bone * Math.min(MAX_USEFUL.bones, player.bones)
         + weights.maxEnergy * player.energy[1];
-    for (const [lane, card] of fight.field[side].entries()) {
+    const field = fight.field[side];
+    for (let lane = 0; lane < field.length; lane++) {
+        const card = field[lane];
         if (!card) continue;
-        const power = getCardPower(prints, fight, [side, lane]) ?? 0;
+        const power = getCardPower(prints, fight, [side, lane], buffSources) ?? 0;
         score += scoreBody(prints, card, power, weights);
         if (!facing[lane] || card.state.sigils.includes('airborne')) score += weights.openPower * power;
     }
-    const moxes = getMoxes(fight.field[side]);
+    const moxes = getMoxes(field);
     for (let gem = moxes; gem; gem >>= 1) if (gem & 1) score += weights.gem;
     return score;
 }
@@ -148,7 +156,8 @@ function scoreThreat(fight: Fight<FightSide>, weights: ScoreWeights): number {
 export function scoreFight(fight: Fight<FightSide>, side: FightSide, weights = DEFAULT_WEIGHTS): number {
     const loser = getLoser(fight);
     if (loser) return loser === side ? -WIN_SCORE : WIN_SCORE;
-    return scoreSide(fight, side, weights) - scoreSide(fight, oppositeSide(side), weights);
+    const buffSources = getBuffSources(fight);
+    return scoreSide(fight, side, weights, buffSources) - scoreSide(fight, oppositeSide(side), weights, buffSources);
 }
 
 /**

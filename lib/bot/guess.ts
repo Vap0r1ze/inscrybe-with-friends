@@ -1,8 +1,9 @@
-import { rulesets } from '../defs/prints';
+import { memoize } from 'lodash';
+import { RulesetId, rulesets } from '../defs/prints';
 import { Card, getSideDeckPrintIds, initCardFromPrint } from '../engine/Card';
 import { DeckCards } from '../engine/Deck';
 import { FIGHT_SIDES, Fight, FightSide } from '../engine/Fight';
-import { FightHost } from '../engine/Host';
+import { FightHost, copyFight } from '../engine/Host';
 import { oppositeSide } from '../engine/utils';
 import { clone, shuffle } from '../utils';
 import { SeatView } from './view';
@@ -17,23 +18,36 @@ const GUESSED_PILES = { main: 10, side: 5 };
 /** How often a card in the opponent's hand is assumed to come from their side deck. */
 const SIDE_CARD_CHANCE = 0.35;
 
+// Remembered, since bots guess before every move
+const getSideCards = memoize((ruleset: RulesetId) => (
+    Object.values(rulesets[ruleset].sideDecks).map(sideDeck => getSideDeckPrintIds(sideDeck)[0])
+));
+/** Cards that are free or have one of these costs, or every card without any. `costs` is a list like "blood,bone". */
+const getPool = memoize((ruleset: RulesetId, costs: string) => {
+    const { prints } = rulesets[ruleset];
+    const types: string[] = costs ? costs.split(',') : [];
+    return Object.keys(prints).filter(id => {
+        const { banned, cost } = prints[id];
+        return !banned && (!cost || !types.length || types.includes(cost.type));
+    });
+}, (ruleset, costs) => `${ruleset}:${costs}`);
+
 /**
  * A whole game that fits what this seat can see: the opponent's cards, both pile orders and all future dice are
  * made up. Bots plan on these instead of the real game.
  */
 export function guessHost<Side extends FightSide>({ side, fight: seen, left, pending }: SeatView<Side>, rand: Rand): FightHost {
-    const { prints, sideDecks } = rulesets[seen.opts.ruleset];
+    const { prints } = rulesets[seen.opts.ruleset];
     // The opponent's half is missing until it's filled in below
-    const fight = clone(seen) as Fight<FightSide>;
+    const fight = copyFight(seen) as Fight<FightSide>;
     const them = oppositeSide(side);
 
     const theirCards = fight.field[them].flatMap(card => card ? [card.print] : []);
-    const sideCards = Object.values(sideDecks).map(sideDeck => getSideDeckPrintIds(sideDeck)[0]);
+    const sideCards = getSideCards(seen.opts.ruleset);
     const theirSideCard = theirCards.find(id => sideCards.includes(id)) ?? pickOne(sideCards, rand);
     // Most decks stick to a cost or two, so cards like the ones on their board are likelier
-    const playable = Object.keys(prints).filter(id => !prints[id].banned);
     const costs = new Set(theirCards.flatMap(id => prints[id].cost?.type ?? []));
-    const pool = costs.size ? playable.filter(id => !prints[id].cost || costs.has(prints[id].cost.type)) : playable;
+    const pool = getPool(seen.opts.ruleset, [...costs].sort().join());
     // Starvation is only dealt to a player whose opponent has run out of cards
     const ranOut = (fight.players[side].starvations ?? 0) > 0;
     const theirDeck: DeckCards = ranOut ? { main: [], side: [] } : {

@@ -1,15 +1,14 @@
+import { isEqual } from 'lodash';
 import { PlayerMessage } from '../engine/Actions';
 import { Card } from '../engine/Card';
 import { DECK_TYPES, DeckType } from '../engine/Deck';
-import { FightError } from '../engine/Errors';
-import { FIGHT_SIDES, FightSide } from '../engine/Fight';
-import { FightHost, createTick } from '../engine/Host';
+import { FIGHT_SIDES, FightSide, PlayerState } from '../engine/Fight';
+import { FightHost } from '../engine/Host';
 import { getLegalMoves } from '../engine/moves';
-import { shuffleDecks } from '../engine/random';
-import { handleMessage } from '../engine/Tick';
 import { oppositeSide } from '../engine/utils';
 import { Rand, guessHost, pickOne } from './guess';
 import { ScoreWeights, WIN_SCORE, getLoser, scoreFight, scoreTurnEnd } from './score';
+import { TriedMoves, canShare, tryMove, tryMoveOnce } from './tryMove';
 import { SeatView } from './view';
 
 export interface BotSettings {
@@ -30,6 +29,7 @@ export interface BotSettings {
 interface Line {
     first: PlayerMessage;
     end: FightHost;
+    tried: TriedMoves | null;
     score: number;
 }
 
@@ -41,92 +41,102 @@ const isBell = (move: PlayerMessage) => move.type === 'action' && move.action.ty
 /** Ending the turn early and hammering your own card for nothing look broken, not careless. */
 const isOddMistake = (move: PlayerMessage) => isBell(move) || move.type === 'action' && move.action.type === 'hammer';
 
-/** Which moves lead to the same place as others tried already, so only one of them is worth looking into. */
-function isRepeat(host: FightHost, side: FightSide, move: PlayerMessage, seen: Set<string>) {
-    let what: unknown;
-    const { hands, decks } = host.fight;
-    if (move.type === 'response' && move.res.type === 'chooseDraw') what = decks[side].main[move.res.idx];
-    else if (move.type === 'action' && move.action.type === 'play') {
-        const { print, state } = hands[side][move.action.card];
-        what = [print, state, move.action.lane, move.action.sacs];
-    } else return false;
-    const key = JSON.stringify(what);
-    if (seen.has(key)) return true;
-    seen.add(key);
-    return false;
+/** Whether two cards are the same apart from their uid. */
+function isSameCard(a: Card | null, b: Card | null): boolean {
+    if (a === b) return true;
+    if (!a || !b || a.print !== b.print) return false;
+    const [s, t] = [a.state, b.state];
+    return s === t || s.health === t.health && s.power === t.power && !s.flipped === !t.flipped && !s.backward === !t.backward
+        && !s.evolved === !t.evolved && (s.bonusHealth ?? 0) === (t.bonusHealth ?? 0)
+        && s.growth?.[0] === t.growth?.[0] && s.growth?.[1] === t.growth?.[1]
+        && s.sigils.length === t.sigils.length && s.sigils.every((sigil, i) => sigil === t.sigils[i]);
 }
 
-function getUsefulMoves(host: FightHost, side: FightSide): PlayerMessage[] {
-    const seen = new Set<string>();
-    return getLegalMoves(host.fight, side).filter(move => !isRepeat(host, side, move, seen));
+/** Legal moves, without those that do the same as one before them, like playing the other of two equal cards. */
+function getUsefulMoves({ fight }: FightHost, side: FightSide): PlayerMessage[] {
+    const hand = fight.hands[side];
+    const deck = fight.decks[side].main;
+    // Equal cards can be played in the same ways, so only the first of them counts
+    const isFirst = hand.map((card, i) => hand.findIndex(other => isSameCard(card, other)) === i);
+    const drawn = new Set<string>();
+    return getLegalMoves(fight, side).filter(move => {
+        if (move.type === 'action') return move.action.type !== 'play' || fight.mustPlay[side] != null || isFirst[move.action.card];
+        if (move.res.type !== 'chooseDraw') return true;
+        const print = deck[move.res.idx];
+        if (drawn.has(print)) return false;
+        drawn.add(print);
+        return true;
+    });
 }
 
-/** Like `clone`, but quicker than going through JSON. */
-function copyData<T>(data: T): T {
-    if (typeof data !== 'object' || data === null) return data;
-    if (Array.isArray(data)) return data.map(copyData) as T;
-    const copy: Record<string, unknown> = {};
-    for (const key in data) copy[key] = copyData(data[key]);
-    return copy as T;
+function hasSameCards(a: readonly Card[], b: readonly Card[]) {
+    const left = b.slice();
+    return a.length === b.length && a.every(card => {
+        const i = left.findIndex(other => isSameCard(card, other));
+        if (i >= 0) left.splice(i, 1);
+        return i >= 0;
+    });
 }
 
-/** Deck lists and rules never change, so copies share them. This is the search's busiest function. */
-function copyHost(host: FightHost): FightHost {
-    const { decks, opts, ...fight } = host.fight;
-    const copy = copyData({ ...host, fight });
-    return { ...copy, fight: { ...copy.fight, decks, opts } };
-}
+const isSamePlayer = (a: PlayerState, b: PlayerState) => (
+    a.deaths === b.deaths && a.bones === b.bones && a.energy[0] === b.energy[0] && a.energy[1] === b.energy[1]
+    && a.handSize === b.handSize && a.turnHammers === b.turnHammers && (a.starvations ?? 0) === (b.starvations ?? 0)
+    && DECK_TYPES.every(type => a.deckSizes[type] === b.deckSizes[type])
+);
 
-/** The game after a move, or null if the move breaks. Leaves `host` alone. */
-async function tryMove(host: FightHost, side: FightSide, move: PlayerMessage): Promise<FightHost | null> {
-    const next = copyHost(host);
-    try {
-        await handleMessage(createTick(next, { adapter: shuffleDecks }), side, move);
-        return next;
-    } catch (err) {
-        if (err instanceof FightError) return null;
-        throw err;
+/** A number that is the same for boards that are the same, and mostly differs for the rest. Quicker than comparing them all. */
+function getBoardKey({ fight }: FightHost): number {
+    let key = 0;
+    for (const side of FIGHT_SIDES) {
+        const { bones, energy, handSize } = fight.players[side];
+        key = Math.imul(key, 31) + bones + 17 * energy[0] + 131 * handSize | 0;
+        for (const card of fight.field[side])
+            key = Math.imul(key, 31) + (card ? 1 + card.state.health + 7 * card.state.sigils.length + 61 * card.print.length : 0) | 0;
     }
+    return key;
 }
 
-/** The same for two boards that only differ in how they came about. */
-function describeBoard({ fight }: FightHost, side: FightSide): string {
-    const describe = (card: Card | null) => card && [card.print, card.state];
-    return JSON.stringify([
-        FIGHT_SIDES.map(s => fight.field[s].map(describe)),
-        fight.hands[side].map(card => JSON.stringify(describe(card))).sort(),
-        fight.mustPlay[side] == null ? null : fight.hands[side][fight.mustPlay[side]].print,
-        fight.points, fight.players, fight.turn, fight.waitingFor,
-    ]);
+/** Whether two games only differ in how they came about, and in what `side` can't see. */
+function isSameBoard({ fight: a }: FightHost, { fight: b }: FightHost, side: FightSide): boolean {
+    const getMustPlay = ({ mustPlay, hands }: typeof a) => mustPlay[side] == null ? null : hands[side][mustPlay[side]].print;
+    return FIGHT_SIDES.every(s => a.field[s].every((card, lane) => isSameCard(card, b.field[s][lane])))
+        && hasSameCards(a.hands[side], b.hands[side])
+        && getMustPlay(a) === getMustPlay(b)
+        && a.turn.side === b.turn.side && a.turn.phase === b.turn.phase
+        && FIGHT_SIDES.every(s => a.points[s] === b.points[s] && isSamePlayer(a.players[s], b.players[s]))
+        && isEqual(a.waitingFor, b.waitingFor);
 }
 
 /**
  * Plays out one side's turn in many ways, keeping only the most promising lines after each move (a beam search).
  * Every line it returns goes up to the end of the turn, or of the game. Best first.
  */
-async function searchTurn(root: FightHost, side: FightSide, { depth, width, weights }: BotSettings): Promise<Line[]> {
+function searchTurn(root: FightHost, side: FightSide, { depth, width, weights }: BotSettings, tried: TriedMoves | null = null): Line[] {
     type Step = Omit<Line, 'first'> & { first: PlayerMessage | null };
     const lines: Line[] = [];
-    const seen = new Set<string>();
-    let steps: Step[] = [{ first: null, end: root, score: 0 }];
+    // By key, which leaves few boards to compare each one with
+    const seen = new Map<number, FightHost[]>();
+    let steps: Step[] = [{ first: null, end: root, tried, score: 0 }];
 
     for (let moves = 0; steps.length; moves++) {
         const next: Line[] = [];
-        for (const { first, end } of steps) {
+        for (const { first, end, tried } of steps) {
             const isPlacing = end.fight.mustPlay[side] != null;
             // Out of moves to plan: ring the bell, but not between a sacrifice and the card it was for
             const mustStop = moves >= depth && !isPlacing && !end.fight.waitingFor && end.fight.turn.phase === 'play';
             for (const move of mustStop ? [BELL] : getUsefulMoves(end, side)) {
-                const after = await tryMove(end, side, move);
+                const [after, nextTried] = tryMoveOnce(end, side, move, tried);
                 if (!after) continue;
-                const line = { first: first ?? move, end: after };
+                const line = { first: first ?? move, end: after, tried: nextTried };
                 if (getLoser(after.fight) || getMover(after) !== side) {
                     lines.push({ ...line, score: scoreTurnEnd(after.fight, side, weights) });
                     continue;
                 }
-                const board = describeBoard(after, side);
-                if (seen.has(board)) continue;
-                seen.add(board);
+                const key = getBoardKey(after);
+                const alike = seen.get(key);
+                if (alike?.some(other => isSameBoard(other, after, side))) continue;
+                if (alike) alike.push(after);
+                else seen.set(key, [after]);
                 next.push({ ...line, score: scoreFight(after.fight, side, weights) });
             }
         }
@@ -148,46 +158,44 @@ const REPLY_LINES = 6;
 const REPLY_WEIGHT = 0.5;
 
 /** The line's score once the opponent has drawn a card and played their best turn. */
-async function scoreReply(line: Line, side: FightSide, settings: BotSettings, pile: DeckType): Promise<number> {
+function scoreReply(line: Line, side: FightSide, settings: BotSettings, pile: DeckType): number {
     if (getLoser(line.end.fight)) return line.score;
     const them = oppositeSide(side);
     let host: FightHost | null = line.end;
     if (getMover(host) === them && host.fight.turn.phase === 'draw') {
         const draws = getLegalMoves(host.fight, them);
         const draw = draws.find(move => move.type === 'action' && move.action.type === 'draw' && move.action.deck === pile) ?? draws[0];
-        host = await tryMove(host, them, draw);
+        host = tryMove(host, them, draw);
     }
     if (!host || getMover(host) !== them) return line.score;
 
-    const [reply] = await searchTurn(host, them, { ...settings, ...REPLY_SETTINGS });
+    const [reply] = searchTurn(host, them, { ...settings, ...REPLY_SETTINGS });
     if (!reply) return line.score;
     return -REPLY_WEIGHT * reply.score + (1 - REPLY_WEIGHT) * line.score;
 }
 
 /** Scores each first move by the best line that starts with it, on one guess of the hidden cards. */
-async function scoreMoves(host: FightHost, side: FightSide, settings: BotSettings, rand: Rand) {
+function scoreMoves(host: FightHost, side: FightSide, settings: BotSettings, rand: Rand, tried: Record<DeckType | 'turn', TriedMoves>) {
     let lines: Line[] = [];
     if (host.fight.turn.phase === 'draw') {
         // Each pile gets its own search, or the first card drawn would decide which pile looks better
         for (const move of getUsefulMoves(host, side)) {
-            const after = await tryMove(host, side, move);
-            if (after) lines.push(...(await searchTurn(after, side, settings)).map(line => ({ ...line, first: move })));
+            const after = tryMove(host, side, move);
+            const pile = move.type === 'action' && move.action.type === 'draw' ? move.action.deck : 'turn';
+            if (after) lines.push(...searchTurn(after, side, settings, canShare(after) ? tried[pile] : null).map(line => ({ ...line, first: move })));
         }
         lines.sort((a, b) => b.score - a.score);
     } else {
-        lines = await searchTurn(host, side, settings);
+        lines = searchTurn(host, side, settings, canShare(host) ? tried.turn : null);
     }
 
-    const best = new Map<string, Line>();
-    for (const line of lines) {
-        const key = JSON.stringify(line.first);
-        if (!best.has(key)) best.set(key, line);
-    }
+    const best = new Map<PlayerMessage, Line>();
+    for (const line of lines) if (!best.has(line.first)) best.set(line.first, line);
     const scores = [...best.values()].slice(0, settings.reply ? REPLY_LINES : undefined);
     if (settings.reply) {
         // They draw from the same pile after every line, so luck doesn't favour one of the lines
         const pile = pickOne(DECK_TYPES, rand);
-        for (const line of scores) line.score = await scoreReply(line, side, settings, pile);
+        for (const line of scores) line.score = scoreReply(line, side, settings, pile);
     }
     return scores;
 }
@@ -219,8 +227,9 @@ export async function chooseMove<Side extends FightSide>(view: SeatView<Side>, s
 
     const guesses = Math.max(settings.guesses, fight.turn.phase === 'draw' ? DRAW_GUESSES : 1);
     const totals = new Map<string, { move: PlayerMessage; score: number; count: number }>();
+    const tried = { main: new Map(), side: new Map(), turn: new Map() };
     for (let i = 0; i < guesses; i++) {
-        for (const { first, score } of await scoreMoves(guessHost(view, rand), side, settings, rand)) {
+        for (const { first, score } of scoreMoves(guessHost(view, rand), side, settings, rand, tried)) {
             const key = JSON.stringify(first);
             const total = totals.get(key) ?? { move: first, score: 0, count: 0 };
             total.score += score;

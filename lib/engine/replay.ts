@@ -137,17 +137,25 @@ function describeMove(before: Fight<FightSide>, events: Event[]): { type: MoveTy
 /** The whole fight with `below` as `player`, so it is drawn at the bottom. Unlike translateFight, hides nothing. */
 export function viewFight(fight: Fight<FightSide>, below: FightSide): Fight<FightSide> {
     const out = clone(fight);
-    if (below === 'player') return out;
-    const swap = <T>(sides: Record<FightSide, T>): Record<FightSide, T> => ({ player: sides.opposing, opposing: sides.player });
+    return below === 'player' ? out : swapSides(out);
+}
+
+const other = { player: 'opposing', opposing: 'player' } as const;
+
+/** Turns the board around. Shares everything inside with the fight it was given. */
+export function swapSides(fight: Fight<FightSide>): Fight<FightSide> {
+    const swap = <T>(sides: Record<FightSide, T>) => (
+        fromEntries(FIGHT_SIDES.filter(side => other[side] in sides).map(side => [side, sides[other[side]]]))
+    );
     return {
-        ...out,
-        points: swap(out.points),
-        field: swap(out.field),
-        players: swap(out.players),
-        hands: swap(out.hands),
-        decks: swap(out.decks),
-        mustPlay: swap(out.mustPlay),
-        turn: { ...out.turn, side: oppositeSide(out.turn.side) },
-        waitingFor: out.waitingFor && { ...out.waitingFor, side: oppositeSide(out.waitingFor.side) },
+        ...fight,
+        points: swap(fight.points),
+        field: swap(fight.field),
+        players: swap(fight.players),
+        hands: swap(fight.hands),
+        decks: swap(fight.decks),
+        mustPlay: swap(fight.mustPlay),
+        turn: { ...fight.turn, side: oppositeSide(fight.turn.side) },
+        waitingFor: fight.waitingFor && { ...fight.waitingFor, side: oppositeSide(fight.waitingFor.side) },
     };
 }

@@ -70,6 +70,24 @@ describe('client event queue', () => {
         expectSameView(client().fight, translateFight(s.fight, 'player'));
     });
 
+    it('settles several changes to the same card at once', async () => {
+        const { client, send } = await setup(BOARD, false);
+        const before = client().fight.field.player[1]!;
+        const changes: Event[] = [
+            { type: 'stats', pos: ['player', 1], power: 2, health: before.state.health + 1 },
+            { type: 'heal', pos: ['player', 1], amount: 2 },
+            { type: 'move', from: ['player', 1], to: ['player', 3], turnAround: true },
+            { type: 'flip', pos: ['player', 3] },
+        ];
+        send(changes);
+        useClientStore.getState().onUIOpen(ID);
+        await vi.runAllTimersAsync();
+
+        const { player } = client().fight.field;
+        expect(player[1]).toBeNull();
+        expect(player[3]).toEqual({ ...before, state: { ...before.state, power: 2, health: before.state.health + 3, bonusHealth: 1, backward: true, flipped: true } });
+    });
+
     it('plays loud events one at a time and quiet events together', async () => {
         const { s, client, send } = await setup();
         send(await s.act('player', { type: 'bellRing' }));

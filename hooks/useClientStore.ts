@@ -337,6 +337,8 @@ function createTrap<T extends object>(root: T) {
             get(target, prop) {
                 const value = Reflect.get(target, prop);
                 if (typeof value !== 'object' || value == null || typeof prop === 'symbol') return value;
+                // Settlers replace cards instead of changing them, so there's nothing to watch inside one
+                if (path.length === 2 && (path[0] === 'field' || path[0] === 'hands')) return value;
                 const newPath = [...path, prop];
                 const trap = cache.get(newPath.join('.')) ?? makeTrap(value, newPath);
                 return trap;

@@ -1,11 +1,11 @@
 import { Action, ActionRes, PlayerMessage, isActionInvalid } from './Actions';
-import { Card, CardPos, getCardPower, initCardFromPrint } from './Card';
+import { Card, getCardPower, initCardFromPrint } from './Card';
 import { getBloods, getMoxes, getRoomOnSac } from './field';
 import { Event, eventSettlers, isEventInvalid, translateEvent } from './Events';
 import { FIGHT_SIDES, Fight, FightSide } from './Fight';
 import { rulesets } from '../defs/prints';
 import { sigils } from '../defs/sigils';
-import { getActiveSigils, createEffectContext, createCardContext, defaultEffects, getTargets, EffectSignals, EffectTargets, copyMarks, runSigilHook, reactsToAirborne } from './Effects';
+import { getActiveSigils, createSigilContext, defaultEffects, getTargets, EffectSignals, EffectTargets, copyMarks, runSigilHook, reactsToAirborne } from './Effects';
 import type { SigilPos } from '../defs/sigils';
 import { ErrorType, FightError } from './Errors';
 import { clone } from '../utils';
@@ -54,11 +54,11 @@ export async function startGame(tick: FightTick): Promise<FightPacket> {
     }
     tick.queue.push({ type: 'phase', phase: 'play' });
 
-    await settleEvents(tick);
+    settleEvents(tick);
     return getPacket(tick);
 }
 
-export async function handleResponse(tick: FightTick, side: FightSide, res: ActionRes): Promise<FightPacket> {
+export function handleResponse(tick: FightTick, side: FightSide, res: ActionRes): FightPacket {
     if (!tick.host.waitingFor) throw FightError.create(ErrorType.InvalidAction, 'Fight is not waiting for a response');
     if (tick.host.waitingFor.side !== side) throw FightError.create(ErrorType.InvalidAction, 'Fight is not waiting for a response from you');
 
@@ -74,24 +74,24 @@ export async function handleResponse(tick: FightTick, side: FightSide, res: Acti
         res,
     }];
 
-    const effectCtx = createEffectContext(tick, event, targets, { default: false, event: false, prepend: [] }, stack);
-    await sigils[sigil].requests![event.type]!.onResponse.call(effectCtx, event as never, res, req);
+    const effectCtx = createSigilContext(tick, event, targets, { default: false, event: false, prepend: [] }, stack);
+    sigils[sigil].requests![event.type]!.onResponse.call(effectCtx, event as never, res, req);
 
     tick.host.waitingFor = null;
     tick.queue.unshift(...stack);
-    await settleEvents(tick);
+    settleEvents(tick);
 
     return getPacket(tick);
 }
 
 /** Runs whichever move a player sent. */
-export function handleMessage(tick: FightTick, side: FightSide, message: PlayerMessage): Promise<FightPacket> {
+export function handleMessage(tick: FightTick, side: FightSide, message: PlayerMessage): FightPacket {
     return message.type === 'action' ? handleAction(tick, side, message.action) : handleResponse(tick, side, message.res);
 }
 
-export async function handleEvents(tick: FightTick, events: Event[]): Promise<FightPacket> {
+export function handleEvents(tick: FightTick, events: Event[]): FightPacket {
     tick.queue.unshift(...events);
-    await settleEvents(tick);
+    settleEvents(tick);
     return getPacket(tick);
 }
 
@@ -100,7 +100,7 @@ function isLane(fight: Fight, lane: number) {
     return Number.isInteger(lane) && lane >= 0 && lane < fight.opts.lanes;
 }
 
-export async function handleAction(tick: FightTick, side: FightSide, action: Action): Promise<FightPacket> {
+export function handleAction(tick: FightTick, side: FightSide, action: Action): FightPacket {
     if (tick.fight.turn.side !== side) throw FightError.create(ErrorType.InvalidAction, 'You cannot do an action during the opponent\'s turn');
     if (tick.host.waitingFor) throw FightError.create(ErrorType.InvalidAction, 'You must finish choosing first');
     if (isActionInvalid(tick, action)) throw FightError.create(ErrorType.InvalidAction);
@@ -129,8 +129,9 @@ export async function handleAction(tick: FightTick, side: FightSide, action: Act
             } if (tick.fight.mustPlay[side] === action.card) {
                 // Skips other checks
             } else if (print.cost?.type === 'blood') {
-                const sacError = FightError.create(ErrorType.InsufficientResources, `Requires ${print.cost.amount} sacrifices`);
-                if (action.sacs == null) throw sacError;
+                const { amount } = print.cost;
+                const createSacError = () => FightError.create(ErrorType.InsufficientResources, `Requires ${amount} sacrifices`);
+                if (action.sacs == null) throw createSacError();
 
                 if (new Set(action.sacs).size !== action.sacs.length)
                     throw FightError.create(ErrorType.InsufficientResources, 'Cannot sacrifice the same card twice');
@@ -142,10 +143,10 @@ export async function handleAction(tick: FightTick, side: FightSide, action: Act
 
                 const sacBloods = sacs.map(sac => getBloods(prints, [sac]));
                 const sacsAmount = sacBloods.reduce((a, b) => a + b, 0);
-                if (sacsAmount < print.cost.amount) throw sacError;
+                if (sacsAmount < amount) throw createSacError();
                 // Picking stops once the cost is covered, so some card has to be the one that covered it.
                 // A Squirrel then a Black Goat is fine for 3 blood, though the Goat alone would do.
-                if (sacsAmount - Math.max(...sacBloods) >= print.cost.amount)
+                if (sacsAmount - Math.max(...sacBloods) >= amount)
                     throw FightError.create(ErrorType.InvalidAction, 'You cannot sacrifice more than the required amount');
                 if (getRoomOnSac(tick.fight.field[side], sacs) === 0)
                     throw FightError.create(ErrorType.InvalidAction, 'There would be no space left to play this card');
@@ -205,7 +206,7 @@ export async function handleAction(tick: FightTick, side: FightSide, action: Act
     }
 
     tick.queue.unshift(...stack);
-    await settleEvents(tick);
+    settleEvents(tick);
     return getPacket(tick);
 }
 
@@ -215,7 +216,7 @@ function getPacket(tick: FightTick): FightPacket {
     };
 }
 
-async function fillEvent(tick: FightTick, event: Event) {
+function fillEvent(tick: FightTick, event: Event) {
     const { prints } = rulesets[tick.fight.opts.ruleset];
     if (event.type === 'draw' && !event.card) {
         if (!event.source) throw FightError.create(ErrorType.InvalidEvent, 'Draw event missing source');
@@ -241,12 +242,12 @@ async function fillEvent(tick: FightTick, event: Event) {
 }
 
 /** Give the card a fresh uid unless it has one that no other field card is using. */
-function ensureUid(tick: FightTick, card: Card, allowTaken = false) {
+function withUid(tick: FightTick, card: Card, allowTaken = false): Card {
     const taken = !allowTaken && card.uid != null
-        && FIGHT_SIDES.some(side => tick.fight.field[side].some(other => other !== card && other?.uid === card.uid));
-    if (card.uid != null && !taken) return;
+        && FIGHT_SIDES.some(side => tick.fight.field[side].some(other => other?.uid === card.uid));
+    if (card.uid != null && !taken) return card;
     tick.host.nextUid ??= 0;
-    card.uid = tick.host.nextUid++;
+    return { ...card, uid: tick.host.nextUid++ };
 }
 
 /**
@@ -256,8 +257,12 @@ function ensureUid(tick: FightTick, card: Card, allowTaken = false) {
 function assignCardUids(tick: FightTick, event: Event | null) {
     if (event == null) {
         for (const side of FIGHT_SIDES) {
-            for (const card of tick.fight.field[side]) if (card) ensureUid(tick, card, true);
-            for (const card of tick.fight.hands[side] ?? []) ensureUid(tick, card, true);
+            for (const cards of [tick.fight.field[side], tick.fight.hands[side] ?? []]) {
+                for (let i = 0; i < cards.length; i++) {
+                    const card = cards[i];
+                    if (card) cards[i] = withUid(tick, card, true);
+                }
+            }
         }
         return;
     }
@@ -265,18 +270,19 @@ function assignCardUids(tick: FightTick, event: Event | null) {
         // the creature changes in place, so it keeps its uid
         const [side, lane] = event.pos;
         const replaced = tick.fight.field[side][lane]?.uid;
-        if (event.card.uid == null && replaced != null) event.card.uid = replaced;
-        else ensureUid(tick, event.card);
+        if (event.card.uid == null && replaced != null) event.card = { ...event.card, uid: replaced };
+        else event.card = withUid(tick, event.card);
     } else if (event.type === 'play') {
         // Uids count up, so a hand card's own uid would tell the opponent when it was drawn
         if (event.fromHand) event.card = { ...event.card, uid: undefined };
-        ensureUid(tick, event.card);
+        event.card = withUid(tick, event.card);
     } else if (event.type === 'draw' && event.card) {
-        ensureUid(tick, event.card, true);
+        event.card = withUid(tick, event.card, true);
     }
 }
 
 const MAX_STACK_SIZE = 1000;
+const NONE: readonly SigilPos[] = [];
 
 function isStillTarget(tick: FightTick, event: Event, [pos, sigil]: SigilPos) {
     const { runAs } = sigils[sigil];
@@ -291,7 +297,7 @@ function updateTargets(targets: EffectTargets, next: EffectTargets) {
     Object.assign(targets, next);
 }
 
-async function settleEvents(tick: FightTick) {
+function settleEvents(tick: FightTick) {
     const backlog = tick.host.backlog.splice(0, tick.host.backlog.length);
     if (backlog) tick.queue.push(...backlog);
 
@@ -314,29 +320,28 @@ async function settleEvents(tick: FightTick) {
 
         const targets = getTargets(tick.fight, event);
 
-        const preSettleSigils = getActiveSigils(tick, event, targets, ['preSettleWrite', 'preSettleRead']);
+        const preSettleSigils = getActiveSigils(tick, event, targets, 'before');
 
         const signals: EffectSignals = { event: false, default: false, prepend: [] };
 
         const stack: Event[] = [];
-        const effectCtx = createEffectContext(tick, event, targets, signals, stack);
-        const cardCtx = createCardContext(tick, effectCtx, null as unknown as CardPos);
+        const cardCtx = createSigilContext(tick, event, targets, signals, stack);
+        const canWrite = preSettleSigils != null && preSettleSigils.preSettleWrite.length > 0;
+        const originalEvent = canWrite ? { ...event } : event;
 
-        const originalEvent = clone(event);
-
-        for (const sigilPos of preSettleSigils.preSettleWrite) {
+        for (const sigilPos of preSettleSigils?.preSettleWrite ?? NONE) {
             // A write before this one can change who the event targets (Airborne makes an attack direct)
             if (!isStillTarget(tick, event, sigilPos)) continue;
             cardCtx.pos = sigilPos[0];
             runSigilHook('preSettleWrite', cardCtx, sigilPos[1], event, ruleset.sigilParams[sigilPos[1]]);
         }
-        updateTargets(targets, getTargets(tick.fight, event));
+        if (canWrite) updateTargets(targets, getTargets(tick.fight, event));
         if (signals.event) {
             tick.logger?.debug('Event was cancelled!');
             continue;
         }
-        if (isEventInvalid(tick, event)) {
-            tick.logger?.error(`A write effect made the event invalid! One of these is broken: ${JSON.stringify(preSettleSigils.preSettleWrite)}`);
+        if (canWrite && isEventInvalid(tick, event)) {
+            tick.logger?.error(`A write effect made the event invalid! One of these is broken: ${JSON.stringify(preSettleSigils?.preSettleWrite)}`);
             throw FightError.create(ErrorType.InvalidEvent);
         }
         if (signals.prepend.length) {
@@ -347,35 +352,35 @@ async function settleEvents(tick: FightTick) {
         }
 
         if (signals.default) tick.logger?.debug('Default effect was cancelled!');
-        else defaultEffects.preSettle[event.type]?.call(tick, clone(event as never));
+        else defaultEffects.preSettle[event.type]?.call(tick, event as never);
 
-        for (const sigilPos of preSettleSigils.preSettleRead) {
+        for (const sigilPos of preSettleSigils?.preSettleRead ?? NONE) {
             if (!isStillTarget(tick, event, sigilPos)) continue;
             cardCtx.pos = sigilPos[0];
-            runSigilHook('preSettleRead', cardCtx, sigilPos[1], clone(event), ruleset.sigilParams[sigilPos[1]]);
+            runSigilHook('preSettleRead', cardCtx, sigilPos[1], event, ruleset.sigilParams[sigilPos[1]]);
         }
 
-        await fillEvent(tick, event);
+        fillEvent(tick, event);
         assignCardUids(tick, event);
 
         // TODO: maybe group some events?
 
-        eventSettlers[event.type](tick.fight, clone(event as never));
+        eventSettlers[event.type](tick.fight, event as never);
         tick.settled.push(event);
 
-        if (!signals.default) defaultEffects.postSettle[event.type]?.call(tick, clone(event as never));
+        if (!signals.default) defaultEffects.postSettle[event.type]?.call(tick, event as never);
 
-        const postSettleSigils = getActiveSigils(tick, event, targets, ['postSettle', 'requests']);
+        const postSettleSigils = getActiveSigils(tick, event, targets, 'after');
 
-        for (const sigilPos of postSettleSigils.postSettle) {
+        for (const sigilPos of postSettleSigils?.postSettle ?? NONE) {
             cardCtx.pos = sigilPos[0];
-            runSigilHook('postSettle', cardCtx, sigilPos[1], clone(event), ruleset.sigilParams[sigilPos[1]]);
+            runSigilHook('postSettle', cardCtx, sigilPos[1], event, ruleset.sigilParams[sigilPos[1]]);
         }
 
         let waitingFor: FightHost['waitingFor'] | null = null;
-        for (const sigilPos of postSettleSigils.requests) {
+        for (const sigilPos of postSettleSigils?.requests ?? NONE) {
             cardCtx.pos = sigilPos[0];
-            const request = sigils[sigilPos[1]].requests![event.type]!.callFor.call(cardCtx, clone(event as never));
+            const request = sigils[sigilPos[1]].requests![event.type]!.callFor.call(cardCtx, event as never);
             if (!request) continue;
             waitingFor = {
                 side: request[0],
@@ -385,12 +390,12 @@ async function settleEvents(tick: FightTick) {
             };
         }
 
-        tick.queue.unshift(...stack);
+        if (stack.length) tick.queue.unshift(...stack);
         if (waitingFor) {
             tick.host.backlog = tick.queue.splice(0, tick.queue.length);
             tick.host.waitingFor = waitingFor;
             const reqEvent = { type: 'request', ...pick(waitingFor, ['side', 'req']) } as const;
-            eventSettlers.request(tick.fight, clone(reqEvent));
+            eventSettlers.request(tick.fight, reqEvent);
             tick.settled.push(reqEvent);
             tick.logger?.debug('Halting for request');
             break;
@@ -399,8 +404,9 @@ async function settleEvents(tick: FightTick) {
         // FIXME: KILL EVENTS TIED TO DEAD CARDS
         if (event.type !== 'perish') {
             for (const side of FIGHT_SIDES) {
-                for (const [lane, card] of tick.fight.field[side].entries()) {
-                    if (card?.state.health === 0) {
+                const cards = tick.fight.field[side];
+                for (let lane = 0; lane < cards.length; lane++) {
+                    if (cards[lane]?.state.health === 0) {
                         if (tick.queue.some(event => event.type === 'perish' && positions.isSameField(event.pos, [side, lane]))) continue;
                         tick.queue.unshift({ type: 'perish', pos: [side, lane], cause: 'attack' });
                         tick.logger?.debug(`Triggered death at [${side}, ${lane}]`);
@@ -410,10 +416,8 @@ async function settleEvents(tick: FightTick) {
         }
 
         if (tick.queue.length === 0) {
-            const sides = FIGHT_SIDES.slice().sort((a, b) => tick.fight.points[b] - tick.fight.points[a]);
-            if (tick.fight.points[sides[0]] - tick.fight.points[sides[1]] >= 5) {
-                for (const side of sides.slice(1)) tick.queue.unshift({ type: 'lifeLoss', side });
-            }
+            const lead = tick.fight.points.player - tick.fight.points.opposing;
+            if (Math.abs(lead) >= 5) tick.queue.unshift({ type: 'lifeLoss', side: lead > 0 ? 'opposing' : 'player' });
         }
     }
 }

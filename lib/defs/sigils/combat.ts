@@ -134,7 +134,7 @@ export const combatSigils = {
         requests: {
             triggerAttack: {
                 callFor: (event) => [event.pos[0], { type: 'snipe' }],
-                async onResponse(event, res: ActionRes<'snipe'>) {
+                onResponse(event, res: ActionRes<'snipe'>) {
                     const target = positions.opposing(event.pos, res.lane);
                     this.createEvent('attack', {
                         from: event.pos,

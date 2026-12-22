@@ -9,7 +9,7 @@ import { positions } from './utils';
 import { rollRandom } from './random';
 import { ErrorType, FightError } from './Errors';
 import { rulesets } from '../defs/prints';
-import { clone, entries, fromEntries } from '../utils';
+import { entries } from '../utils';
 import { array as toposort } from 'toposort';
 
 export type EffectTargets = Partial<Record<Exclude<EffectTarget, 'global'>, CardPos>>;
@@ -19,7 +19,7 @@ export type EffectTriggers<Params = never> = {
     requests?: {
         [T in Event['type']]?: {
             callFor(this: NoopCardContext, event: Event<T>): [FightSide, ActionReq] | null;
-            onResponse(this: EffectContext, event: Event<T>, res: ActionRes, req: ActionReq): Promise<void>;
+            onResponse(this: EffectContext, event: Event<T>, res: ActionRes, req: ActionReq): void;
         };
     };
     preSettleWrite?: {
@@ -88,96 +88,99 @@ export function runSigilHook(kind: HookKind, ctx: CardContext, sigil: Sigil, eve
 
 export type EffectSignals = { event: boolean, default: boolean, prepend: Event[] };
 
-export function createEffectContext(tick: FightTick, event: Event, targets: EffectTargets, signals: EffectSignals, stack: Event[]): EffectContext {
-    const effectCtx: EffectContext = {
-        tick,
-        targets,
+/** What sigils' hooks get as `this`. A class, since one is made for most events and bots play through a lot of them. */
+class SigilContext implements CardContext {
+    /** Set to each card in turn as its hooks run. */
+    pos!: CardPos;
 
-        createEvent(type, data) {
-            const event = { type, ...data } as unknown as Event;
-            stack.push(clone(event));
-        },
-        prependEvent(type, data) {
-            const event = { type, ...data } as unknown as Event;
-            signals.prepend.push(clone(event));
-        },
-        cancel() {
-            signals.event = true;
-        },
-        cancelDefault() {
-            signals.default = true;
-        },
-        tryMark(tag) {
-            const marks = event as Markable;
-            const key = Symbol.for(tag);
-            if (marks[key]) return false;
-            marks[key] = true;
-            return true;
-        },
+    constructor(
+        public tick: FightTick,
+        private event: Event,
+        public targets: EffectTargets,
+        private signals: EffectSignals,
+        private stack: Event[],
+    ) {}
 
-        get prints() {
-            return rulesets[this.tick.fight.opts.ruleset].prints;
-        },
-        initCard(printId: string) {
-            return initCardFromPrint(this.prints, printId);
-        },
-        copyCard(card) {
-            const copy = this.initCard(card.print);
-            copy.state.sigils = [...card.state.sigils];
-            for (const trait of this.prints[card.print].traits ?? []) traits[trait].onCopy?.(copy, card, event);
-            return copy;
-        },
-        getCardState(pos) {
-            return effectCtx.getCard(pos)?.state ?? null;
-        },
-        getCardInfo(pos) {
-            const card = effectCtx.getCard(pos);
-            if (card == null) return null;
-            return { print: this.prints[card.print], state: card.state };
-        },
-        getCard(pos) {
-            return tick.fight.field[pos[0]][pos[1]] ?? null;
-        },
-        getPower(pos) {
-            return getCardPower(this.prints, this.tick.fight, pos);
-        },
-        pickRandom(list) {
-            return list[Math.floor(rollRandom(tick.host) * list.length)];
-        },
-    };
-    return effectCtx;
+    createEvent<T extends Event['type']>(type: T, data: Omit<Event<T>, 'type'>) {
+        this.stack.push({ type, ...data } as unknown as Event);
+    }
+    prependEvent<T extends Event['type']>(type: T, data: Omit<Event<T>, 'type'>) {
+        this.signals.prepend.push({ type, ...data } as unknown as Event);
+    }
+    cancel() {
+        this.signals.event = true;
+    }
+    cancelDefault() {
+        this.signals.default = true;
+    }
+    tryMark(tag: string) {
+        const marks = this.event as Markable;
+        const key = Symbol.for(tag);
+        if (marks[key]) return false;
+        marks[key] = true;
+        return true;
+    }
+
+    get prints() {
+        return rulesets[this.tick.fight.opts.ruleset].prints;
+    }
+    initCard(printId: string) {
+        return initCardFromPrint(this.prints, printId);
+    }
+    copyCard(card: Readonly<Card>) {
+        const copy = this.initCard(card.print);
+        copy.state.sigils = [...card.state.sigils];
+        for (const trait of this.prints[card.print].traits ?? []) traits[trait].onCopy?.(copy, card, this.event);
+        return copy;
+    }
+    getCardState(pos: FieldPos) {
+        return this.getCard(pos)?.state ?? null;
+    }
+    getCardInfo(pos: FieldPos) {
+        const card = this.getCard(pos);
+        if (card == null) return null;
+        return { print: this.prints[card.print], state: card.state };
+    }
+    getCard([side, lane]: FieldPos) {
+        return this.tick.fight.field[side][lane] ?? null;
+    }
+    getPower(pos: FieldPos) {
+        return getCardPower(this.prints, this.tick.fight, pos);
+    }
+    pickRandom<T>(list: readonly T[]) {
+        return list[Math.floor(rollRandom(this.tick.host) * list.length)];
+    }
+
+    get fieldPos() {
+        if (this.pos?.[0] !== 'field') throw FightError.create(ErrorType.InvalidPositionAccess, 'This card is not on the field');
+        return this.pos[1];
+    }
+    get handPos() {
+        if (this.pos?.[0] !== 'hand') throw FightError.create(ErrorType.InvalidPositionAccess, 'This card is not in a hand');
+        return this.pos[1];
+    }
+    get cardPrint() {
+        return this.prints[this.card.print];
+    }
+    get card() {
+        if (!this.pos) throw FightError.create(ErrorType.InvalidPositionAccess);
+        const [area, [side, idx]] = this.pos;
+        if (area === 'hand') return this.tick.fight.hands[side][idx];
+        return this.getCard([side, idx])!;
+    }
+    get side() {
+        if (!this.pos) throw FightError.create(ErrorType.InvalidPositionAccess);
+        return this.pos[1][0];
+    }
+    get isPlayed() {
+        if (!this.targets.played || this.pos?.[0] !== 'field') return false;
+        return positions.isSame(this.targets.played, this.pos);
+    }
 }
-export function createCardContext(tick: FightTick, effectCtx: EffectContext, pos: CardPos): CardContext {
-    return {
-        ...effectCtx,
-        pos,
 
-        get fieldPos() {
-            if (this.pos?.[0] !== 'field') throw FightError.create(ErrorType.InvalidPositionAccess, 'This card is not on the field');
-            return this.pos[1];
-        },
-        get handPos() {
-            if (this.pos?.[0] !== 'hand') throw FightError.create(ErrorType.InvalidPositionAccess, 'This card is not in a hand');
-            return this.pos[1];
-        },
-        get cardPrint() {
-            return this.prints[this.card.print];
-        },
-        get card() {
-            if (!this.pos) throw FightError.create(ErrorType.InvalidPositionAccess);
-            const [area, [side, idx]] = this.pos;
-            if (area === 'hand') return tick.fight.hands[side][idx];
-            return this.getCard([side, idx])!;
-        },
-        get side() {
-            if (!this.pos) throw FightError.create(ErrorType.InvalidPositionAccess);
-            return this.pos[1][0];
-        },
-        get isPlayed() {
-            if (!this.targets.played || this.pos?.[0] !== 'field') return false;
-            return positions.isSame(this.targets.played, this.pos);
-        },
-    };
+/** Set the context's `pos` before running a card's hooks with it. Without one it only works as an `EffectContext`. */
+export function createSigilContext(tick: FightTick, event: Event, targets: EffectTargets, signals: EffectSignals, stack: Event[]): CardContext {
+    return new SigilContext(tick, event, targets, signals, stack);
 }
 
 export function getTargets(fight: Fight<FightSide> | null, event: Event): EffectTargets {
@@ -208,69 +211,107 @@ export function getTargets(fight: Fight<FightSide> | null, event: Event): Effect
     return targets;
 }
 
-function getActiveSigilsFromCard<T extends keyof ActiveSigils>(
-    card: Card,
-    pos: CardPos,
-    event: Event,
-    targets: EffectTargets,
-    activeEffects: Pick<ActiveSigils, T>,
-) {
-    for (const sigil of card.state.sigils) {
-        const sigilDef = sigils[sigil];
-        if (sigilDef.runAt && sigilDef.runAt !== pos[0]) continue;
-        const sigilPos: SigilPos = [pos, sigil];
-        let runAs = sigilDef.runAs;
-        if (sigilDef.runAt === 'field' && !runAs) runAs = 'global';
-        if (!runAs) continue;
-        if (runAs !== 'global') {
-            const target = targets[runAs];
-            if (target == null || !positions.isSame(target, sigilPos[0])) continue;
-        }
+type EffectKind = keyof EffectTriggers;
+/** Which kinds of hook run on each side of an event settling. */
+const EFFECT_KINDS = {
+    before: ['preSettleWrite', 'preSettleRead'],
+    after: ['postSettle', 'requests'],
+} as const satisfies Record<string, readonly EffectKind[]>;
 
-        for (const [effectType, effects] of entries(activeEffects))
-            if (sigilDef[effectType]?.[event.type]) effects.push(sigilPos);
-    }
+/** A sigil that does something on one type of event. */
+interface Listener {
+    runAt?: CardPos[0];
+    runAs: EffectTarget;
+    kinds: readonly EffectKind[];
 }
+
+interface EventListeners {
+    sigils: Map<Sigil, Listener>;
+    /** Whether any of them work from a hand. */
+    inHand: boolean;
+}
+
+function findListeners(type: Event['type'], when: keyof typeof EFFECT_KINDS): EventListeners {
+    const found = new Map<Sigil, Listener>();
+    for (const [sigil, def] of entries(sigils)) {
+        const kinds = EFFECT_KINDS[when].filter(kind => def[kind]?.[type]);
+        const runAs = def.runAs ?? (def.runAt === 'field' ? 'global' : null);
+        if (kinds.length && runAs) found.set(sigil, { runAt: def.runAt, runAs, kinds });
+    }
+    return {
+        sigils: found,
+        // The only target that can be in a hand is a drawn card
+        inHand: [...found.values()].some(({ runAt, runAs }) => runAt !== 'field' && (runAs === 'global' || runAs === 'drawn')),
+    };
+}
+
+// Looking through every sigil on every event would be slow, so it's done once for each type of event
+const eventListeners = {
+    before: new Map<Event['type'], EventListeners>(),
+    after: new Map<Event['type'], EventListeners>(),
+};
 
 /** Sigils that deal with Airborne themselves, like Mighty Leap, still see the card it flies over. */
 export function reactsToAirborne([, sigil]: SigilPos) {
     return sigils[sigil].runAfter?.includes('airborne') ?? false;
 }
 
-export function getActiveSigils<T extends keyof ActiveSigils>(
-    tick: FightTick,
-    event: Event,
-    targets: EffectTargets,
-    effectTypes: T[],
-) {
-    const activeSigils: Pick<ActiveSigils, T> = fromEntries(effectTypes.map((type) => [type, []]));
+const isAttackee = ([, sigil]: SigilPos) => sigils[sigil].runAs === 'attackee';
+
+function runsAfter(pos: SigilPos, other: SigilPos) {
+    // Sigils on the struck card run after Airborne, so they can see the attack went direct,
+    // and after sigils that undo Airborne (Mighty Leap), so they see the attack land again
+    return sigils[pos[1]].runAfter?.includes(other[1])
+        || (other[1] === 'airborne' && isAttackee(pos))
+        || (reactsToAirborne(other) && isAttackee(pos) && !reactsToAirborne(pos));
+}
+
+function sortSigils(effects: SigilPos[]): SigilPos[] {
+    if (effects.length < 2) return effects;
+    const edges: [SigilPos, SigilPos][] = [];
+    for (const pos1 of effects)
+        for (const pos2 of effects) if (runsAfter(pos2, pos1)) edges.push([pos1, pos2]);
+    return edges.length ? toposort(effects, edges) : effects;
+}
+
+/** The sigils with something to do right before or after this event settles, or null if there are none. */
+export function getActiveSigils(tick: FightTick, event: Event, targets: EffectTargets, when: keyof typeof EFFECT_KINDS): ActiveSigils | null {
+    let listening = eventListeners[when].get(event.type);
+    if (!listening) eventListeners[when].set(event.type, listening = findListeners(event.type, when));
+    if (!listening.sigils.size) return null;
+
+    let active: ActiveSigils | null = null;
     for (const side of FIGHT_SIDES) {
-        for (let lane = 0; lane < tick.fight.opts.lanes; lane++) {
-            const card = tick.fight.field[side][lane];
-            if (card == null) continue;
-            getActiveSigilsFromCard(card, ['field', [side, lane]], event, targets, activeSigils);
-        }
-        for (let handIdx = 0; handIdx < tick.fight.hands[side].length; handIdx++) {
-            const card = tick.fight.hands[side][handIdx];
-            getActiveSigilsFromCard(card, ['hand', [side, handIdx]], event, targets, activeSigils);
-        }
+        active = addActiveSigils(active, listening, targets, 'field', side, tick.fight.field[side]);
+        if (listening.inHand) active = addActiveSigils(active, listening, targets, 'hand', side, tick.fight.hands[side]);
     }
-    for (const [type, effects] of entries(activeSigils)) {
-        const edges: [SigilPos, SigilPos][] = [];
-        for (const pos1 of effects) {
-            // Sigils on the struck card run after Airborne, so they can see the attack went direct,
-            // and after sigils that undo Airborne (Mighty Leap), so they see the attack land again
-            const isAttackee = (pos: SigilPos) => sigils[pos[1]].runAs === 'attackee';
-            const runsAfter = (pos: SigilPos) => sigils[pos[1]].runAfter?.includes(pos1[1])
-                || (pos1[1] === 'airborne' && isAttackee(pos))
-                || (reactsToAirborne(pos1) && isAttackee(pos) && !reactsToAirborne(pos));
-            for (const pos2 of effects.filter(runsAfter)) {
-                edges.push([pos1, pos2]);
+    if (active) for (const kind of EFFECT_KINDS[when]) active[kind] = sortSigils(active[kind]);
+    return active;
+}
+
+function addActiveSigils(
+    active: ActiveSigils | null,
+    listening: EventListeners,
+    targets: EffectTargets,
+    area: CardPos[0],
+    side: FightSide,
+    cards: readonly (Card | null)[],
+): ActiveSigils | null {
+    for (let idx = 0; idx < cards.length; idx++) {
+        const card = cards[idx];
+        if (!card) continue;
+        for (const sigil of card.state.sigils) {
+            const listener = listening.sigils.get(sigil);
+            if (!listener || (listener.runAt && listener.runAt !== area)) continue;
+            if (listener.runAs !== 'global') {
+                const target = targets[listener.runAs];
+                if (!target || target[0] !== area || target[1][0] !== side || target[1][1] !== idx) continue;
             }
+            active ??= { requests: [], preSettleWrite: [], preSettleRead: [], postSettle: [] };
+            for (const kind of listener.kinds) active[kind].push([[area, [side, idx]], sigil]);
         }
-        activeSigils[type] = toposort(effects, edges);
     }
-    return activeSigils;
+    return active;
 }
 
 function hasCardsInDecks(tick: FightTick, side: FightSide) {
@@ -331,10 +372,7 @@ export const defaultEffects: {
             } else if (event.phase === 'attack') {
                 const { side } = this.fight.turn;
                 this.queue.unshift(
-                    ...Array.from({ length: this.fight.opts.lanes }, (_, lane) => ({
-                        type: 'triggerAttack',
-                        pos: [side, lane] as FieldPos,
-                    } as const)),
+                    ...this.fight.field[side].map((_, lane) => ({ type: 'triggerAttack' as const, pos: [side, lane] as FieldPos })),
                 );
                 this.queue.push({ type: 'phase', phase: 'post-attack' });
             } else if (event.phase === 'post-attack') {
