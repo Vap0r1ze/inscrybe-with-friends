@@ -1,7 +1,7 @@
 import styles from './bots.module.css';
 import classNames from 'classnames';
 import { useState } from 'react';
-import { upperFirst } from 'lodash';
+import { upperFirst, xor } from 'lodash';
 import { Button } from '@/components/inputs/Button';
 import { rangeSheet } from '@/components/inputs/Range';
 import { Select } from '@/components/inputs/Select';
@@ -9,10 +9,11 @@ import { Sprite } from '@/components/sprites/Sprite';
 import { Avatar } from '@/components/ui/Avatar';
 import { Box } from '@/components/ui/Box';
 import { Text } from '@/components/ui/Text';
-import { DECK_THEMES } from '@/lib/bot/decks';
+import { DECK_THEMES, DeckTheme } from '@/lib/bot/decks';
 import { BOT_LEVELS, BotLevel, getLevelName } from '@/lib/bot/levels';
 import type { BotSettings } from '@/lib/bot/search';
 import { RULESET_IDS, isRulesetId } from '@/lib/defs/prints';
+import { Spritesheets } from '@/lib/spritesheets';
 import { RouterOutputs, trpc } from '@/lib/trpc';
 
 type Bot = RouterOutputs['adminBots']['list'][number];
@@ -66,6 +67,7 @@ function BotEditor({ bot, onSaved, onDecksChanged }: {
 }) {
     const saved: Draft = bot ?? NEW_BOT;
     const [draft, setDraft] = useState(saved);
+    const [themes, setThemes] = useState<DeckTheme[]>([]);
     const change = (changes: Partial<Draft>) => setDraft(draft => ({ ...draft, ...changes }));
     const setting = <K extends keyof BotSettings>(key: K) => (value: BotSettings[K]) => change({ settings: { ...draft.settings, [key]: value } });
 
@@ -120,23 +122,49 @@ function BotEditor({ bot, onSaved, onDecksChanged }: {
         {!bot && <Text className={styles.muted}>Save the bot to draft decks for it</Text>}
         {bot?.decks.map(deck => <div key={deck.id} className={styles.row}>
             <Text>{deck.name}</Text>
-            <Button className={styles.button} onClick={() => deleteDeck.mutate({ deckId: deck.id })} disabled={deleteDeck.isPending}>
-                <Text>Delete</Text>
-            </Button>
+            <span className={styles.group}>
+                <CopyCodeButton deckId={deck.id} />
+                <Button className={styles.button} onClick={() => deleteDeck.mutate({ deckId: deck.id })} disabled={deleteDeck.isPending}>
+                    <Text>Delete</Text>
+                </Button>
+            </span>
         </div>)}
         {bot && !bot.decks.length && <Text className={styles.error}>Needs a deck before anyone can play it</Text>}
-        {bot && <div className={styles.row}>
-            <Text>Draft a deck</Text>
+        {bot && <><div className={styles.row}>
+            <Text>Deck types</Text>
             <span className={styles.group}>
                 {DECK_THEMES.map(theme => (
-                    <Button key={theme} className={styles.button} onClick={() => draftDeck.mutate({ id: bot.id, theme })} disabled={draftDeck.isPending}>
+                    <Button
+                        key={theme}
+                        className={classNames(styles.button, { [styles.dark]: themes.includes(theme) })}
+                        onClick={() => setThemes(xor(themes, [theme]))}
+                    >
                         <Text>{upperFirst(theme)}</Text>
                     </Button>
                 ))}
             </span>
-        </div>}
+        </div>
+        <Button className={styles.button} onClick={() => draftDeck.mutate({ id: bot.id, themes })} disabled={!themes.length || draftDeck.isPending}>
+            <Text>{themes.length > 1 ? 'Draft Mixed Deck' : 'Draft Deck'}</Text>
+        </Button></>}
         {error && <Text className={styles.error}>{error.message}</Text>}
     </Box>;
+}
+
+/** Copies a deck's share code, and shows it in case the browser won't let it. */
+function CopyCodeButton({ deckId }: { deckId: string }) {
+    const [copied, setCopied] = useState(false);
+    const share = trpc.adminBots.shareDeck.useMutation({
+        onSuccess: ({ shareCode }) => navigator.clipboard.writeText(shareCode).then(() => setCopied(true)).catch(() => {}),
+    });
+    const code = share.data?.shareCode;
+    return <>
+        {code && <Text>{copied ? `Copied ${code}` : code}</Text>}
+        {share.error && <Text className={styles.error}>{share.error.message}</Text>}
+        <Button className={styles.icon} title="Copy share code" onClick={() => share.mutate({ deckId })} disabled={share.isPending}>
+            <Sprite sheet={Spritesheets.icons} name="clipboard" />
+        </Button>
+    </>;
 }
 
 function Stepper({ label, value, min, max, step = 1, onChange }: {

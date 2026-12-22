@@ -1,18 +1,13 @@
 import { protectedProcedure, router } from '@/server/trpc';
-import { randomCode } from '../codes';
 import { prisma } from '../db';
+import { isUniqueError, shareDeck } from '../decks';
 import { TRPCError } from '@trpc/server';
-import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { RULESET_IDS, isRulesetId } from '@/lib/defs/prints';
 import { MAX_DECKS, SHARE_CODE_LENGTH } from '@/lib/engine/Deck';
 import { zDeckCards } from '@/lib/online/z';
 
 const zShareCode = z.string().regex(/^[A-Z0-9]+$/).length(SHARE_CODE_LENGTH);
-
-function isUniqueError(error: unknown) {
-    return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
-}
 
 // Deck names are unique per player
 function rethrowSaveError(error: unknown): never {
@@ -86,23 +81,7 @@ export const deckRouter = router({
         .input(z.object({
             id: z.string(),
         }))
-        .mutation(async ({ ctx, input }) => {
-            const where = { id: input.id, ownerId: ctx.session.user.id };
-            for (;;) {
-                const deck = await prisma.deck.findUnique({ where, select: { shareCode: true } });
-                if (!deck) throw new TRPCError({ code: 'NOT_FOUND', message: 'This deck no longer exists' });
-                if (deck.shareCode) return { shareCode: deck.shareCode };
-
-                // Only fills an empty code, so sharing from two tabs at once ends up with one
-                await prisma.deck.updateMany({
-                    where: { ...where, shareCode: null },
-                    data: { shareCode: randomCode(SHARE_CODE_LENGTH) },
-                }).catch((error) => {
-                    // Another deck has that code: go around again for a new one
-                    if (!isUniqueError(error)) throw error;
-                });
-            }
-        }),
+        .mutation(({ ctx, input }) => shareDeck({ id: input.id, ownerId: ctx.session.user.id })),
     getShared: protectedProcedure
         .input(z.object({
             code: zShareCode,

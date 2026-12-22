@@ -9,6 +9,7 @@ import { WIN_SCORE, scoreFight } from '@/lib/bot/score';
 import { chooseMove } from '@/lib/bot/search';
 import { zBotSettings } from '@/lib/bot/settings';
 import { getSeatView } from '@/lib/bot/view';
+import { rulesets } from '@/lib/defs/prints';
 import { getDeckProblems } from '@/lib/defs/deckRules';
 import { FightSide } from '@/lib/engine/Fight';
 import { FightHost } from '@/lib/engine/Host';
@@ -38,7 +39,7 @@ async function countWins(a: Player, b: Player, games: number) {
     for (let i = 0; i < games; i++) {
         const seed = `match-${i >> 1}`;
         const rand = randGen(seed);
-        const deck = randomDeck('imfComp', pickOne(DECK_THEMES, rand), rand);
+        const deck = randomDeck('imfComp', [pickOne(DECK_THEMES, rand)], rand);
         const seat = i % 2 ? 'opposing' : 'player';
         const { winner } = await playMatch({ player: deck, opposing: deck }, seat === 'player' ? { player: a, opposing: b } : { player: b, opposing: a }, seed);
         if (winner === seat) wins++;
@@ -138,7 +139,7 @@ describe('chooseMove', () => {
 describe('bot matches', () => {
     it('play out the same way for the same seed', async () => {
         const rand = randGen('deck');
-        const deck = randomDeck('imfComp', 'blood', rand);
+        const deck = randomDeck('imfComp', ['blood'], rand);
         const play = () => playMatch({ player: deck, opposing: deck }, { player: bot('normal'), opposing: bot('easy') }, 'same');
         const first = await play();
         expect(first.winner).not.toBeNull();
@@ -177,19 +178,34 @@ describe('bot decks', () => {
     it('only makes legal random decks', () => {
         const rand = randGen('decks');
         for (const theme of DECK_THEMES)
-            for (let i = 0; i < 50; i++) expect(getDeckProblems('imfComp', randomDeck('imfComp', theme, rand))).toEqual([]);
+            for (let i = 0; i < 50; i++) expect(getDeckProblems('imfComp', randomDeck('imfComp', [theme], rand))).toEqual([]);
     });
 
     it('only drafts legal decks, whatever the noise', () => {
         const rand = randGen('drafts');
         for (const theme of DECK_THEMES)
             for (const noise of [0, 0.05, 1])
-                for (let i = 0; i < 20; i++) expect(getDeckProblems('imfComp', draftDeck('imfComp', theme, noise, rand))).toEqual([]);
+                for (let i = 0; i < 20; i++) expect(getDeckProblems('imfComp', draftDeck('imfComp', [theme], noise, rand))).toEqual([]);
+    });
+
+    it('mixes themes, with a fair share of each and the side deck it can\'t do without', () => {
+        const { prints } = rulesets.imfComp;
+        const countCost = (main: string[], type: string) => main.filter(id => prints[id].cost?.type === type).length;
+        const rand = randGen('mixed');
+        for (let i = 0; i < 20; i++) {
+            const drafted = draftDeck('imfComp', ['blood', 'bone'], 0.03, rand);
+            expect(drafted.side[0]).toBe('squirrel');
+            for (const type of ['blood', 'bone']) expect(countCost(drafted.main, type)).toBeGreaterThanOrEqual(4);
+
+            const all = draftDeck('imfComp', DECK_THEMES, 0.03, rand);
+            expect(THEME_SIDE_CARDS.mox).toContain(all.side[0]);
+            for (const deck of [drafted, all, randomDeck('imfComp', DECK_THEMES, rand)]) expect(getDeckProblems('imfComp', deck)).toEqual([]);
+        }
     });
 
     it('drafts the same deck without noise, and different ones with it', () => {
         const rand = randGen('drafts');
-        const draft = (noise: number) => draftDeck('imfComp', 'bone', noise, rand);
+        const draft = (noise: number) => draftDeck('imfComp', ['bone'], noise, rand);
         expect(draft(0)).toEqual(draft(0));
         expect(draft(0.1)).not.toEqual(draft(0.1));
     });

@@ -25,7 +25,7 @@ const results = await inParallel(async (worker, workers) => {
         const seed = `train:${game}`;
         const rand = randGen(`${seed}:decks`);
         const [first, second] = [pickOne(DECK_THEMES, rand), pickOne(DECK_THEMES, rand)];
-        const decks = { player: randomDeck(RULESET, first, rand), opposing: randomDeck(RULESET, second, rand) };
+        const decks = { player: randomDeck(RULESET, [first], rand), opposing: randomDeck(RULESET, [second], rand) };
         const { winner } = await playMatch(decks, { player, opposing: player }, seed, RULESET);
         if (!winner) continue;
         entries.push(

@@ -57,7 +57,7 @@
 }
 
 .page .button {
-    height: 14em;
+    height: 15em;
     padding: 0 5em;
     cursor: pointer;
 }
@@ -65,6 +65,13 @@
 .page .step {
     width: 14em;
     height: 13em;
+    padding: 0;
+    cursor: pointer;
+}
+
+.page .icon {
+    width: 17em;
+    height: 15em;
     padding: 0;
     cursor: pointer;
 }

@@ -2,7 +2,7 @@ import { Spritesheet } from '.';
 
 export const IconSprites: Spritesheet = {
     path: '/assets/icons.png',
-    size: [71, 45],
+    size: [71, 61],
     sprites: {
         settings: [1, 1, 19, 19],
         fullscreen: [21, 1, 19, 19],
@@ -16,5 +16,7 @@ export const IconSprites: Spritesheet = {
         caret: [65, 21, 5, 5],
 
         eye: [1, 37, 14, 7],
+
+        clipboard: [1, 45, 15, 15],
     },
 };

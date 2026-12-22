@@ -19,10 +19,10 @@ const results = await inParallel(async (worker, workers) => {
             const seed = `check:${theme}:${game}`;
             const rand = randGen(`${seed}:decks`);
             // Both kinds of deck face the same opponents, from the same seat
-            const opponent = randomDeck(RULESET, pickOne(DECK_THEMES, rand), rand);
+            const opponent = randomDeck(RULESET, [pickOne(DECK_THEMES, rand)], rand);
             const seat = game % 2 ? 'opposing' : 'player';
             for (const kind of ['drafted', 'random'] as const) {
-                const deck = kind === 'drafted' ? draftDeck(RULESET, theme, noise, rand) : randomDeck(RULESET, theme, rand);
+                const deck = kind === 'drafted' ? draftDeck(RULESET, [theme], noise, rand) : randomDeck(RULESET, [theme], rand);
                 const decks = seat === 'player' ? { player: deck, opposing: opponent } : { player: opponent, opposing: deck };
                 const { winner } = await playMatch(decks, { player, opposing: player }, seed, RULESET);
                 if (winner === seat) wins[i][kind]++;

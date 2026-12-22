@@ -1,6 +1,8 @@
 import { TRPCError } from '@trpc/server';
+import { Prisma } from '@prisma/client';
+import { randomCode } from './codes';
 import { prisma } from './db';
-import { DeckCards } from '@/lib/engine/Deck';
+import { DeckCards, SHARE_CODE_LENGTH } from '@/lib/engine/Deck';
 import { getDeckProblems } from '@/lib/defs/deckRules';
 import { zDeckCards } from '@/lib/online/z';
 
@@ -9,6 +11,28 @@ export async function findDeck(ownerId: string, deckId: string) {
     const cards = zDeckCards.safeParse(deck?.cards);
     if (!deck || !cards.success) return null;
     return { ...deck, cards: cards.data };
+}
+
+export function isUniqueError(error: unknown) {
+    return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
+}
+
+/** Gives the deck its share code, making one the first time. */
+export async function shareDeck(where: Prisma.DeckWhereUniqueInput) {
+    for (;;) {
+        const deck = await prisma.deck.findUnique({ where, select: { shareCode: true } });
+        if (!deck) throw new TRPCError({ code: 'NOT_FOUND', message: 'This deck no longer exists' });
+        if (deck.shareCode) return { shareCode: deck.shareCode };
+
+        // Only fills an empty code, so sharing from two tabs at once ends up with one
+        await prisma.deck.updateMany({
+            where: { ...where, shareCode: null },
+            data: { shareCode: randomCode(SHARE_CODE_LENGTH) },
+        }).catch((error) => {
+            // Another deck has that code: go around again for a new one
+            if (!isUniqueError(error)) throw error;
+        });
+    }
 }
 
 // Decks can be saved while they break their ruleset's deck rules, but not played

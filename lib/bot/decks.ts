@@ -1,3 +1,4 @@
+import { zip } from 'lodash';
 import { RulesetId, rulesets } from '../defs/prints';
 import { getSideDeckPrintIds, initCardFromPrint } from '../engine/Card';
 import { DeckCards } from '../engine/Deck';
@@ -52,11 +53,22 @@ function buildDeck(ruleset: RulesetId, sideCard: string, next: () => string): De
     return { main, side };
 }
 
-/** A legal deck of random cards that fit a theme. */
-export function randomDeck(ruleset: RulesetId, theme: DeckTheme, rand: Rand): DeckCards {
-    const sideCard = pickOne(THEME_SIDE_CARDS[theme], rand);
-    const pool = getThemePool(ruleset, theme, sideCard);
-    return buildDeck(ruleset, sideCard, () => pickOne(pool, rand));
+/** Which theme's side deck a mixed deck uses. Mox and blood cards can't be paid for without theirs. */
+const SIDE_ORDER: readonly DeckTheme[] = ['mox', 'blood', 'bone', 'energy'];
+
+/** Picks each theme's side card, and which of them the deck gets. */
+function pickSideCards(themes: readonly DeckTheme[], rand: Rand) {
+    const main = SIDE_ORDER.find(theme => themes.includes(theme));
+    if (!main) throw new Error('A deck needs at least one theme');
+    const sideCards = themes.map(theme => ({ theme, sideCard: pickOne(THEME_SIDE_CARDS[theme], rand) }));
+    return { sideCards, deckSideCard: sideCards.find(({ theme }) => theme === main)!.sideCard };
+}
+
+/** A legal deck of random cards that fit these themes, with about as many from each. */
+export function randomDeck(ruleset: RulesetId, themes: readonly DeckTheme[], rand: Rand): DeckCards {
+    const { sideCards, deckSideCard } = pickSideCards(themes, rand);
+    const pools = sideCards.map(({ theme, sideCard }) => getThemePool(ruleset, theme, sideCard));
+    return buildDeck(ruleset, deckSideCard, () => pickOne(pickOne(pools, rand), rand));
 }
 
 /**
@@ -70,20 +82,31 @@ const ratings: CardRatings = cardRatings;
 const DRAFT_COPIES: Record<DeckTheme, number> = { blood: 2, bone: 2, energy: 2, mox: 4 };
 
 /**
- * A legal deck of the best rated cards for a theme. `noise` shifts each card's rating at random by about that much,
- * so drafts differ: 0 always gives the same deck, apart from the gem color of a mox deck.
+ * A legal deck of the best rated cards for these themes, taking turns between them so each gets its share. `noise`
+ * shifts each card's rating at random by about that much, so drafts differ: 0 always gives the same deck, apart from
+ * the gem color of a mox deck.
  */
-export function draftDeck(ruleset: RulesetId, theme: DeckTheme, noise: number, rand: Rand): DeckCards {
-    const sideCard = pickOne(THEME_SIDE_CARDS[theme], rand);
-    const rated = ratings[ruleset]?.[sideCard];
-    if (!rated) throw new Error(`No card ratings for ${ruleset}. Run pnpm bots:train`);
-    const offers = getThemePool(ruleset, theme, sideCard)
-        .map(id => ({ id, rating: (rated[id] ?? 0) + noise * (2 * rand() - 1) }))
-        .sort((a, b) => b.rating - a.rating)
-        .flatMap(({ id }) => Array<string>(DRAFT_COPIES[theme]).fill(id));
-    return buildDeck(ruleset, sideCard, () => {
+export function draftDeck(ruleset: RulesetId, themes: readonly DeckTheme[], noise: number, rand: Rand): DeckCards {
+    const { sideCards, deckSideCard } = pickSideCards(themes, rand);
+    const ranked = sideCards.map(({ theme, sideCard }) => {
+        const rated = ratings[ruleset]?.[sideCard];
+        if (!rated) throw new Error(`No card ratings for ${ruleset}. Run pnpm bots:train`);
+        return getThemePool(ruleset, theme, sideCard)
+            .map(id => ({ id, rating: (rated[id] ?? 0) + noise * (2 * rand() - 1) }))
+            .sort((a, b) => b.rating - a.rating)
+            .flatMap(({ id }) => Array<string>(DRAFT_COPIES[theme]).fill(id));
+    });
+    // Free cards fit every theme, but don't get more copies for it
+    const maxCopies = Math.max(...themes.map(theme => DRAFT_COPIES[theme]));
+    const copies: Record<string, number> = {};
+    const offers = zip(...ranked).flat().filter((id): id is string => {
+        if (!id) return false;
+        copies[id] = (copies[id] ?? 0) + 1;
+        return copies[id] <= maxCopies;
+    });
+    return buildDeck(ruleset, deckSideCard, () => {
         const id = offers.shift();
-        if (!id) throw new Error(`${ruleset} has too few cards for a ${theme} deck`);
+        if (!id) throw new Error(`${ruleset} has too few cards for a ${themes.join(' and ')} deck`);
         return id;
     });
 }

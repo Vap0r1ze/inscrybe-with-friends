@@ -1,8 +1,10 @@
 import { z } from 'zod';
+import { upperFirst } from 'lodash';
 import { TRPCError } from '@trpc/server';
 import { adminProcedure, router } from '.';
 import { prisma } from '../db';
-import { DECK_THEMES, draftDeck, randomDeck } from '@/lib/bot/decks';
+import { shareDeck } from '../decks';
+import { DECK_THEMES, DeckTheme, draftDeck, randomDeck } from '@/lib/bot/decks';
 import { getDraftNoise } from '@/lib/bot/levels';
 import { zBotSettings } from '@/lib/bot/settings';
 import { RULESET_IDS, isRulesetId } from '@/lib/defs/prints';
@@ -11,10 +13,11 @@ import { MAX_DECKS } from '@/lib/engine/Deck';
 // Discord's default avatars, so bots look like anyone else without a picture
 const AVATARS = 6;
 
-/** The first free name like "Blood 1", since deck names are unique per owner. */
-function nextDeckName(theme: string, taken: string[]) {
+/** The first free name like "Blood 1" or "Blood Bone 1", since deck names are unique per owner. */
+function nextDeckName(themes: DeckTheme[], taken: string[]) {
+    const label = themes.map(upperFirst).join(' ');
     for (let i = 1; ; i++) {
-        const name = `${theme[0].toUpperCase()}${theme.slice(1)} ${i}`;
+        const name = `${label} ${i}`;
         if (!taken.includes(name)) return name;
     }
 }
@@ -63,9 +66,13 @@ export const adminBotRouter = router({
     draftDeck: adminProcedure
         .input(z.object({
             id: z.string(),
-            theme: z.enum(DECK_THEMES),
+            /** A deck with more than one mixes their cards. */
+            themes: z.array(z.enum(DECK_THEMES)).min(1),
         }))
-        .mutation(async ({ input: { id, theme } }) => {
+        .mutation(async ({ input }) => {
+            const { id } = input;
+            // Without repeats, and always in the same order
+            const themes = DECK_THEMES.filter(theme => input.themes.includes(theme));
             const bot = await prisma.bot.findFirst({ where: { userId: id }, include: { user: { select: { decks: true } } } });
             if (!bot || !isRulesetId(bot.ruleset)) throw new TRPCError({ code: 'NOT_FOUND', message: 'This bot doesn\'t exist' });
             const { decks } = bot.user;
@@ -73,11 +80,14 @@ export const adminBotRouter = router({
 
             const noise = getDraftNoise(bot.settings);
             const cards = noise == null
-                ? randomDeck(bot.ruleset, theme, Math.random)
-                : draftDeck(bot.ruleset, theme, noise, Math.random);
-            const name = nextDeckName(theme, decks.map(deck => deck.name));
+                ? randomDeck(bot.ruleset, themes, Math.random)
+                : draftDeck(bot.ruleset, themes, noise, Math.random);
+            const name = nextDeckName(themes, decks.map(deck => deck.name));
             await prisma.deck.create({ data: { name, ruleset: bot.ruleset, cards, ownerId: id } });
         }),
+    shareDeck: adminProcedure
+        .input(z.object({ deckId: z.string() }))
+        .mutation(({ input }) => shareDeck({ id: input.deckId, owner: { bot: { isNot: null } } })),
     deleteDeck: adminProcedure
         .input(z.object({ deckId: z.string() }))
         .mutation(async ({ input }) => {

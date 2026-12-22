@@ -32,7 +32,7 @@ async function play(first: number, step: number, games: number): Promise<Tally> 
     for (let game = first; game < games; game += step) {
         const gameSeed = `${seed}:${game >> 1}`;
         const rand = randGen(`${gameSeed}:deck`);
-        const deck = randomDeck('imfComp', pickOne(DECK_THEMES, rand), rand);
+        const deck = randomDeck('imfComp', [pickOne(DECK_THEMES, rand)], rand);
         const seat = game % 2 ? 'opposing' : 'player';
         const { winner } = await playMatch(
             { player: deck, opposing: deck },
