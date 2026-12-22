@@ -5,7 +5,7 @@ import { Spritesheet } from '@/lib/spritesheets';
 import { Sprite } from '../sprites/Sprite';
 import classNames from 'classnames';
 
-const sheet: Spritesheet = {
+export const rangeSheet: Spritesheet = {
     path: '/assets/sliders.png',
     size: [45, 30],
     tiled: {
@@ -64,13 +64,13 @@ export function Range({ className, label, type, min, max, steps, value, onChange
         scrubbing.current = false;
     };
 
-    const onSprite = type && sheet.sprites[`${type}On`] ? `${type}On` : 'on';
-    const offSprite = type && sheet.sprites[`${type}Off`] ? `${type}Off` : 'off';
+    const onSprite = type && rangeSheet.sprites[`${type}On`] ? `${type}On` : 'on';
+    const offSprite = type && rangeSheet.sprites[`${type}Off`] ? `${type}Off` : 'off';
 
     return <div className={classNames(styles.slider, className)}>
         {label && <div className={styles.label}>{label}</div>}
         <Button className={classNames(styles.button, styles.decr)} onClick={() => changeStep(step - 1)}>
-            <Sprite className={styles.buttonInner} sheet={sheet} name="decr" />
+            <Sprite className={styles.buttonInner} sheet={rangeSheet} name="decr" />
         </Button>
         <div
             ref={stepsRef}
@@ -84,13 +84,13 @@ export function Range({ className, label, type, min, max, steps, value, onChange
                 <div key={i} className={classNames(styles.step, {
                     [styles.off]: step < (i + 1),
                 })}>
-                    <Sprite className={styles.onStep} sheet={sheet} name={onSprite} />
-                    <Sprite className={styles.offStep} sheet={sheet} name={offSprite} />
+                    <Sprite className={styles.onStep} sheet={rangeSheet} name={onSprite} />
+                    <Sprite className={styles.offStep} sheet={rangeSheet} name={offSprite} />
                 </div>
             ))}
         </div>
         <Button className={classNames(styles.button, styles.incr)} onClick={() => changeStep(step + 1)}>
-            <Sprite className={styles.buttonInner} sheet={sheet} name="incr" />
+            <Sprite className={styles.buttonInner} sheet={rangeSheet} name="incr" />
         </Button>
     </div>;
 }

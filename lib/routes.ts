@@ -15,6 +15,7 @@ export const pageNames: Partial<Record<string, string>> = {
     '/play': 'Play',
     '/play/edit-decks': 'Edit Decks',
     '/play/games': 'Games',
+    '/play/bots': 'Bots',
     '/play/playtest': 'Playtest',
     '/play/vs/[code]': 'Challenge',
     '/play/game/[gameId]': 'Game',

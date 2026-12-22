@@ -1,0 +1,158 @@
+import styles from './bots.module.css';
+import classNames from 'classnames';
+import { useState } from 'react';
+import { upperFirst } from 'lodash';
+import { Button } from '@/components/inputs/Button';
+import { rangeSheet } from '@/components/inputs/Range';
+import { Select } from '@/components/inputs/Select';
+import { Sprite } from '@/components/sprites/Sprite';
+import { Avatar } from '@/components/ui/Avatar';
+import { Box } from '@/components/ui/Box';
+import { Text } from '@/components/ui/Text';
+import { DECK_THEMES } from '@/lib/bot/decks';
+import { BOT_LEVELS, BotLevel, getLevelName } from '@/lib/bot/levels';
+import type { BotSettings } from '@/lib/bot/search';
+import { RULESET_IDS, isRulesetId } from '@/lib/defs/prints';
+import { RouterOutputs, trpc } from '@/lib/trpc';
+
+type Bot = RouterOutputs['adminBots']['list'][number];
+type Draft = Pick<Bot, 'name' | 'enabled' | 'settings' | 'ruleset'> & { id?: string };
+
+const NEW_BOT: Draft = { name: '', enabled: false, settings: BOT_LEVELS.normal, ruleset: RULESET_IDS[0] };
+
+export default function Bots() {
+    const bots = trpc.adminBots.list.useQuery(void 0, { refetchOnWindowFocus: false, retry: false });
+    // What's being edited: a saved bot by id, or a new one
+    const [selected, setSelected] = useState<string | 'new' | null>(null);
+    const current = bots.data?.find(bot => bot.id === selected) ?? (selected === 'new' ? null : bots.data?.[0]);
+
+    if (bots.error) return <div className={styles.page}>
+        <Box className={styles.panel}><Text>{bots.error.message}</Text></Box>
+    </div>;
+    if (!bots.data) return <div className={styles.page}>
+        <Box className={styles.panel}><Text>Loading...</Text></Box>
+    </div>;
+
+    return <div className={styles.page}>
+        <Box className={classNames(styles.panel, styles.list)}>
+            <Text size={16}>Bots</Text>
+            {bots.data.map(bot => (
+                <Button key={bot.id} className={classNames(styles.bot, { [styles.picked]: bot.id === current?.id })} onClick={() => setSelected(bot.id)}>
+                    <Avatar name={bot.name} userId={bot.id} size={18} />
+                    <span className={styles.botText}>
+                        <Text fit>{bot.name}</Text>
+                        <Text size={8}>{getLevelName(bot.settings)}, {bot.enabled ? 'on' : 'off'}</Text>
+                    </span>
+                </Button>
+            ))}
+            <Button className={styles.button} onClick={() => setSelected('new')}><Text>Add Bot</Text></Button>
+        </Box>
+        <BotEditor
+            key={current?.id ?? 'new'}
+            bot={current ?? null}
+            onSaved={async id => {
+                await bots.refetch();
+                setSelected(id);
+            }}
+            onDecksChanged={() => bots.refetch()}
+        />
+    </div>;
+}
+
+function BotEditor({ bot, onSaved, onDecksChanged }: {
+    bot: Bot | null;
+    onSaved: (id: string) => void;
+    onDecksChanged: () => void;
+}) {
+    const saved: Draft = bot ?? NEW_BOT;
+    const [draft, setDraft] = useState(saved);
+    const change = (changes: Partial<Draft>) => setDraft(draft => ({ ...draft, ...changes }));
+    const setting = <K extends keyof BotSettings>(key: K) => (value: BotSettings[K]) => change({ settings: { ...draft.settings, [key]: value } });
+
+    const save = trpc.adminBots.save.useMutation({ onSuccess: ({ id }) => onSaved(id) });
+    const draftDeck = trpc.adminBots.draftDeck.useMutation({ onSuccess: onDecksChanged });
+    const deleteDeck = trpc.adminBots.deleteDeck.useMutation({ onSuccess: onDecksChanged });
+    const error = save.error ?? draftDeck.error ?? deleteDeck.error;
+
+    const { name, enabled, settings, ruleset } = draft;
+    const isDirty = !bot || (['name', 'enabled', 'settings', 'ruleset'] as const)
+        .some(key => JSON.stringify(draft[key]) !== JSON.stringify(saved[key]));
+    const level = getLevelName(settings);
+    const levels = Object.keys(BOT_LEVELS).map((id): [string, string] => [id, upperFirst(id)]);
+
+    const onSave = () => {
+        if (isRulesetId(ruleset)) save.mutate({ id: bot?.id, name, enabled, settings, ruleset });
+    };
+
+    return <Box className={classNames(styles.panel, styles.editor)}>
+        <div className={styles.row}>
+            <Text size={16}>{bot ? bot.name : 'New Bot'}</Text>
+            <Button className={classNames(styles.button, styles.dark)} onClick={onSave} disabled={!isDirty || !name.trim() || save.isPending}>
+                <Text>{bot && !isDirty ? 'Saved' : 'Save'}</Text>
+            </Button>
+        </div>
+        <label className={styles.row}>
+            <Text>Name</Text>
+            <input className={styles.name} value={name} maxLength={32} onChange={event => change({ name: event.target.value })} />
+        </label>
+        <div className={styles.row}>
+            <Text>Can be played against</Text>
+            <Button className={classNames(styles.button, { [styles.dark]: enabled })} onClick={() => change({ enabled: !enabled })}>
+                <Text>{enabled ? 'On' : 'Off'}</Text>
+            </Button>
+        </div>
+        <div className={styles.row}>
+            <Text>Level</Text>
+            <Select options={levels} value={level.toLowerCase()} content={level} onSelect={id => change({ settings: BOT_LEVELS[id as BotLevel] })} />
+        </div>
+        <Stepper label="Moves it plans ahead" value={settings.depth} min={1} max={10} onChange={setting('depth')} />
+        <Stepper label="Lines it compares" value={settings.width} min={1} max={12} onChange={setting('width')} />
+        <Stepper label="Guesses at hidden cards" value={settings.guesses} min={1} max={6} onChange={setting('guesses')} />
+        <Stepper label="Mistakes" value={settings.temperature} min={0} max={5} step={0.25} onChange={setting('temperature')} />
+        <div className={styles.row}>
+            <Text>Thinks about your reply</Text>
+            <Button className={classNames(styles.button, { [styles.dark]: settings.reply })} onClick={() => setting('reply')(!settings.reply)}>
+                <Text>{settings.reply ? 'On' : 'Off'}</Text>
+            </Button>
+        </div>
+
+        <Text size={12}>Decks</Text>
+        {!bot && <Text className={styles.muted}>Save the bot to draft decks for it</Text>}
+        {bot?.decks.map(deck => <div key={deck.id} className={styles.row}>
+            <Text>{deck.name}</Text>
+            <Button className={styles.button} onClick={() => deleteDeck.mutate({ deckId: deck.id })} disabled={deleteDeck.isPending}>
+                <Text>Delete</Text>
+            </Button>
+        </div>)}
+        {bot && !bot.decks.length && <Text className={styles.error}>Needs a deck before anyone can play it</Text>}
+        {bot && <div className={styles.row}>
+            <Text>Draft a deck</Text>
+            <span className={styles.group}>
+                {DECK_THEMES.map(theme => (
+                    <Button key={theme} className={styles.button} onClick={() => draftDeck.mutate({ id: bot.id, theme })} disabled={draftDeck.isPending}>
+                        <Text>{upperFirst(theme)}</Text>
+                    </Button>
+                ))}
+            </span>
+        </div>}
+        {error && <Text className={styles.error}>{error.message}</Text>}
+    </Box>;
+}
+
+function Stepper({ label, value, min, max, step = 1, onChange }: {
+    label: string;
+    value: number;
+    min: number;
+    max: number;
+    step?: number;
+    onChange: (value: number) => void;
+}) {
+    return <div className={styles.row}>
+        <Text>{label}</Text>
+        <span className={styles.group}>
+            <Button className={styles.step} title={`${label}: less`} onClick={() => onChange(Math.max(min, value - step))} disabled={value <= min}><Sprite className={styles.stepIcon} sheet={rangeSheet} name="decr" /></Button>
+            <span className={styles.value}><Text size={16}>{value}</Text></span>
+            <Button className={styles.step} title={`${label}: more`} onClick={() => onChange(Math.min(max, value + step))} disabled={value >= max}><Sprite className={styles.stepIcon} sheet={rangeSheet} name="incr" /></Button>
+        </span>
+    </div>;
+}
