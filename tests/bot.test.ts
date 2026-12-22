@@ -1,11 +1,12 @@
 import randGen from 'seed-random';
 import { describe, expect, it } from 'vitest';
-import { DECK_THEMES, randomDeck } from '@/lib/bot/decks';
+import { DECK_THEMES, STARTER_DECK, randomDeck } from '@/lib/bot/decks';
 import { guessHost, pickOne } from '@/lib/bot/guess';
 import { BOT_LEVELS, BotLevel } from '@/lib/bot/levels';
 import { Player, playMatch } from '@/lib/bot/match';
 import { WIN_SCORE, scoreFight } from '@/lib/bot/score';
 import { chooseMove } from '@/lib/bot/search';
+import { zBotSettings } from '@/lib/bot/settings';
 import { getSeatView } from '@/lib/bot/view';
 import { getDeckProblems } from '@/lib/defs/deckRules';
 import { FightSide } from '@/lib/engine/Fight';
@@ -144,8 +145,18 @@ describe('bot matches', () => {
     }, 60_000);
 });
 
-describe('randomDeck', () => {
-    it('only makes legal decks', () => {
+describe('BOT_LEVELS', () => {
+    it('all fit the limits for bot settings', () => {
+        for (const level of LEVELS) expect(zBotSettings.parse(BOT_LEVELS[level])).toEqual(BOT_LEVELS[level]);
+    });
+});
+
+describe('bot decks', () => {
+    it('starts bots off with a legal deck', () => {
+        expect(getDeckProblems('imfComp', STARTER_DECK)).toEqual([]);
+    });
+
+    it('only makes legal random decks', () => {
         const rand = randGen('decks');
         for (const theme of DECK_THEMES)
             for (let i = 0; i < 50; i++) expect(getDeckProblems('imfComp', randomDeck('imfComp', theme, rand))).toEqual([]);

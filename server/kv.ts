@@ -1,6 +1,7 @@
 import { isLocalDevelopment } from '@/lib/environment';
 import { FightSide } from '@/lib/engine/Fight';
 import { FightHost } from '@/lib/engine/Host';
+import type { BotSettings } from '@/lib/bot/search';
 import { zFightSides } from '@/lib/online/z';
 import { RedisClientType, createClient } from 'redis';
 import { Cache, memoryCache } from './memory-cache';
@@ -32,6 +33,15 @@ if (!isLocalDevelopment) {
     }
 }
 
+/** Longer than any bot turn takes, so a run that died doesn't block the next one for long. */
+const BOT_TURN_TTL = 2 * 60 * 1000;
+
+/** The bot in a game, with its settings as they were when the game started. */
+export type GameBot = {
+    side: FightSide;
+    settings: BotSettings;
+};
+
 /** Longer than any move takes, so a request that died doesn't block its game for long. */
 const GAME_LOCK_TTL = 60 * 1000;
 
@@ -56,6 +66,8 @@ const k = {
     userLastDeck: (userId: string) => `user:${userId}:last-deck`,
     gameHost: (gameId: string) => `game:${gameId}:host`,
     gameSides: (gameId: string) => `game:${gameId}:sides`,
+    gameBot: (gameId: string) => `game:${gameId}:bot`,
+    gameBotTurn: (gameId: string) => `game:${gameId}:bot-turn`,
     gameLock: (gameId: string) => `game:${gameId}:lock`,
     gameRematch: (gameId: string) => `game:${gameId}:rematch`,
 };
@@ -128,6 +140,14 @@ export const kv = {
     setHost: async (gameId: string, host: FightHost) => {
         await redis.set(k.gameHost(gameId), JSON.stringify(host));
     },
+    getGameBot: async (gameId: string) => {
+        const json = await redis.get(k.gameBot(gameId));
+        return json ? JSON.parse(json) as GameBot : null;
+    },
+    setGameBot: async (gameId: string, bot: GameBot) => void await redis.set(k.gameBot(gameId), JSON.stringify(bot)),
+    // Only one caller gets true until releaseBotTurn
+    claimBotTurn: async (gameId: string) => await redis.set(k.gameBotTurn(gameId), 1, { NX: true, PX: BOT_TURN_TTL }) != null,
+    releaseBotTurn: async (gameId: string) => void await redis.del(k.gameBotTurn(gameId)),
     // Only one caller gets true until releaseGame
     claimGame: async (gameId: string) => await redis.set(k.gameLock(gameId), 1, { NX: true, PX: GAME_LOCK_TTL }) != null,
     releaseGame: async (gameId: string) => void await redis.del(k.gameLock(gameId)),
@@ -139,6 +159,7 @@ export const kv = {
         await redis.multi()
             .del(k.gameHost(gameId))
             .del(k.gameSides(gameId))
+            .del(k.gameBot(gameId))
             .exec();
     },
 };

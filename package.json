@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "bots": "tsx scripts/bot-match.mts",
+    "bots:add": "tsx scripts/add-bot.mts",
     "db:push": "dotenv -e .env.local -- prisma db push",
     "db:studio": "dotenv -e .env.local -- prisma studio"
   },

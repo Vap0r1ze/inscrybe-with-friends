@@ -1,0 +1,80 @@
+import { waitUntil } from '@vercel/functions';
+import { TRPCError } from '@trpc/server';
+import { randomUUID } from 'crypto';
+import randGen from 'seed-random';
+import { prisma } from './db';
+import { GameBot, kv } from './kv';
+import { logger } from './logger';
+import { GameDeck, createGame, gameSeed, playMove } from './games';
+import { pickOne } from '@/lib/bot/guess';
+import { zBotSettings } from '@/lib/bot/settings';
+import { chooseMove, getMover } from '@/lib/bot/search';
+import { getSeatView } from '@/lib/bot/view';
+import { getDeckProblems } from '@/lib/defs/deckRules';
+import { isRulesetId } from '@/lib/defs/prints';
+import { FightSide } from '@/lib/engine/Fight';
+import { zDeckCards } from '@/lib/online/z';
+
+/** The game as it is now, if the bot has a move to make in it. */
+async function getBotMove(gameId: string, bot: GameBot) {
+    const host = await kv.getHost(gameId);
+    return host && getMover(host) === bot.side ? host : null;
+}
+
+/** Plays the bot's moves until it's the other player's turn or the game is over. */
+async function runBotTurn(gameId: string) {
+    const bot = await kv.getGameBot(gameId);
+    const sides = await kv.getGameSides(gameId);
+    if (!bot || !sides) return;
+
+    // Checked again after letting go, in case the other player moved just before that and found this run still busy
+    while (await getBotMove(gameId, bot) && await kv.claimBotTurn(gameId)) {
+        try {
+            for (let host = await getBotMove(gameId, bot); host; host = await getBotMove(gameId, bot)) {
+                // Its guesses use their own randomness, so it can't foresee the game's dice
+                const move = await chooseMove(getSeatView(host, bot.side), bot.settings, Math.random);
+                if (!await playMove(gameId, sides, bot.side, move)) return;
+            }
+        } finally {
+            await kv.releaseBotTurn(gameId);
+        }
+    }
+}
+
+/** Lets the bot take its turn after the response goes out. Does nothing in games without one, or if it isn't up. */
+export function startBotTurn(gameId: string) {
+    waitUntil(runBotTurn(gameId)
+        .catch(err => logger.error(`Bot turn failed: ${err instanceof Error ? err.stack : String(err)}`, { gameId }))
+        .finally(() => logger.flush()));
+}
+
+/** Starts a game against a bot, with one of its decks. The game's seed picks the deck and who goes first. */
+export async function startBotGame(botId: string, userId: string, deck: GameDeck & { ruleset: string }) {
+    const bot = await prisma.bot.findFirst({
+        where: { userId: botId, enabled: true },
+        include: { user: { include: { decks: { orderBy: { id: 'asc' } } } } },
+    });
+    if (!bot) throw new TRPCError({ code: 'NOT_FOUND', message: 'This bot isn\'t available' });
+    if (deck.ruleset !== bot.ruleset || !isRulesetId(bot.ruleset))
+        throw new TRPCError({ code: 'BAD_REQUEST', message: 'Your deck is for a different ruleset' });
+
+    const botDecks = bot.user.decks.filter(({ ruleset, cards }) => {
+        const parsed = zDeckCards.safeParse(cards);
+        return ruleset === bot.ruleset && parsed.success && !getDeckProblems(ruleset, parsed.data).length;
+    });
+    if (!botDecks.length) throw new TRPCError({ code: 'BAD_REQUEST', message: 'This bot has no deck to play' });
+
+    const gameId = randomUUID();
+    const rand = randGen(`${gameSeed(gameId)}:setup`);
+    const botDeck = pickOne(botDecks, rand);
+    const side: FightSide = rand() < 0.5 ? 'player' : 'opposing';
+    await createGame(
+        side === 'player' ? { player: botId, opposing: userId } : { player: userId, opposing: botId },
+        side === 'player' ? { player: botDeck, opposing: deck } : { player: deck, opposing: botDeck },
+        bot.ruleset,
+        { userId },
+        { gameId, bot: { side, settings: zBotSettings.parse(bot.settings) } },
+    );
+    startBotTurn(gameId);
+    return gameId;
+}

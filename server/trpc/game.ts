@@ -9,16 +9,14 @@ import { FIGHT_SIDES, FightSide, translateFight } from '@/lib/engine/Fight';
 import { GameStart, sizesFromDeck } from '@/lib/engine/replay';
 import { Event } from '@/lib/engine/Events';
 import { isRulesetId } from '@/lib/defs/prints';
-import { FightPacket, handleMessage, translatePacket } from '@/lib/engine/Tick';
+import { FightPacket, translatePacket } from '@/lib/engine/Tick';
 import { entries, fromEntries } from '@/lib/utils';
-import { triggerFightPacket, triggerSpectatorPacket } from '../pusher';
 import { logger } from '../logger';
-import { endGame, handlePacket, newTick, withGameLock } from '../games';
+import { SPECTATOR_SIDE, endGame, playMove, withGameLock } from '../games';
+import { startBotTurn } from '../bots';
 
 const publicUser = { select: { id: true, name: true, image: true } } as const;
 
-// Watchers see the board from the 'player' side, with both hands hidden
-const SPECTATOR_SIDE: FightSide = 'player';
 const HISTORY_PAGE = 20;
 
 const gameInclude = { game: { include: { players: { include: { user: publicUser } } } } } as const;
@@ -80,6 +78,8 @@ export const gameRouter = router({
 
             const host = await kv.getHost(input.gameId);
             if (!host) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Game host not found' });
+            // Picks a bot's turn back up if the run that was playing it died
+            startBotTurn(input.gameId);
 
             const viewSide = side ?? SPECTATOR_SIDE;
             const outboundFight = translateFight(host.fight, viewSide, host.decks, !side);
@@ -133,6 +133,8 @@ export const gameRouter = router({
         .query(async ({ ctx }) => {
             const userId = ctx.session.user.id;
             const ended = { endedAt: { not: null } } as const;
+            // Bot games are in the history, but not in the record
+            const counted = { ...ended, vsBot: false } as const;
             const [live, recent, finished, won, lost] = await prisma.$transaction([
                 prisma.gamePlayer.findMany({
                     where: { userId, game: { endedAt: null } },
@@ -146,9 +148,9 @@ export const gameRouter = router({
                     take: 3,
                 }),
                 prisma.gamePlayer.count({ where: { userId, game: ended } }),
-                prisma.gamePlayer.count({ where: { userId, game: { ...ended, winnerId: userId } } }),
+                prisma.gamePlayer.count({ where: { userId, game: { ...counted, winnerId: userId } } }),
                 prisma.gamePlayer.count({
-                    where: { userId, game: { ...ended, AND: [{ winnerId: { not: null } }, { winnerId: { not: userId } }] } },
+                    where: { userId, game: { ...counted, AND: [{ winnerId: { not: null } }, { winnerId: { not: userId } }] } },
                 }),
             ]);
 
@@ -199,51 +201,9 @@ export const gameRouter = router({
             const userSide = entries(sides).find(([, userId]) => userId === ctx.session.user.id)?.[0];
             if (!userSide) throw new TRPCError({ code: 'FORBIDDEN', message: 'You are not a player in this game' });
 
-            await withGameLock(input.gameId, async () => {
-                const host = await kv.getHost(input.gameId);
-                if (!host) throw new TRPCError({ code: 'NOT_FOUND', message: 'Game not found' });
-
-                logger.debug(`Handling game message: ${JSON.stringify(input.data)}`, { gameId: input.gameId });
-
-                const tick = newTick(host, { gameId: input.gameId });
-                const serverPacket = await handleMessage(tick, userSide, input.data);
-                const outboundPackets = await handlePacket(input.gameId, serverPacket);
-
-                await kv.setHost(input.gameId, host);
-
-                // Wait for these, or the next move's packets could overtake them
-                const sent = await Promise.allSettled([
-                    ...entries(outboundPackets).map(([side, packet]) => triggerFightPacket(sides[side], input.gameId, packet)),
-                    triggerSpectatorPacket(input.gameId, translatePacket(serverPacket, SPECTATOR_SIDE, true, true)),
-                ]);
-                for (const result of sent) {
-                    if (result.status === 'rejected') logger.error(`Couldn't send a move: ${result.reason}`, { gameId: input.gameId });
-                }
-
-                const aliveSides = FIGHT_SIDES.filter(side => (
-                    host.fight.players[side].deaths < host.fight.opts.lives
-                ));
-                const winningSide = aliveSides.length === 1 ? aliveSides[0] : null;
-
-                if (winningSide) {
-                    const winner = await prisma.user.findFirst({ where: { id: sides[winningSide] } });
-
-                    if (winner)
-                        logger.debug(`User '${winner.name}' won game`, { gameId: input.gameId, userId: winner.id });
-                    else
-                        logger.error(`Game ended without a winner: ${JSON.stringify({
-                            fightPlayers: host.fight.players,
-                            fightOpts: host.fight.opts,
-                            aliveSides,
-                        })}`, { gameId: input.gameId });
-
-                    await endGame(
-                        input.gameId,
-                        winner?.id ?? null,
-                        winner ? `${winner.name} won!` : 'The game ended in a draw due to an internal error!',
-                    );
-                }
-            }).finally(() => logger.flush());
+            const isPlayed = await playMove(input.gameId, sides, userSide, input.data).finally(() => logger.flush());
+            if (!isPlayed) throw new TRPCError({ code: 'NOT_FOUND', message: 'Game not found' });
+            startBotTurn(input.gameId);
         }),
     forfeit: protectedProcedure
         .input(z.object({

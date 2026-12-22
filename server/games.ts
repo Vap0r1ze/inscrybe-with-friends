@@ -2,18 +2,22 @@ import { TRPCError } from '@trpc/server';
 import { Prisma } from '@prisma/client';
 import { createHmac, randomUUID } from 'crypto';
 import { prisma } from './db';
-import { kv } from './kv';
+import { GameBot, kv } from './kv';
 import { LogContext, logger } from './logger';
-import { triggerGameEnd, triggerSpectatorGameEnd } from './pusher';
+import { triggerFightPacket, triggerGameEnd, triggerSpectatorGameEnd, triggerSpectatorPacket } from './pusher';
 import { FightHost, createFightHost, createTick } from '@/lib/engine/Host';
 import { FIGHT_SIDES, FightSide, createFight } from '@/lib/engine/Fight';
-import { FightPacket, startGame } from '@/lib/engine/Tick';
+import { FightPacket, handleMessage, startGame, translatePacket } from '@/lib/engine/Tick';
 import { shuffleDecks } from '@/lib/engine/random';
 import { Event, translateEvent } from '@/lib/engine/Events';
+import type { PlayerMessage } from '@/lib/engine/Actions';
 import { GameStart } from '@/lib/engine/replay';
 import { RulesetId } from '@/lib/defs/prints';
 import { defaultFightOptions, zDeckCards } from '@/lib/online/z';
 import { clone, entries, fromEntries } from '@/lib/utils';
+
+// Watchers see the board from the 'player' side, with both hands hidden
+export const SPECTATOR_SIDE: FightSide = 'player';
 
 export const newTick = (host: FightHost, ctx?: LogContext) => {
     const tick = createTick(host, {
@@ -87,7 +91,7 @@ export const handlePacket = async (gameId: string, packet: FightPacket, opts: {
  * What decides a game's shuffles and dice. Players can see the game id in the address bar, so it's mixed with a
  * secret: otherwise anyone could work out both decks from it.
  */
-function gameSeed(gameId: string): string {
+export function gameSeed(gameId: string): string {
     const secret = process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET;
     if (!secret) throw new Error('AUTH_SECRET or NEXTAUTH_SECRET is missing');
     return createHmac('sha256', secret).update(`game-seed:${gameId}`).digest('hex');
@@ -100,6 +104,7 @@ export async function createGame(
     decks: Record<FightSide, GameDeck>,
     ruleset: RulesetId | undefined,
     ctx: LogContext = {},
+    { gameId = randomUUID(), bot }: { gameId?: string, bot?: GameBot } = {},
 ) {
     const fight = createFight(defaultFightOptions(ruleset), ['player', 'opposing'], {
         player: zDeckCards.parse(decks.player.cards),
@@ -109,7 +114,6 @@ export async function createGame(
         opts: fight.opts,
         deckSizes: fromEntries(FIGHT_SIDES.map(side => [side, { ...fight.players[side].deckSizes }])),
     };
-    const gameId = randomUUID();
     const host = createFightHost(fight, gameSeed(gameId));
 
     logger.debug('Starting game', { ...ctx, gameId });
@@ -120,6 +124,7 @@ export async function createGame(
     await prisma.game.create({
         data: {
             id: gameId,
+            vsBot: !!bot,
             players: { createMany: { data: FIGHT_SIDES.map(side => ({
                 userId: sides[side],
                 side,
@@ -130,10 +135,52 @@ export async function createGame(
 
     await kv.setHost(gameId, host);
     await kv.setGameSides(gameId, sides);
+    if (bot) await kv.setGameBot(gameId, bot);
     await handlePacket(gameId, initPacket, { sideUsers: sides, start });
 
     logger.debug('Game started', { ...ctx, gameId });
     return gameId;
+}
+
+/**
+ * Plays one side's move: saves it, shows it to everyone, and ends the game if it was the last.
+ * Returns false if the game is already over. Throws if the move isn't allowed.
+ */
+export async function playMove(gameId: string, sides: Record<FightSide, string>, side: FightSide, message: PlayerMessage): Promise<boolean> {
+    return await withGameLock(gameId, async () => {
+        const host = await kv.getHost(gameId);
+        if (!host) return false;
+        logger.debug(`Handling game message: ${JSON.stringify(message)}`, { gameId });
+
+        const packet = await handleMessage(newTick(host, { gameId }), side, message);
+        const outboundPackets = await handlePacket(gameId, packet, { sideUsers: sides });
+        await kv.setHost(gameId, host);
+
+        // Wait for these, or the next move's packets could overtake them
+        const sent = await Promise.allSettled([
+            ...entries(outboundPackets).map(([to, outbound]) => triggerFightPacket(sides[to], gameId, outbound)),
+            triggerSpectatorPacket(gameId, translatePacket(packet, SPECTATOR_SIDE, true, true)),
+        ]);
+        for (const result of sent) if (result.status === 'rejected') logger.error(`Couldn't send a move: ${result.reason}`, { gameId });
+
+        const aliveSides = FIGHT_SIDES.filter(side => host.fight.players[side].deaths < host.fight.opts.lives);
+        const winningSide = aliveSides.length === 1 ? aliveSides[0] : null;
+        if (winningSide) {
+            const winner = await prisma.user.findFirst({ where: { id: sides[winningSide] } });
+
+            if (winner)
+                logger.debug(`User '${winner.name}' won game`, { gameId, userId: winner.id });
+            else
+                logger.error(`Game ended without a winner: ${JSON.stringify({
+                    fightPlayers: host.fight.players,
+                    fightOpts: host.fight.opts,
+                    aliveSides,
+                })}`, { gameId });
+
+            await endGame(gameId, winner?.id ?? null, winner ? `${winner.name} won!` : 'The game ended in a draw due to an internal error!');
+        }
+        return true;
+    });
 }
 
 export async function endGame(gameId: string, winnerId: string | null, message: string) {

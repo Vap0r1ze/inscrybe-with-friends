@@ -5,13 +5,11 @@ import { randomCode } from '../codes';
 import { prisma } from '../db';
 import { Challenge, kv } from '../kv';
 import { logger } from '../logger';
+import { assertPlayable, findDeck } from '../decks';
 import { createGame } from '../games';
 import { triggerChallengeAccepted, triggerRematch } from '../pusher';
-import { DeckCards } from '@/lib/engine/Deck';
 import { FightSide } from '@/lib/engine/Fight';
-import { getDeckProblems } from '@/lib/defs/deckRules';
 import { isRulesetId } from '@/lib/defs/prints';
-import { zDeckCards } from '@/lib/online/z';
 
 // Open challenges per person (rematches don't count)
 const MAX_OPEN = 3;
@@ -25,23 +23,6 @@ async function newCode() {
         const code = randomCode(CODE_LENGTH);
         if (!await kv.getChallenge(code) && !await kv.getChallengeGame(code)) return code;
     }
-}
-
-async function findDeck(ownerId: string, deckId: string) {
-    const deck = await prisma.deck.findFirst({ where: { id: deckId, ownerId } });
-    const cards = zDeckCards.safeParse(deck?.cards);
-    if (!deck || !cards.success) return null;
-    return { ...deck, cards: cards.data };
-}
-
-// Decks can be saved while they break their ruleset's deck rules, but not played
-function assertPlayable(deck: { ruleset: string, cards: DeckCards }, whose: 'Your' | 'Their') {
-    const [problem] = getDeckProblems(deck.ruleset, deck.cards);
-    if (!problem) return;
-    throw new TRPCError({
-        code: 'BAD_REQUEST',
-        message: whose === 'Your' ? `Your deck isn't valid: ${problem.message}` : 'Their deck isn\'t valid anymore',
-    });
 }
 
 function expiresAt(challenge: Challenge) {
@@ -227,6 +208,8 @@ export const challengesRouter = router({
             const game = await prisma.game.findFirst({ where: { id: input.gameId }, include: { players: true } });
             if (!game) throw new TRPCError({ code: 'NOT_FOUND', message: 'Game not found' });
             if (!game.endedAt) throw new TRPCError({ code: 'BAD_REQUEST', message: 'This game isn\'t over yet' });
+            // Nobody would accept it
+            if (game.vsBot) throw new TRPCError({ code: 'BAD_REQUEST', message: 'Start a new game to play this bot again' });
 
             const me = game.players.find(p => p.userId === userId);
             const them = game.players.find(p => p.userId !== userId);

@@ -26,6 +26,18 @@ model User {
     friends  User[] @relation("Friendship")
     friendOf User[] @relation("Friendship")
     decks    Deck[]
+    bot      Bot?
+}
+
+/// Makes a user a bot. It has no Connection, so nobody can sign in as it.
+model Bot {
+    userId String @id
+    user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+    enabled  Boolean @default(true)
+    ruleset  String
+    /// ![PrismaJson.BotSettings]
+    settings Json
 }
 
 model Connection {
@@ -63,6 +75,8 @@ model Deck {
 model Game {
     id       String  @id @default(uuid())
     winnerId String?
+    /// Bot games show up in history but don't count toward win records
+    vsBot    Boolean @default(false)
 
     createdAt DateTime  @default(now())
     endedAt   DateTime?

@@ -28,3 +28,21 @@ export function randomDeck(ruleset: RulesetId, theme: DeckTheme, rand: Rand): De
     }
     return { main, side };
 }
+
+/** The first bot's deck, made by hand: cheap creatures early, then hard hitters once its energy has grown. */
+export const STARTER_DECK: DeckCards = {
+    main: [
+        'automaton', 'automaton',
+        'minecart', 'minecart',
+        'plasmaJimmy',
+        'conduitPower', 'conduitPower',
+        'leapingBot', 'leapingBot', 'leapingBot',
+        'insectodrone', 'insectodrone', 'insectodrone',
+        'gamblobot', 'gamblobot',
+        'curveHopper',
+        'thickBot',
+        'bolthound', 'bolthound',
+        'steambot',
+    ],
+    side: Array(10).fill('emptyVessel'),
+};
