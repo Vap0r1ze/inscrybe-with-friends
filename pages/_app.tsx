@@ -1,5 +1,6 @@
 import '@/styles/globals.css';
 import Filters from '@/components/Filters';
+import { SiteHead } from '@/components/SiteHead';
 import styles from './app.module.css';
 import { SessionProvider, signIn } from 'next-auth/react';
 import { AppType } from 'next/app';
@@ -11,7 +12,7 @@ import { isClient } from '@/lib/utils';
 import { Navbar } from '@/components/nav/Navbar';
 import { pusherClient } from '@/lib/pusher';
 import { isLocalDevelopment } from '@/lib/environment';
-import { isGamePage } from '@/lib/routes';
+import { isGamePage, isPlayPage } from '@/lib/routes';
 import classNames from 'classnames';
 import { MotionConfig } from 'motion/react';
 import { useReducedMotion } from '@/hooks/useSettings';
@@ -21,7 +22,7 @@ import { useScreenPixel } from '@/hooks/useScreenPixel';
 // HoverBorder shows its highlight on touch only while pressed (:active).
 if (isClient) document.addEventListener('touchstart', () => {}, { passive: true });
 
-const App: AppType<{ session: any }> = ({ Component, pageProps, ...appProps }) => {
+const Screen: AppType<{ session: any }> = ({ Component, pageProps, ...appProps }) => {
     const version = process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) || 'dev';
 
     const reducedMotion = useReducedMotion();
@@ -48,7 +49,7 @@ const App: AppType<{ session: any }> = ({ Component, pageProps, ...appProps }) =
         </SessionProvider>;
     }
 
-    if (/^\/play(?:\/|$)/.test(appProps.router.pathname)) {
+    if (isPlayPage(appProps.router.pathname)) {
         const { data: session } = trpc.user.getSession.useQuery(void 0, {
             refetchOnWindowFocus: false,
         });
@@ -91,5 +92,11 @@ const App: AppType<{ session: any }> = ({ Component, pageProps, ...appProps }) =
         </SessionProvider>
     </div>;
 };
+
+// Outside Screen so the tags are in the server HTML even when signed out
+const App: AppType<{ session: any }> = props => <>
+    <SiteHead pathname={props.router.pathname} />
+    <Screen {...props} />
+</>;
 
 export default trpc.withTRPC(App);

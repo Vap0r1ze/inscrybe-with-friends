@@ -4,3 +4,8 @@ const gamePages = ['/play/game/[gameId]', '/play/playtest', '/play/replay/[gameI
 export function isGamePage(pathname: string) {
     return gamePages.includes(pathname);
 }
+
+/** Everything under /play needs a signed-in user. */
+export function isPlayPage(pathname: string) {
+    return /^\/play(?:\/|$)/.test(pathname);
+}

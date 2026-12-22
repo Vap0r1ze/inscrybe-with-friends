@@ -2,7 +2,7 @@
 
 [Discord Server](https://discord.gg/me2Me5ztMz)
 
-[Play the Game](https://inscrybe.vap.dev/play)
+[Play the Game](https://inscrybe.vap.dev)
 
 How to play:
 1. Create a deck!
