@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { rulesets } from '@/lib/defs/prints';
+import { getMaxHealth } from '@/lib/engine/Card';
 import { Scenario, scenario } from './harness';
 
 const stats = (s: Scenario) => s.fight.hands.player.map(({ state }) => [state.power, state.health]);
@@ -62,5 +64,18 @@ describe('growsOnDeath (Ouroboros)', () => {
         await replay(s, 0);
         await hammer(s, 0);
         expect(stats(s)).toEqual([before]);
+    });
+});
+
+describe('getMaxHealth', () => {
+    it('counts Enlarge, and stays put when the card is damaged', async () => {
+        const s = scenario({ field: { player: ['gourmage'], opposing: ['grizzly'] }, bones: { player: 9 } });
+        const { prints } = rulesets[s.fight.opts.ruleset];
+        const before = prints.gourmage.health;
+        await s.act('player', { type: 'activate', lane: 0, sigil: 'activatedStatsUp' });
+        await s.run({ type: 'shoot', from: ['opposing', 0], to: ['player', 0], damage: 1 });
+        const { state } = s.at('player', 0)!;
+        expect(state.health).toBe(before);
+        expect(getMaxHealth(prints.gourmage, state)).toBe(before + 1);
     });
 });

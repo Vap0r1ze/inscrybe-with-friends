@@ -2,7 +2,7 @@ import styles from './Card.module.css';
 import classNames from 'classnames';
 import { CSSProperties, memo, ReactNode, useCallback, useContext } from 'react';
 import { useShallow } from 'zustand/shallow';
-import { CardPrint, CardState, FieldPos, getCardPower } from '@/lib/engine/Card';
+import { CardPrint, CardState, FieldPos, getCardPower, getMaxHealth } from '@/lib/engine/Card';
 import { CircuitSlot, getCircuit } from '@/lib/engine/field';
 import { CostSprite } from './CostSprite';
 import { StatSprite } from './StatSprite';
@@ -135,7 +135,7 @@ export const CardSprite = memo(function CardSprite({
                         [styles.isDynamicStat]: isDynamicPower,
                     })} stat={power} onContextMenu={onPowerContextMenu} />
                     <StatSprite className={classNames(styles.stat, {
-                        [styles.warningStat]: health < print.health,
+                        [styles.warningStat]: health < getMaxHealth(print, state),
                     })} stat={health} />
                 </div>
             </div>

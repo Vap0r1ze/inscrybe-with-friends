@@ -88,6 +88,8 @@ export interface CardState {
     evolved?: boolean;
     /** Permanent stat gains, already included in health and power. Kept apart so copies don't pick up damage or buffs. */
     growth?: [health: number, power: number];
+    /** Health gained on the board, on top of growth. Already included in health, and not kept by copies. */
+    bonusHealth?: number;
 }
 
 export type Card = {
@@ -124,6 +126,11 @@ export function initCardFromPrint(prints: Record<string, CardPrint>, printId: st
             sigils: [...print.sigils ?? []],
         },
     };
+}
+
+/** The most health a card can have without healing past it, so less than this means it's damaged. */
+export function getMaxHealth(print: CardPrint, state?: CardState) {
+    return print.health + (state?.growth?.[0] ?? 0) + (state?.bonusHealth ?? 0);
 }
 
 export function getCardPower(prints: Record<string, CardPrint>, fight: Fight<'player'>, pos: FieldPos): number | null {

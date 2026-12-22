@@ -283,6 +283,7 @@ function starvationDraw(tick: FightTick, side: FightSide): Event<'draw'> {
     const n = (tick.fight.players[side].starvations ?? 0) + 1;
     card.state.power = n;
     card.state.health = n;
+    card.state.growth = [n - 1, n - 1];
     if (n >= 3) card.state.sigils.push('airborne');
     return { type: 'draw', side, card, starvation: true };
 }

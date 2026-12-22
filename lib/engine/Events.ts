@@ -144,7 +144,11 @@ export const eventSettlers: {
         const [side, lane] = event.pos;
         const card = fight.field[side][lane]!;
         if (event.power != null) card.state.power = event.power;
-        if (event.health != null) card.state.health = event.health;
+        if (event.health != null) {
+            const gained = event.health - card.state.health;
+            if (gained > 0) card.state.bonusHealth = (card.state.bonusHealth ?? 0) + gained;
+            card.state.health = event.health;
+        }
     },
     activate(fight, event) {},
     newSigil(fight, event) {
