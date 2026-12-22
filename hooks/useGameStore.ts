@@ -11,6 +11,9 @@ import { Event, translateEvent } from '@/lib/engine/Events';
 import { pick } from 'lodash';
 import { trpcProxy } from '@/lib/trpc';
 
+/** Seconds between moves in an online game at 1x, so each one can be read. */
+const MOVE_PAUSE = 0.25;
+
 interface LocalGame {
     host: FightHost,
     forceTranslate?: FightSide,
@@ -126,7 +129,7 @@ export const useGameStore = create(
                 // TODO: use packet id as nonce
                 if (!game) return;
                 if (!game.playedInit) get().setCloudGame(gameId, oldGame => ({ ...oldGame, playedInit: true }));
-                useClientStore.getState().addPacket(gameId, packet);
+                useClientStore.getState().addPacket(gameId, packet, { pause: MOVE_PAUSE, skipOnYourTurn: !game.spectating });
             },
 
             // All

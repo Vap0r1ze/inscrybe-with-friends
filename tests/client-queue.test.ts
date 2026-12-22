@@ -159,6 +159,72 @@ describe('client event queue', () => {
     });
 });
 
+describe('pauses between moves', () => {
+    const PAUSE = 0.25;
+    const DRAW = eventPresentation.draw.duration * 1000;
+    const draw: Event = { type: 'draw', side: 'opposing', source: 'main' } as Event;
+    const theirTurn: ScenarioOpts = { ...BOARD, turn: 'opposing' };
+    const add = (event: Event, opts: { pause?: number, skipOnYourTurn?: boolean }) =>
+        useClientStore.getState().addPacket(ID, { settled: [event] }, opts);
+
+    /** Sends two moves at once and returns how long after the first one ends the second starts. */
+    async function gapBetween(turn: ScenarioOpts, opts: { pause?: number, skipOnYourTurn?: boolean }, speed = 1) {
+        const { client } = await setup(turn);
+        useSettingsStore.setState({ animationSpeed: speed });
+        const start = Date.now();
+        add(draw, opts);
+        add(draw, opts);
+        let second = 0;
+        while (!second) {
+            await vi.advanceTimersByTimeAsync(1);
+            if (client().settled.length === 1 && client().animating) second = Date.now() - start;
+            if (Date.now() - start > 5000) throw new Error('The second move never played');
+        }
+        await vi.runAllTimersAsync();
+        expect(client().settled).toHaveLength(2);
+        expect(client().upcoming).toEqual([]);
+        return second - DRAW / speed;
+    }
+    const near = (ms: number, target: number) => expect(Math.abs(ms - target)).toBeLessThanOrEqual(2);
+
+    it('rests between the opponent\'s moves', async () => {
+        near(await gapBetween(theirTurn, { pause: PAUSE, skipOnYourTurn: true }), 250);
+    });
+    it('scales the rest with the speed setting', async () => {
+        near(await gapBetween(theirTurn, { pause: PAUSE }, 2), 125);
+    });
+    it('doesn\'t hold back your own moves', async () => {
+        near(await gapBetween(BOARD, { pause: PAUSE, skipOnYourTurn: true }), 0);
+    });
+    it('rests on both turns for watchers', async () => {
+        near(await gapBetween(BOARD, { pause: PAUSE }), 250);
+    });
+
+    it('plays a move that comes after a quiet spell right away', async () => {
+        const { client } = await setup(theirTurn);
+        add(draw, { pause: PAUSE });
+        await vi.advanceTimersByTimeAsync(5000);
+        add(draw, { pause: PAUSE });
+        await vi.advanceTimersByTimeAsync(1);
+        expect(client().animating).toBeTruthy();
+    });
+
+    it('applies held moves too when the tab is hidden mid-rest', async () => {
+        const { client } = await setup(theirTurn);
+        add(draw, { pause: PAUSE });
+        add(draw, { pause: PAUSE });
+        await vi.advanceTimersByTimeAsync(DRAW + 100);
+        expect(client().animating).toBeNull();
+        expect(client().upcoming).toHaveLength(1);
+        hidden = true;
+        useClientStore.getState().flush(ID);
+        expect(client().upcoming).toEqual([]);
+        expect(client().settled).toHaveLength(2);
+        await vi.runAllTimersAsync();
+        expect(client().settled).toHaveLength(2);
+    });
+});
+
 describe('event presentation', () => {
     it('only groups quiet events', () => {
         const quiet: Event = { type: 'bones', side: 'player', amount: 1 };

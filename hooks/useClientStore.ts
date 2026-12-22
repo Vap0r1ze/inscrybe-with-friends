@@ -21,6 +21,10 @@ export interface FightClient {
     pending: boolean;
     settled: Event[];
     queue: Event[];
+    /** Moves waiting for `queue` to run out, each with the pause to leave before it. */
+    upcoming: UpcomingMove[];
+    /** When the last event finished playing. */
+    restedAt?: number;
     holding?: number | null;
     /** The step playing now: `event` is its first event, `events` all of them (quiet events play together). */
     animating?: { event: Event, events: Event[], timeout: number } | null;
@@ -37,12 +41,21 @@ export interface FightClient {
     queueConsumer?: symbol | null;
 }
 
+interface UpcomingMove {
+    events: Event[];
+    /** Seconds to rest after the move before it, at 1x speed. */
+    pause: number;
+    /** Leave out the pause on your own turn, so your clicks play right away. */
+    skipOnYourTurn: boolean;
+}
+
 export interface FightStore {
     clients: Partial<Record<string, FightClient>>;
     newClient: (id: string, fight: Fight<'player'>, speed?: number) => void;
     deleteClient: (id: string) => void;
     setClient: (id: string, mutator: (client: FightClient) => FightClient) => void;
-    addPacket: (id: string, packet: FightPacket) => void;
+    /** Queues a packet's events, resting before them if a `pause` is given and the move before them just finished. */
+    addPacket: (id: string, packet: FightPacket, opts?: { pause?: number, skipOnYourTurn?: boolean }) => void;
     onUIOpen: (id: string) => () => void;
     maybeConsume: (id: string, consumer?: symbol) => void;
     /** Applies every queued event at once, with no animation or sound. */
@@ -64,6 +77,7 @@ export const useClientStore = create(devtools<FightStore>((set, get) => ({
                     pending: false,
                     settled: [],
                     queue: [],
+                    upcoming: [],
                     errors: [],
                     uiOpen: 0,
                 },
@@ -89,8 +103,10 @@ export const useClientStore = create(devtools<FightStore>((set, get) => ({
             };
         });
     },
-    addPacket(id, packet) {
-        this.setClient(id, client => ({ ...client, queue: [...client.queue, ...packet.settled] }));
+    addPacket(id, packet, { pause = 0, skipOnYourTurn = false } = {}) {
+        this.setClient(id, client => pause || client.upcoming.length
+            ? { ...client, upcoming: [...client.upcoming, { events: packet.settled, pause, skipOnYourTurn }] }
+            : { ...client, queue: [...client.queue, ...packet.settled] });
         setTimeout(() => this.maybeConsume(id), 0);
     },
     onUIOpen(id) {
@@ -107,7 +123,7 @@ export const useClientStore = create(devtools<FightStore>((set, get) => ({
         let queueConsumer: symbol | null = client.queueConsumer ?? consumer;
         if (queueConsumer !== consumer) return;
 
-        const isFinished = !client.queue.length || !client.uiOpen;
+        const isFinished = !(client.queue.length || client.upcoming.length) || !client.uiOpen;
         if (isFinished) queueConsumer = null;
 
         if (queueConsumer !== client.queueConsumer) this.setClient(id, client => ({ ...client, queueConsumer }));
@@ -116,12 +132,22 @@ export const useClientStore = create(devtools<FightStore>((set, get) => ({
         // Hidden tabs slow timers down to a second or more, so don't replay a backlog nobody is watching.
         if (typeof document !== 'undefined' && document.hidden) return this.flush(id);
 
+        const [move, ...upcoming] = client.upcoming;
+        if (!client.queue.length && move) {
+            const yours = move.skipOnYourTurn && client.fight.turn.side === 'player';
+            const rest = yours ? 0 : move.pause * 1000 / (client.speed ?? getAnimationSpeed());
+            const wait = (client.restedAt ?? 0) + rest - Date.now();
+            if (wait > 0) return void window.setTimeout(() => this.maybeConsume(id, consumer), wait);
+            this.setClient(id, client => ({ ...client, queue: move.events, upcoming }));
+            return this.maybeConsume(id, consumer);
+        }
+
         const events = nextBatch(client.queue);
         for (const event of events) this.commitEvent(id, event);
 
         const timeout = window.setTimeout(() => {
             if (get().clients[id]?.animating?.timeout !== timeout) return;
-            this.setClient(id, client => ({ ...client, animating: null, settled: [...client.settled, ...events] }));
+            this.setClient(id, client => ({ ...client, animating: null, restedAt: Date.now(), settled: [...client.settled, ...events] }));
             this.maybeConsume(id, consumer);
         }, batchDuration(events, client.speed ?? getAnimationSpeed()) * 1000);
 
@@ -136,11 +162,12 @@ export const useClientStore = create(devtools<FightStore>((set, get) => ({
         if (!client) return;
         if (client.animating) window.clearTimeout(client.animating.timeout);
         const playing = client.animating?.events ?? [];
-        const queued = client.queue;
+        const queued = [...client.queue, ...client.upcoming.flatMap(move => move.events)];
         for (const event of queued) this.commitEvent(id, event, true);
         this.setClient(id, client => ({
             ...client,
-            queue: client.queue.slice(queued.length),
+            queue: [],
+            upcoming: [],
             settled: [...client.settled, ...playing, ...queued],
             animating: null,
             queueConsumer: null,

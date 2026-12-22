@@ -41,7 +41,10 @@ function GameView({ gameId }: { gameId: string }) {
     const [debug, setDebug] = useState(false);
     const [endMessage, setEndMessage] = useState<string | null>(null);
     const [showResult, setShowResult] = useState(false);
-    const active = useClientStore(state => !!(state.clients[gameId]?.animating || state.clients[gameId]?.queue.length));
+    const active = useClientStore(state => {
+        const client = state.clients[gameId];
+        return !!(client?.animating || client?.queue.length || client?.upcoming.length);
+    });
     const takeBotTurn = trpc.bots.takeTurn.useMutation({ retry: 3 });
     const rematchUtils = trpc.useUtils().challenges.getRematch;
 
