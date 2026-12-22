@@ -88,6 +88,11 @@
     border-color: var(--flow);
 }
 
+.playMenu .deckCount.invalid {
+    background: var(--blood-dark);
+    color: var(--ui);
+}
+
 .deck .deckName {
     max-width: 100%;
     overflow: hidden;

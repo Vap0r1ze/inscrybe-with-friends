@@ -7,7 +7,9 @@ import { Challenge, kv } from '../kv';
 import { logger } from '../logger';
 import { createGame } from '../games';
 import { triggerChallengeAccepted, triggerRematch } from '../pusher';
+import { DeckCards } from '@/lib/engine/Deck';
 import { FightSide } from '@/lib/engine/Fight';
+import { getDeckProblems } from '@/lib/defs/deckRules';
 import { isRulesetId } from '@/lib/defs/prints';
 import { zDeckCards } from '@/lib/online/z';
 
@@ -29,8 +31,19 @@ async function newCode() {
 
 async function findDeck(ownerId: string, deckId: string) {
     const deck = await prisma.deck.findFirst({ where: { id: deckId, ownerId } });
-    if (!deck || !zDeckCards.safeParse(deck.cards).success) return null;
-    return deck;
+    const cards = zDeckCards.safeParse(deck?.cards);
+    if (!deck || !cards.success) return null;
+    return { ...deck, cards: cards.data };
+}
+
+// Decks can be saved while they break their ruleset's deck rules, but not played
+function assertPlayable(deck: { ruleset: string, cards: DeckCards }, whose: 'Your' | 'Their') {
+    const [problem] = getDeckProblems(deck.ruleset, deck.cards);
+    if (!problem) return;
+    throw new TRPCError({
+        code: 'BAD_REQUEST',
+        message: whose === 'Your' ? `Your deck isn't valid: ${problem.message}` : 'Their deck isn\'t valid anymore',
+    });
 }
 
 function expiresAt(challenge: Challenge) {
@@ -66,6 +79,7 @@ export const challengesRouter = router({
 
             const deck = await findDeck(userId, input.deckId);
             if (!deck) throw new TRPCError({ code: 'BAD_REQUEST', message: 'Pick one of your saved decks' });
+            assertPlayable(deck, 'Your');
 
             const challenge: Challenge = {
                 code: await newCode(),
@@ -133,6 +147,8 @@ export const challengesRouter = router({
                 if (!myDeck) throw new TRPCError({ code: 'BAD_REQUEST', message: 'Pick one of your saved decks' });
                 if (myDeck.ruleset !== theirDeck.ruleset)
                     throw new TRPCError({ code: 'BAD_REQUEST', message: 'Your deck is for a different ruleset' });
+                assertPlayable(myDeck, 'Your');
+                assertPlayable(theirDeck, 'Their');
 
                 // A coin flip picks who goes first ('player' does); rematches already swapped it
                 const sides: Record<FightSide, string> = challenge.sides ?? (Math.random() < 0.5
@@ -224,6 +240,7 @@ export const challengesRouter = router({
 
             const deck = me.deckId ? await findDeck(userId, me.deckId) : null;
             if (!deck) throw new TRPCError({ code: 'BAD_REQUEST', message: 'Your deck from that game doesn\'t exist anymore' });
+            assertPlayable(deck, 'Your');
 
             const sideOf = (side: string) => game.players.find(p => p.side === side)!.userId;
             const challenge: Challenge = {

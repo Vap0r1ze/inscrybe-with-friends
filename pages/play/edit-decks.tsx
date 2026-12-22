@@ -1,5 +1,6 @@
 import styles from './edit-decks.module.css';
 import { RULESET_IDS, RulesetId, isRulesetId, rulesets } from '@/lib/defs/prints';
+import { DeckProblem, countRares, getDeckProblems } from '@/lib/defs/deckRules';
 import { entries } from '@/lib/utils';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import classNames from 'classnames';
@@ -191,6 +192,8 @@ export default function EditDecks() {
         for (const id of deck.main) counts[id] = (counts[id] ?? 0) + 1;
         return counts;
     }, [deck.main]);
+    const problems = useMemo(() => getDeckProblems(selectedRuleset, deck), [selectedRuleset, deck]);
+    const invalidPrints = useMemo(() => new Set(problems.flatMap(p => 'printId' in p ? [p.printId] : [])), [problems]);
     const addedPrint = addedPrintId ? rulesets[selectedRuleset].prints[addedPrintId] : null;
 
     const sideEntries = entries(rulesets[selectedRuleset].sideDecks);
@@ -221,7 +224,7 @@ export default function EditDecks() {
                         onEdit={name => onDeckNameChange(name)}
                     />
                     <div className={styles.summary}>
-                        <Text size={10}>{cardCount} · {sideDeckName} side deck</Text>
+                        <Text size={10}>{sideDeckName} side deck</Text>
                     </div>
                     <Button className={styles.action} title="New Deck" disabled={!canMakeNew} onClick={onCreateDeck}>
                         <span className={styles.actionIcon}><Sprite sheet={Spritesheets.icons} name="plus" /></span>
@@ -272,6 +275,7 @@ export default function EditDecks() {
                         </Box>}
                     </div>
                 </div>
+                <DeckStatus deck={deck} ruleset={selectedRuleset} problems={problems} />
                 {errorSaving && <div role="alert"><Text>
                     {SAVE_ERROR_CODES.includes(errorSaving.data?.code ?? '') ? errorSaving.message : 'Could not save the deck. Try again.'}
                 </Text></div>}
@@ -284,13 +288,13 @@ export default function EditDecks() {
                         <Text size={12}>Add Cards</Text>
                     </Button>
                 </div>}
-                <PrintList editable prints={deck.main} onSelect={onDeckPrintSelect} ruleset={selectedRuleset} />
+                <PrintList editable prints={deck.main} invalid={invalidPrints} onSelect={onDeckPrintSelect} ruleset={selectedRuleset} />
             </div>
             <div className={styles.prints}>
                 <div className={classNames(styles.narrowOnly, styles.printsHint)}>
                     <Text size={10}>Tap a card to add it</Text>
                 </div>
-                <PrintList editable showNames counts={printCounts} onSelect={onPrintSelect} ruleset={selectedRuleset} />
+                <PrintList editable showNames counts={printCounts} invalid={invalidPrints} onSelect={onPrintSelect} ruleset={selectedRuleset} />
             </div>
             {addedPrint && <div className={styles.added} role="status">
                 <Text size={10}>Added {addedPrint.name}</Text>
@@ -337,6 +341,23 @@ export default function EditDecks() {
             </div>
         </div>
     );
+}
+
+/** Whether the deck can be played, with how it stands on each of the ruleset's deck rules. */
+function DeckStatus({ deck, ruleset, problems }: { deck: DeckCards, ruleset: RulesetId, problems: DeckProblem[] }) {
+    const { minCards, maxCards, maxRares } = rulesets[ruleset].deckRules;
+    const has = (type: DeckProblem['type']) => problems.some(p => p.type === type);
+    const failed = (type: DeckProblem['type']) => classNames({ [styles.failed]: has(type) });
+    return <div className={styles.status} role="status">
+        <span className={classNames(styles.verdict, { [styles.invalid]: problems.length })}>
+            <Text size={10}>{problems.length ? 'Invalid' : 'Valid'}</Text>
+        </span>
+        <Text size={10} className={failed('cards')}>{deck.main.length} cards ({minCards} to {maxCards})</Text>
+        <Text size={10} className={failed('rares')}>{countRares(ruleset, deck)} rares (max {maxRares})</Text>
+        {problems.filter(p => p.type !== 'cards' && p.type !== 'rares').map(({ message }) => (
+            <Text key={message} size={10} className={styles.failed}>{message}</Text>
+        ))}
+    </div>;
 }
 
 const SIDE_SPREAD_PADDING = 20;

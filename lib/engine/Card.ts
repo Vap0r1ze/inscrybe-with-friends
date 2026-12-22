@@ -33,6 +33,16 @@ export interface Ruleset<Strict = false> {
     prints: Record<string, Readonly<CardPrint>>;
     sideDecks: Record<string, Readonly<SideDeck>>;
     sigilParams: Strict extends true ? OmitNever<SigilParamMap> : Record<string, SigilParamMap[keyof SigilParamMap][number][]>;
+    deckRules: Readonly<DeckRules>;
+}
+/** What a main deck needs to be playable, checked by getDeckProblems. */
+export interface DeckRules {
+    minCards: number;
+    maxCards: number;
+    /** Rare cards in total. */
+    maxRares: number;
+    /** Copies of the same rare card. */
+    maxRareCopies: number;
 }
 export interface SideDeck {
     name: string;

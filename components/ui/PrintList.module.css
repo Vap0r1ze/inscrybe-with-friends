@@ -55,3 +55,7 @@
 .count.countNamed {
     top: 10em;
 }
+
+.count.countInvalid {
+    background: var(--blood-dark);
+}

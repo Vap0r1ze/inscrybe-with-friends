@@ -128,7 +128,7 @@ function Accept({ code, from, me, ruleset, onWatch }: {
     onWatch: () => void;
 }) {
     const router = useRouter();
-    const { decks: usable, deckId, pick: setPickedDeckId, isLoading: decksLoading } = useDeckPick(ruleset);
+    const { decks: usable, deckId, problems, pick: setPickedDeckId, isLoading: decksLoading } = useDeckPick(ruleset);
 
     const accept = trpc.challenges.accept.useMutation({
         onSuccess: ({ gameId }) => router.push(`/play/game/${gameId}`),
@@ -148,11 +148,17 @@ function Accept({ code, from, me, ruleset, onWatch }: {
                 disabled={!usable.length}
             />
         </div>
+        {!!problems.length && <div role="status">
+            <Text>This deck can&apos;t be played yet:</Text>
+            {problems.map(({ message }) => <div key={message}>
+                <Text className={styles.error}>{message}</Text>
+            </div>)}
+        </div>}
         <Text>Default rules. A coin flip picks who goes first.</Text>
         <Button
             className={styles.primary}
             onClick={() => deckId && accept.mutate({ code, deckId })}
-            disabled={!deckId || accept.isPending}
+            disabled={!deckId || !!problems.length || accept.isPending}
         >
             <Text size={12}>Accept</Text>
         </Button>

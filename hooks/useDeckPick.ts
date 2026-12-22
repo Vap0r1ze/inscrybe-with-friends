@@ -1,9 +1,11 @@
+import { getDeckProblems } from '@/lib/defs/deckRules';
 import { trpc } from '@/lib/trpc';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 /**
  * Your decks for starting a game, and which one is picked: the one you clicked, else the deck
- * you last played with, else your first. Pass a ruleset to only offer decks built for it.
+ * you last played with, else your first. Valid decks are preferred over ones that can't be played.
+ * Pass a ruleset to only offer decks built for it.
  */
 export function useDeckPick(ruleset?: string) {
     const queryOpts = { refetchOnWindowFocus: false } as const;
@@ -11,11 +13,16 @@ export function useDeckPick(ruleset?: string) {
     const home = trpc.challenges.home.useQuery(void 0, queryOpts);
     const [pickedId, setPickedId] = useState<string | null>(null);
 
-    const list = (decks.data ?? []).filter(deck => ruleset == null || deck.ruleset === ruleset);
+    const list = useMemo(() => (decks.data ?? [])
+        .filter(deck => ruleset == null || deck.ruleset === ruleset)
+        .map(deck => ({ ...deck, problems: getDeckProblems(deck.ruleset, deck.cards) })), [decks.data, ruleset]);
+    const playable = list.filter(deck => !deck.problems.length);
+    const candidates = playable.length ? playable : list;
     const deckId = pickedId
-        ?? list.find(d => d.id === home.data?.lastDeckId)?.id
-        ?? list[0]?.id
+        ?? candidates.find(d => d.id === home.data?.lastDeckId)?.id
+        ?? candidates[0]?.id
         ?? null;
+    const problems = list.find(deck => deck.id === deckId)?.problems ?? [];
 
-    return { decks: list, deckId, pick: setPickedId, isLoading: decks.isLoading, isFetched: decks.isFetched };
+    return { decks: list, deckId, problems, pick: setPickedId, isLoading: decks.isLoading, isFetched: decks.isFetched };
 }

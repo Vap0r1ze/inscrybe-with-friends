@@ -13,7 +13,7 @@ import { useDeckPick } from '@/hooks/useDeckPick';
 export default function Play() {
     const router = useRouter();
     const queryOpts = { refetchOnWindowFocus: false } as const;
-    const { decks: deckList, deckId, pick: setPickedDeckId, isFetched: decksFetched } = useDeckPick();
+    const { decks: deckList, deckId, problems, pick: setPickedDeckId, isFetched: decksFetched } = useDeckPick();
     const home = trpc.challenges.home.useQuery(void 0, queryOpts);
     const games = trpc.game.listOwn.useQuery(void 0, queryOpts);
 
@@ -47,7 +47,7 @@ export default function Play() {
                             onClick={() => setPickedDeckId(deck.id)}
                         >
                             <span className={styles.deckIcon}>
-                                <span className={styles.deckCount}><Text size={7}>{deck.cards.main.length}</Text></span>
+                                <span className={classNames(styles.deckCount, { [styles.invalid]: deck.problems.length })}><Text size={7}>{deck.cards.main.length}</Text></span>
                             </span>
                             <Text size={7} className={styles.deckName}>{deck.name}</Text>
                         </Button>
@@ -59,10 +59,16 @@ export default function Play() {
                 <Button
                     className={styles.challenge}
                     onClick={onChallenge}
-                    disabled={!deckId || createChallenge.isPending}
+                    disabled={!deckId || !!problems.length || createChallenge.isPending}
                 >
                     <Text size={12}>Challenge a Friend</Text>
                 </Button>
+                {!!problems.length && <div role="status">
+                    <Text>This deck can&apos;t be played yet:</Text>
+                    {problems.map(({ message }) => <div key={message}>
+                        <Text className={styles.error}>{message}</Text>
+                    </div>)}
+                </div>}
                 {createChallenge.error && <Text className={styles.error}>{createChallenge.error.message}</Text>}
             </Box>
         </div>

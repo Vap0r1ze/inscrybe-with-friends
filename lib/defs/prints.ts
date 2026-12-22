@@ -1156,6 +1156,12 @@ const RULESETS = {
             conduitGainEnergy: [3],
             conduitSpawner: ['leapingBot'],
         },
+        deckRules: {
+            minCards: 20,
+            maxCards: 35,
+            maxRares: 5,
+            maxRareCopies: 1,
+        },
     },
 } satisfies Record<string, Ruleset<true>>;
 
