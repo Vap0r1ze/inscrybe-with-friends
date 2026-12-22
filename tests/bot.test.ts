@@ -5,9 +5,10 @@ import cardRatings from '@/lib/bot/card-ratings.json';
 import { guessHost, pickOne } from '@/lib/bot/guess';
 import { BOT_LEVELS, BotLevel, getLevelName, getLevelRank } from '@/lib/bot/levels';
 import { Player, playMatch } from '@/lib/bot/match';
-import { WIN_SCORE, scoreFight } from '@/lib/bot/score';
+import { WIN_SCORE, scoreFight, scoreTurnEnd } from '@/lib/bot/score';
 import { chooseMove } from '@/lib/bot/search';
 import { zBotSettings } from '@/lib/bot/settings';
+import { getDirectDamage } from '@/lib/bot/threat';
 import { getSeatView } from '@/lib/bot/view';
 import { rulesets } from '@/lib/defs/prints';
 import { getDeckProblems } from '@/lib/defs/deckRules';
@@ -81,7 +82,99 @@ describe('scoreFight', () => {
     });
 });
 
+describe('scoreTurnEnd', () => {
+    it('sees a lethal attack coming, and that a blocker stops it', () => {
+        const start = (player: string[]) => {
+            const s = scenario({ turn: 'opposing', phase: 'draw', field: { player, opposing: ['urayuli'] } });
+            s.fight.players.player.deaths = s.fight.opts.lives - 1;
+            return s.fight;
+        };
+        expect(scoreTurnEnd(start(['squirrel']), 'player')).toBeGreaterThan(scoreTurnEnd(start([]), 'player') + 50);
+    });
+});
+
+describe('getDirectDamage', () => {
+    const damage = (opposing: (string | null)[], player: (string | null)[]) => getDirectDamage(scenario({ field: { player, opposing } }).fight, 'opposing');
+
+    it('counts power that nothing blocks', () => {
+        expect(damage(['grizzly', 'wolf'], ['squirrel'])).toBe(3);
+    });
+
+    it('lets flyers past everything but Mighty Leap', () => {
+        expect(damage(['hawk'], ['stoat'])).toBe(3);
+        expect(damage(['hawk'], ['bullfrog'])).toBe(0);
+    });
+
+    it('treats a submerged card as an empty space', () => {
+        const { fight } = scenario({ field: { player: ['greatWhite'], opposing: ['wolf'] } });
+        expect(getDirectDamage(fight, 'opposing')).toBe(0);
+        fight.field.player[0]!.state.flipped = true;
+        expect(getDirectDamage(fight, 'opposing')).toBe(3);
+    });
+
+    it('sends a Burrower to block', () => {
+        expect(damage(['wolf'], [null, 'mole'])).toBe(0);
+    });
+
+    it('counts the second strike of a card whose first one kills the blocker', () => {
+        expect(damage(['direWolf'], ['squirrel'])).toBe(2);
+        expect(damage([null, 'mantisGod'], ['squirrel'])).toBe(2);
+    });
+});
+
 describe('chooseMove', () => {
+    // Mistakes from games played by hand against the bots
+    describe.each(['normal', 'hard', 'master'] as const)('%s', level => {
+        const opposing = { main: ['stoat', 'wolf', 'grizzly', 'stoat'], side: Array(8).fill('squirrel') };
+        const printsOf = (s: Scenario) => s.fight.field.player.map(card => card?.print ?? null);
+
+        it('blocks an attack that would lose it the game', async () => {
+            const s = scenario({ field: { opposing: ['urayuli'] }, hands: { player: ['squirrel', 'mummy'] }, decks: { player: { main: ['bat'] }, opposing } });
+            s.fight.players.player.deaths = s.fight.opts.lives - 1;
+            await takeTurn(s, 'player', level);
+            expect(s.fight.field.player[0]?.print).toBe('squirrel');
+        });
+
+        it('keeps a card that is about to evolve', async () => {
+            const s = scenario({
+                field: { player: ['strangePupa', 'stoat'], opposing: [null, 'stoat', 'wolf'] },
+                hands: { player: ['bloodhound', 'squirrel'] },
+                decks: { player: { main: ['wolf'] }, opposing },
+            });
+            await takeTurn(s, 'player', level);
+            expect(printsOf(s)).toContain('strangePupa');
+        });
+
+        it('makes room for a strong card by hammering a wall', async () => {
+            const s = scenario({
+                field: { player: ['strangeLarva', 'emptyVessel', 'emptyVessel', 'automaton'], opposing: ['stoat'] },
+                hands: { player: ['steambot'] },
+                energy: { player: 6 },
+                decks: { player: { main: ['steambot'] }, opposing },
+            });
+            await takeTurn(s, 'player', level);
+            expect(printsOf(s).sort()).toEqual(['automaton', 'emptyVessel', 'steambot', 'strangeLarva']);
+        });
+    });
+
+    it.each(['hard', 'master'] as const)('%s draws what its hand is missing', async level => {
+        const opposing = { main: ['stoat', 'wolf', 'grizzly', 'stoat'], side: Array(8).fill('squirrel') };
+        const draw = async (s: Scenario) => bot(level)(getSeatView(s.host, 'player'), randGen('draw'));
+        const noFodder = scenario({
+            phase: 'draw',
+            hands: { player: ['wolf', 'grizzly', 'adder'] },
+            decks: { player: { main: ['wolf', 'stoat', 'grizzly', 'adder', 'raven'], side: Array(8).fill('squirrel') }, opposing },
+        });
+        expect(await draw(noFodder)).toMatchObject({ action: { type: 'draw', deck: 'side' } });
+
+        const enoughGems = scenario({
+            phase: 'draw',
+            field: { player: ['moxO', 'moxO'] },
+            decks: { player: { main: ['mageKnight', 'mageKnight', 'rubyGolem', 'mageKnight', 'orangeMage'], side: Array(8).fill('moxO') }, opposing },
+        });
+        expect(await draw(enoughGems)).toMatchObject({ action: { type: 'draw', deck: 'main' } });
+    });
+
     it.each(LEVELS)('%s takes a win that is on the board', async level => {
         for (const side of ['player', 'opposing'] as const) {
             for (const seed of ['a', 'b', 'c', 'd']) {
@@ -107,10 +200,21 @@ describe('chooseMove', () => {
     });
 
     it('answers a Sniper in the middle of an attack', async () => {
-        const s = scenario({ field: { player: ['stoat'], opposing: ['grizzly', 'grizzly', 'grizzly', null] }, decks: { opposing: { side: ['squirrel'] } } });
+        const s = scenario({ field: { player: ['stoat'], opposing: ['stoat', 'stoat', 'stoat', null] }, decks: { opposing: { side: ['squirrel'] } } });
         s.addSigils('player', 0, 'sniper');
         await s.act('player', { type: 'bellRing' });
-        expect(await bot('hard')(getSeatView(s.host, 'player'), randGen('x'))).toEqual({ type: 'response', res: { type: 'snipe', lane: 3 } });
+        expect(await bot('master')(getSeatView(s.host, 'player'), randGen('x'))).toEqual({ type: 'response', res: { type: 'snipe', lane: 3 } });
+    });
+
+    it('easy makes room when its board is full of walls', async () => {
+        const s = scenario({
+            field: { player: ['emptyVessel', 'emptyVessel', 'emptyVessel', 'emptyVessel'], opposing: ['stoat'] },
+            hands: { player: ['bolthound'] },
+            energy: { player: 6 },
+            decks: { player: { main: ['steambot'] }, opposing: { main: ['stoat', 'wolf', 'stoat'], side: ['squirrel'] } },
+        });
+        await takeTurn(s, 'player', 'easy');
+        expect(s.fight.field.player.map(card => card?.print)).toContain('bolthound');
     });
 
     it('never passes or hammers its own cards by mistake', async () => {
@@ -218,9 +322,18 @@ describe('bot decks', () => {
                 expect(Object.keys(ratings[side]).sort()).toEqual(getThemePool('imfComp', theme, side).sort());
     });
 
+    it('leaves out cards that need another kind of deck', () => {
+        for (const [theme, side] of [['bone', 'skeleton'], ['energy', 'emptyVessel']] as const) {
+            const pool = getThemePool('imfComp', theme, side);
+            for (const id of ['magePupil', 'moxBG', 'gemModule', 'squirrel', 'rabbit']) expect(pool).not.toContain(id);
+        }
+        expect(getThemePool('imfComp', 'blood', 'squirrel')).toContain('rabbit');
+        expect(getThemePool('imfComp', 'energy', 'emptyVessel')).not.toContain('boneHeap');
+    });
+
     it('only puts cards in a mox deck that its own gems help pay for', () => {
         const pool = getThemePool('imfComp', 'mox', 'moxO');
-        expect(pool).toEqual(expect.arrayContaining(['mageKnight', 'masterGO', 'moxBG', 'gemModule']));
-        for (const id of ['hoverMage', 'masterBG', 'stoat', 'steambot']) expect(pool).not.toContain(id);
+        expect(pool).toEqual(expect.arrayContaining(['mageKnight', 'magePupil', 'moxBG', 'gemModule']));
+        for (const id of ['hoverMage', 'masterBG', 'masterGO', 'stoat', 'steambot', 'squirrel']) expect(pool).not.toContain(id);
     });
 });

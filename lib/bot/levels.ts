@@ -3,9 +3,9 @@ import type { BotSettings } from './search';
 
 /** How the difficulty levels think. Their decks are picked separately, so a level plays the same whatever its deck. */
 export const BOT_LEVELS = {
-    easy: { depth: 1, width: 1, guesses: 1, reply: false, temperature: 1.5 },
-    normal: { depth: 8, width: 3, guesses: 1, reply: false, temperature: 0.75 },
-    hard: { depth: 8, width: 8, guesses: 1, reply: false, temperature: 0 },
+    easy: { depth: 2, width: 2, guesses: 1, reply: false, temperature: 4 },
+    normal: { depth: 6, width: 3, guesses: 1, reply: false, temperature: 3 },
+    hard: { depth: 8, width: 8, guesses: 1, reply: false, temperature: 1 },
     master: { depth: 8, width: 8, guesses: 4, reply: true, temperature: 0 },
 } satisfies Record<string, BotSettings>;
 
@@ -33,6 +33,7 @@ export function getLevelRank(settings: BotSettings): number {
  * cards. Stronger bots get decks closer to the best one, with a little left so their decks aren't all the same.
  */
 export function getDraftNoise(settings: BotSettings): number | null {
-    if (settings.depth === 1) return null;
-    return settings.temperature > 0 ? 0.03 : 0.008;
+    if (settings.depth <= 2) return null;
+    if (settings.temperature <= 0) return 0.008;
+    return settings.temperature <= 1 ? 0.03 : 0.08;
 }

@@ -8,9 +8,8 @@ import { getLegalMoves } from '../engine/moves';
 import { shuffleDecks } from '../engine/random';
 import { handleMessage } from '../engine/Tick';
 import { oppositeSide } from '../engine/utils';
-import { clone } from '../utils';
 import { Rand, guessHost, pickOne } from './guess';
-import { ScoreWeights, WIN_SCORE, getLoser, scoreFight } from './score';
+import { ScoreWeights, WIN_SCORE, getLoser, scoreFight, scoreTurnEnd } from './score';
 import { SeatView } from './view';
 
 export interface BotSettings {
@@ -62,10 +61,19 @@ function getUsefulMoves(host: FightHost, side: FightSide): PlayerMessage[] {
     return getLegalMoves(host.fight, side).filter(move => !isRepeat(host, side, move, seen));
 }
 
+/** Like `clone`, but quicker than going through JSON. */
+function copyData<T>(data: T): T {
+    if (typeof data !== 'object' || data === null) return data;
+    if (Array.isArray(data)) return data.map(copyData) as T;
+    const copy: Record<string, unknown> = {};
+    for (const key in data) copy[key] = copyData(data[key]);
+    return copy as T;
+}
+
 /** Deck lists and rules never change, so copies share them. This is the search's busiest function. */
 function copyHost(host: FightHost): FightHost {
     const { decks, opts, ...fight } = host.fight;
-    const copy = clone({ ...host, fight });
+    const copy = copyData({ ...host, fight });
     return { ...copy, fight: { ...copy.fight, decks, opts } };
 }
 
@@ -111,15 +119,15 @@ async function searchTurn(root: FightHost, side: FightSide, { depth, width, weig
             for (const move of mustStop ? [BELL] : getUsefulMoves(end, side)) {
                 const after = await tryMove(end, side, move);
                 if (!after) continue;
-                const line = { first: first ?? move, end: after, score: scoreFight(after.fight, side, weights) };
+                const line = { first: first ?? move, end: after };
                 if (getLoser(after.fight) || getMover(after) !== side) {
-                    lines.push(line);
+                    lines.push({ ...line, score: scoreTurnEnd(after.fight, side, weights) });
                     continue;
                 }
                 const board = describeBoard(after, side);
                 if (seen.has(board)) continue;
                 seen.add(board);
-                next.push(line);
+                next.push({ ...line, score: scoreFight(after.fight, side, weights) });
             }
         }
         // A sacrifice looks bad until its card is down, so those lines are kept apart from the rest
@@ -134,10 +142,10 @@ async function searchTurn(root: FightHost, side: FightSide, { depth, width, weig
 }
 
 // The opponent's reply is searched less, since their hand is a guess anyway
-const REPLY_SETTINGS = { depth: 5, width: 2 };
+const REPLY_SETTINGS = { depth: 5, width: 1 };
 const REPLY_LINES = 6;
 /** How much the board after the reply counts, next to the board before it. */
-const REPLY_WEIGHT = 0.75;
+const REPLY_WEIGHT = 0.5;
 
 /** The line's score once the opponent has drawn a card and played their best turn. */
 async function scoreReply(line: Line, side: FightSide, settings: BotSettings, pile: DeckType): Promise<number> {
@@ -153,7 +161,7 @@ async function scoreReply(line: Line, side: FightSide, settings: BotSettings, pi
 
     const [reply] = await searchTurn(host, them, { ...settings, ...REPLY_SETTINGS });
     if (!reply) return line.score;
-    return REPLY_WEIGHT * scoreFight(reply.end.fight, side, settings.weights) + (1 - REPLY_WEIGHT) * line.score;
+    return -REPLY_WEIGHT * reply.score + (1 - REPLY_WEIGHT) * line.score;
 }
 
 /** Scores each first move by the best line that starts with it, on one guess of the hidden cards. */
@@ -199,6 +207,9 @@ function pickMove(scores: { move: PlayerMessage; score: number }[], temperature:
     return best.move;
 }
 
+// A pile's next card is a guess, so a few guesses say little about which pile to draw from
+const DRAW_GUESSES = 8;
+
 /** What a bot does next in its seat. Only call it when the bot has a move to make. */
 export async function chooseMove<Side extends FightSide>(view: SeatView<Side>, settings: BotSettings, rand: Rand): Promise<PlayerMessage> {
     const { side, fight } = view;
@@ -206,8 +217,7 @@ export async function chooseMove<Side extends FightSide>(view: SeatView<Side>, s
     if (!moves.length) throw new Error('It isn\'t this bot\'s move');
     if (moves.length === 1) return moves[0];
 
-    // A pile's next card is a guess, so one guess says little about which to draw from
-    const guesses = Math.max(settings.guesses, fight.turn.phase === 'draw' ? 2 : 1);
+    const guesses = Math.max(settings.guesses, fight.turn.phase === 'draw' ? DRAW_GUESSES : 1);
     const totals = new Map<string, { move: PlayerMessage; score: number; count: number }>();
     for (let i = 0; i < guesses; i++) {
         for (const { first, score } of await scoreMoves(guessHost(view, rand), side, settings, rand)) {

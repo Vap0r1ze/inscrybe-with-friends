@@ -1,5 +1,6 @@
 import { zip } from 'lodash';
 import { RulesetId, rulesets } from '../defs/prints';
+import type { Sigil } from '../defs/sigils';
 import { getSideDeckPrintIds, initCardFromPrint } from '../engine/Card';
 import { DeckCards } from '../engine/Deck';
 import { getMoxes } from '../engine/field';
@@ -18,19 +19,35 @@ export const THEME_SIDE_CARDS: Record<DeckTheme, readonly string[]> = {
     mox: ['moxG', 'moxO', 'moxB'],
 };
 
+/** What else a card needs to be any use, beyond paying its cost. Decks without it leave the card out. */
+const NEEDS: Partial<Record<Sigil, DeckTheme>> = {
+    gemDependant: 'mox',
+    buffGems: 'mox',
+    gemsDraw: 'mox',
+    activatedStatsUp: 'bone',
+    activatedDrawSkeleton: 'bone',
+    threeSacs: 'blood',
+    manyLives: 'blood',
+};
+
 /**
- * Cards a deck of this theme can hold: free ones, and those that share its kind of cost. Mox decks only get cards
- * that need the gem their side deck gives, along with anything that gives more gems.
+ * Cards a deck of this theme can hold: those that share its kind of cost, and the free ones it can use. Mox decks
+ * only get cards that their side deck's gem pays for in full, along with anything that gives more gems.
  */
 export function getThemePool(ruleset: RulesetId, theme: DeckTheme, sideCard: string): string[] {
     const { prints } = rulesets[ruleset];
     const gemsOf = (id: string) => getMoxes([initCardFromPrint(prints, id)]);
+    // Any card that dies leaves a bone. Blood and mox decks lose plenty of cheap ones, unlike energy decks
+    const has = (need: DeckTheme) => need === theme || need === 'bone' && theme !== 'energy';
     return Object.keys(prints).filter(id => {
-        const { banned, cost } = prints[id];
+        const { banned, cost, power, sigils = [] } = prints[id];
         if (banned) return false;
-        if (!cost) return true;
-        if (theme !== 'mox') return cost.type === theme;
-        return cost.type === 'mox' ? (cost.needs & gemsOf(sideCard)) !== 0 : gemsOf(id) !== 0;
+        if (gemsOf(id)) return theme === 'mox';
+        if (cost?.type === 'mox') return theme === 'mox' && (cost.needs & ~gemsOf(sideCard)) === 0;
+        if (cost && cost.type !== theme) return false;
+        // Free cards that do nothing are only there to be sacrificed
+        if (!cost && !power && !sigils.length) return theme === 'blood';
+        return sigils.every(sigil => !NEEDS[sigil] || has(NEEDS[sigil]));
     });
 }
 
@@ -72,7 +89,7 @@ export function randomDeck(ruleset: RulesetId, themes: readonly DeckTheme[], ran
 }
 
 /**
- * How much more often decks with each card win, e.g. 0.05 for 5% more games, by the deck's side card. Made by
+ * How much more often decks win for each copy of a card, e.g. 0.05 for 5% more games, by the deck's side card. Made by
  * `pnpm bots:train`.
  */
 export type CardRatings = Partial<Record<RulesetId, Record<string, Record<string, number>>>>;
