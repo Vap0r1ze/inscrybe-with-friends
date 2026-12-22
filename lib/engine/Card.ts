@@ -4,7 +4,7 @@ import { Sigil, SigilParamMap, sigilInfos } from '../defs/sigils';
 import { buffs } from '../defs/buffs';
 import { MoxType } from './constants';
 import { getMoxes } from './field';
-import { Trait } from '../defs/traits';
+import type { Trait } from '../defs/traits';
 
 export type SpecialStat =
     | 'ants'
@@ -86,6 +86,8 @@ export interface CardState {
     flipped?: boolean;
     backward?: boolean;
     evolved?: boolean;
+    /** Permanent stat gain, already included in power and health. Kept apart so copies don't pick up damage or buffs. */
+    growth?: number;
 }
 
 export type Card = {

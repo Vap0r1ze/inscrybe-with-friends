@@ -299,6 +299,7 @@ const RULESETS = {
                 health: 1,
                 cost: { type: 'blood', amount: 2 },
                 sigils: ['unkillable'],
+                traits: ['growsOnDeath'],
             },
             rabbit: {
                 name: 'Rabbit',

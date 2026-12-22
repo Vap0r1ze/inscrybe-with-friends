@@ -81,8 +81,8 @@ export const cardSigils = {
         runAs: 'played',
         postSettle: {
             play() {
-                const card = this.initCard(this.card.print);
-                card.state.sigils = lists.subtract(this.card.state.sigils, ['drawCopy']);
+                const card = this.copyCard(this.card);
+                card.state.sigils = lists.subtract(card.state.sigils, ['drawCopy']);
                 this.createEvent('draw', {
                     side: this.side,
                     card,
@@ -173,16 +173,9 @@ export const cardSigils = {
             perish(event) {
                 // Double Death's second death doesn't give another copy
                 if (event.cause === 'transient') return;
-                const card = this.initCard(this.card.print);
-                card.state.sigils = this.card.state.sigils;
-                // TODO - Redo this using a card print effect system
-                if (this.card.print === 'ouroboros' && typeof card.state.power === 'number') {
-                    card.state.power += 1;
-                    card.state.health += 1;
-                }
                 this.createEvent('draw', {
                     side: this.side,
-                    card,
+                    card: this.copyCard(this.card),
                 });
             },
         },

@@ -4,6 +4,7 @@ import { Event } from './Events';
 import { FIGHT_SIDES, Fight, FightFeatures, FightSide } from './Fight';
 import { FightTick } from './Tick';
 import { Sigil, SigilPos, sigils } from '../defs/sigils';
+import { traits } from '../defs/traits';
 import { positions } from './utils';
 import { rollRandom } from './random';
 import { ErrorType, FightError } from './Errors';
@@ -59,6 +60,8 @@ export type EffectContext = {
 
     prints: Ruleset['prints'];
     initCard(printId: string): Card;
+    /** A fresh card with the same print and sigils, plus whatever its print's traits carry over. */
+    copyCard(card: Readonly<Card>): Card;
     getCardState(pos: FieldPos): Readonly<CardState> | null;
     getCardInfo(pos: FieldPos): Readonly<CardInfo> | null;
     getCard(pos: FieldPos): Readonly<Card> | null;
@@ -117,6 +120,12 @@ export function createEffectContext(tick: FightTick, event: Event, targets: Effe
         },
         initCard(printId: string) {
             return initCardFromPrint(this.prints, printId);
+        },
+        copyCard(card) {
+            const copy = this.initCard(card.print);
+            copy.state.sigils = [...card.state.sigils];
+            for (const trait of this.prints[card.print].traits ?? []) traits[trait].onCopy?.(copy, card, event);
+            return copy;
         },
         getCardState(pos) {
             return effectCtx.getCard(pos)?.state ?? null;
