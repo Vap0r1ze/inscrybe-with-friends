@@ -8,7 +8,7 @@ import { createFight } from '@/lib/engine/Fight';
 import { FightPacket } from '@/lib/engine/Tick';
 import { clone } from '@/lib/utils';
 import { Text } from '@/components/ui/Text';
-import { subscribeGameEnd, subscribeGamePacket, subscribeRematch, subscribeSpectating } from '@/lib/pusher';
+import { subscribeGameEnd, subscribeGamePacket, subscribeRematch, subscribeSpectating, waitForUserEvents } from '@/lib/pusher';
 import type { RematchMessage } from '@/server/pusher';
 import { PageTitle } from '@/components/SiteHead';
 import { Client } from '@/components/client/Client';
@@ -37,6 +37,7 @@ function GameView({ gameId }: { gameId: string }) {
 
     const [debug, setDebug] = useState(false);
     const [endMessage, setEndMessage] = useState<string | null>(null);
+    const takeBotTurn = trpc.bots.takeTurn.useMutation({ retry: 3 });
     const rematchUtils = trpc.useUtils().challenges.getRematch;
 
     const onRematch = (message: RematchMessage) => {
@@ -63,7 +64,10 @@ function GameView({ gameId }: { gameId: string }) {
 
         const onPacket = (packet: FightPacket) => useGameStore.getState().handleCloudPacket(data.id, packet);
         if (spectating) return subscribeSpectating(data.id, { onPacket, onEnd: setEndMessage, onRematch });
-        return subscribeGamePacket(data.id, onPacket);
+        const unsubscribe = subscribeGamePacket(data.id, onPacket);
+        // Only now, or its moves could be missed
+        if (data.vsBot) waitForUserEvents().then(() => takeBotTurn.mutate({ gameId: data.id }));
+        return unsubscribe;
     }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
 
     useEffect(() => {

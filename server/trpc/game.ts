@@ -73,13 +73,12 @@ export const gameRouter = router({
                 deckName: deck?.name ?? null,
                 endedAt: game.endedAt,
                 winnerId: game.winnerId,
+                vsBot: game.vsBot,
             };
             if (game.endedAt) return { ...base, fight: null, initPacket: null };
 
             const host = await kv.getHost(input.gameId);
             if (!host) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Game host not found' });
-            // Picks a bot's turn back up if the run that was playing it died
-            startBotTurn(input.gameId);
 
             const viewSide = side ?? SPECTATOR_SIDE;
             const outboundFight = translateFight(host.fight, viewSide, host.decks, !side);

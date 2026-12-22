@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { sortBy } from 'lodash';
 import { TRPCError } from '@trpc/server';
 import { protectedProcedure, router } from '.';
-import { startBotGame } from '../bots';
+import { startBotGame, startBotTurn } from '../bots';
 import { prisma } from '../db';
 import { assertPlayable, findDeck } from '../decks';
 import { kv } from '../kv';
@@ -38,5 +38,15 @@ export const botRouter = router({
             } finally {
                 logger.flush();
             }
+        }),
+    // The game page asks for this once it can receive moves, so it shows the opening before a bot that goes first.
+    // It also picks a turn back up if the run that was playing it died
+    takeTurn: protectedProcedure
+        .input(z.object({ gameId: z.string() }))
+        .mutation(async ({ ctx, input }) => {
+            const sides = await kv.getGameSides(input.gameId);
+            if (!sides || !Object.values(sides).includes(ctx.session.user.id))
+                throw new TRPCError({ code: 'FORBIDDEN', message: 'You are not a player in this game' });
+            startBotTurn(input.gameId);
         }),
 });

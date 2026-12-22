@@ -15,6 +15,8 @@ export type RealtimeClient = {
     user: {
         bind(event: string, listener: EventListener): void;
         unbind(event: string, listener: EventListener): void;
+        /** Resolves once the user's own events come in, or signing in failed. Null before `signin`. */
+        signinDonePromise: Promise<void> | null;
     };
 };
 
@@ -22,10 +24,12 @@ class LocalEventTarget {
     private source?: EventSource;
     private readonly listeners = new Map<string, Set<EventListener>>();
     private readonly boundEvents = new Set<string>();
+    signinDonePromise: Promise<void> | null = null;
 
     connect(url: string) {
         if (this.source || typeof EventSource === 'undefined') return;
-        this.source = new EventSource(url);
+        const source = this.source = new EventSource(url);
+        this.signinDonePromise = new Promise(resolve => source.addEventListener('open', () => resolve(), { once: true }));
         for (const event of this.listeners.keys()) this.bindSource(event);
     }
 
@@ -102,6 +106,9 @@ const productionClient = isLocalDevelopment ? null : new PusherClient(process.en
 export const pusherClient: RealtimeClient = isLocalDevelopment
     ? new LocalRealtimeClient()
     : productionClient as unknown as RealtimeClient;
+
+/** Waits until packets sent to this user reach the page. */
+export const waitForUserEvents = async () => void await pusherClient.user.signinDonePromise;
 
 export function subscribeGamePacket(gameId: string, onPacket: (packet: FightPacket) => void) {
     const listener = (data: UserGamePacket) => {

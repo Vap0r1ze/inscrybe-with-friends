@@ -51,6 +51,7 @@ export function startBotTurn(gameId: string) {
 /**
  * Starts a game against a bot, with one of its decks. The game's seed picks the deck and who goes first, except in
  * a rematch: that keeps the bot's deck, if it still has it, and passes the side it plays.
+ * If the bot goes first, it waits for the player's page to ask for its turn.
  */
 export async function startBotGame(
     botId: string,
@@ -83,6 +84,5 @@ export async function startBotGame(
         { userId },
         { gameId, bot: { side, settings: zBotSettings.parse(bot.settings) } },
     );
-    startBotTurn(gameId);
     return gameId;
 }

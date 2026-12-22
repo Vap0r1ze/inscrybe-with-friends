@@ -112,6 +112,15 @@ describe('chooseMove', () => {
         expect(await bot('hard')(getSeatView(s.host, 'player'), randGen('x'))).toEqual({ type: 'response', res: { type: 'snipe', lane: 3 } });
     });
 
+    it('never passes or hammers its own cards by mistake', async () => {
+        const s = scenario({ field: { player: ['grizzly'] }, hands: { player: ['automaton', 'automaton'] }, energy: { player: 6 } });
+        const view = getSeatView(s.host, 'player');
+        for (let i = 0; i < 40; i++) {
+            const move = await bot('easy')(view, randGen(`odd-${i}`));
+            expect(move).toMatchObject({ action: { type: 'play' } });
+        }
+    });
+
     it('leaves the view it was given alone', async () => {
         const s = scenario({ hands: { player: ['squirrel', 'stoat', 'squirrel'] }, decks: { player: { main: ['stoat'] } } });
         const view = getSeatView(s.host, 'player');

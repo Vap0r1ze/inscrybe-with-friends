@@ -39,6 +39,8 @@ export const getMover = ({ fight }: FightHost): FightSide => fight.waitingFor?.s
 
 const BELL: PlayerMessage = { type: 'action', action: { type: 'bellRing' } };
 const isBell = (move: PlayerMessage) => move.type === 'action' && move.action.type === 'bellRing';
+/** Ending the turn early and hammering your own card for nothing look broken, not careless. */
+const isOddMistake = (move: PlayerMessage) => isBell(move) || move.type === 'action' && move.action.type === 'hammer';
 
 /** Which moves lead to the same place as others tried already, so only one of them is worth looking into. */
 function isRepeat(host: FightHost, side: FightSide, move: PlayerMessage, seen: Set<string>) {
@@ -187,11 +189,12 @@ function pickMove(scores: { move: PlayerMessage; score: number }[], temperature:
     const [best] = scores;
     // However careless, it never overlooks a win
     if (temperature <= 0 || best.score >= WIN_SCORE) return best.move;
-    const chances = scores.map(({ score }) => Math.exp((score - best.score) / temperature));
+    const options = scores.filter(({ move }) => move === best.move || !isOddMistake(move));
+    const chances = options.map(({ score }) => Math.exp((score - best.score) / temperature));
     let left = rand() * chances.reduce((a, b) => a + b, 0);
     for (const [i, chance] of chances.entries()) {
         left -= chance;
-        if (left <= 0) return scores[i].move;
+        if (left <= 0) return options[i].move;
     }
     return best.move;
 }
