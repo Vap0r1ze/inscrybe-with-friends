@@ -6,6 +6,7 @@ import { SessionProvider, signIn } from 'next-auth/react';
 import { AppType } from 'next/app';
 import { Text } from '@/components/ui/Text';
 import { Rulebook } from '@/components/Rulebook';
+import { Tooltip } from '@/components/ui/Tooltip';
 import * as Tone from 'tone';
 import { trpc } from '@/lib/trpc';
 import { isClient } from '@/lib/utils';
@@ -97,9 +98,11 @@ const Screen: AppType<{ session: any }> = ({ Component, pageProps, ...appProps }
 };
 
 // Outside Screen so the tags are in the server HTML even when signed out
+// Tooltip is outside Screen's effects: they redraw the whole screen when anything inside them moves
 const App: AppType<{ session: any, challengePreview?: ChallengePreview | null }> = props => <>
     <SiteHead pathname={props.router.pathname} challenge={props.pageProps.challengePreview} />
     <Screen {...props} />
+    <Tooltip />
 </>;
 
 export default trpc.withTRPC(App);

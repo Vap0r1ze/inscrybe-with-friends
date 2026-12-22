@@ -21,7 +21,7 @@ export function Avatar({ name, userId, size = 16, light, className }: AvatarProp
     return <span
         className={classNames(styles.avatar, className, { [styles.light]: light })}
         style={{ width: `${size}em`, height: `${size}em` }}
-        title={name ?? undefined}
+        data-tooltip={name}
     >
         {showImage
             ? <Image className={styles.image} src={`/api/avatar/${userId}`} width={32} height={32} unoptimized alt={name ? `${name}'s avatar` : 'Avatar'} />

@@ -10,6 +10,7 @@ export interface ButtonProps {
     onClick?: () => void;
     disabled?: boolean;
     border?: string
+    /** Shown as a tooltip, and read out by screen readers. */
     title?: string;
 }
 export function Button({ className, children, onClick, disabled, border, title }: ButtonProps) {
@@ -19,7 +20,7 @@ export function Button({ className, children, onClick, disabled, border, title }
         })}
         data-hover-target={!disabled || null}
         data-hover-blip={!disabled || null}
-        title={title}
+        data-tooltip={title}
         aria-label={title}
         disabled={disabled}
         onClick={onClick}
