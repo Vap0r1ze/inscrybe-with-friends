@@ -33,7 +33,7 @@
     margin: 0 auto;
     background: var(--ui);
     border: 1em solid var(--flow);
-    cursor: help;
+    composes: spot from '../../styles/rulebookCursor.module.css';
 }
 
 .count {
