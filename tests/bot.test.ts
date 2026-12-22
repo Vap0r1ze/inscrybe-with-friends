@@ -2,7 +2,7 @@ import randGen from 'seed-random';
 import { describe, expect, it } from 'vitest';
 import { DECK_THEMES, STARTER_DECK, randomDeck } from '@/lib/bot/decks';
 import { guessHost, pickOne } from '@/lib/bot/guess';
-import { BOT_LEVELS, BotLevel } from '@/lib/bot/levels';
+import { BOT_LEVELS, BotLevel, getLevelName, getLevelRank } from '@/lib/bot/levels';
 import { Player, playMatch } from '@/lib/bot/match';
 import { WIN_SCORE, scoreFight } from '@/lib/bot/score';
 import { chooseMove } from '@/lib/bot/search';
@@ -148,6 +148,14 @@ describe('bot matches', () => {
 describe('BOT_LEVELS', () => {
     it('all fit the limits for bot settings', () => {
         for (const level of LEVELS) expect(zBotSettings.parse(BOT_LEVELS[level])).toEqual(BOT_LEVELS[level]);
+    });
+
+    it('are named and ranked by their settings', () => {
+        expect(LEVELS.map(level => getLevelName({ ...BOT_LEVELS[level] }))).toEqual(['Easy', 'Normal', 'Hard', 'Master']);
+        expect(LEVELS.map(level => getLevelRank(BOT_LEVELS[level]))).toEqual([0, 1, 2, 3]);
+        const custom = { ...BOT_LEVELS.easy, temperature: 3 };
+        expect(getLevelName(custom)).toBe('Custom');
+        expect(getLevelRank(custom)).toBe(Infinity);
     });
 });
 

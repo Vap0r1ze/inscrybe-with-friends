@@ -1,3 +1,4 @@
+import { isEqual, upperFirst } from 'lodash';
 import type { BotSettings } from './search';
 
 /** How the difficulty levels think. Their decks are picked separately, so a level plays the same whatever its deck. */
@@ -12,4 +13,17 @@ export type BotLevel = keyof typeof BOT_LEVELS;
 
 export function isBotLevel(name: string): name is BotLevel {
     return Object.hasOwn(BOT_LEVELS, name);
+}
+
+const findLevel = (settings: BotSettings) => Object.values(BOT_LEVELS).findIndex(preset => isEqual(preset, settings));
+
+/** What to call a bot that thinks like this: its level's name, or "Custom" if its settings were changed. */
+export function getLevelName(settings: BotSettings): string {
+    return upperFirst(Object.keys(BOT_LEVELS)[findLevel(settings)] ?? 'custom');
+}
+
+/** For listing bots from easy to hard, with custom ones last. */
+export function getLevelRank(settings: BotSettings): number {
+    const level = findLevel(settings);
+    return level < 0 ? Infinity : level;
 }

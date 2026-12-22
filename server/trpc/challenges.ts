@@ -6,10 +6,12 @@ import { prisma } from '../db';
 import { Challenge, kv } from '../kv';
 import { logger } from '../logger';
 import { assertPlayable, findDeck } from '../decks';
+import { startBotGame } from '../bots';
 import { createGame } from '../games';
 import { triggerChallengeAccepted, triggerRematch } from '../pusher';
 import { FightSide } from '@/lib/engine/Fight';
 import { isRulesetId } from '@/lib/defs/prints';
+import { zFightSide } from '@/lib/online/z';
 
 // Open challenges per person (rematches don't count)
 const MAX_OPEN = 3;
@@ -198,7 +200,7 @@ export const challengesRouter = router({
                 },
             };
         }),
-    // Offer a rematch: same decks, sides swapped so the other player goes first
+    // Offer a rematch: same decks, sides swapped so the other player goes first. Bots accept right away
     rematch: protectedProcedure
         .input(z.object({
             gameId: z.string(),
@@ -208,8 +210,6 @@ export const challengesRouter = router({
             const game = await prisma.game.findFirst({ where: { id: input.gameId }, include: { players: true } });
             if (!game) throw new TRPCError({ code: 'NOT_FOUND', message: 'Game not found' });
             if (!game.endedAt) throw new TRPCError({ code: 'BAD_REQUEST', message: 'This game isn\'t over yet' });
-            // Nobody would accept it
-            if (game.vsBot) throw new TRPCError({ code: 'BAD_REQUEST', message: 'Start a new game to play this bot again' });
 
             const me = game.players.find(p => p.userId === userId);
             const them = game.players.find(p => p.userId !== userId);
@@ -217,11 +217,22 @@ export const challengesRouter = router({
 
             const existingCode = await kv.getGameRematch(game.id);
             const existing = existingCode ? await kv.getChallenge(existingCode) : null;
-            if (existing) return { code: existing.code };
+            if (existing) return { code: existing.code, newGameId: null };
 
             const deck = me.deckId ? await findDeck(userId, me.deckId) : null;
             if (!deck) throw new TRPCError({ code: 'BAD_REQUEST', message: 'Your deck from that game doesn\'t exist anymore' });
             assertPlayable(deck, 'Your');
+
+            if (game.vsBot) {
+                try {
+                    const newGameId = await startBotGame(them.userId, userId, deck, { side: zFightSide.parse(me.side), deckId: them.deckId });
+                    // Only watchers need telling: the player gets it from this call
+                    await triggerRematch([], { gameId: game.id, code: null, newGameId });
+                    return { code: null, newGameId };
+                } finally {
+                    logger.flush();
+                }
+            }
 
             const sideOf = (side: string) => game.players.find(p => p.side === side)!.userId;
             const challenge: Challenge = {
@@ -237,6 +248,6 @@ export const challengesRouter = router({
             await kv.setGameRematch(game.id, challenge.code);
             await triggerRematch([userId, them.userId], { gameId: game.id, code: challenge.code, fromId: userId });
 
-            return { code: challenge.code };
+            return { code: challenge.code, newGameId: null };
         }),
 });

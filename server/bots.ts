@@ -48,8 +48,16 @@ export function startBotTurn(gameId: string) {
         .finally(() => logger.flush()));
 }
 
-/** Starts a game against a bot, with one of its decks. The game's seed picks the deck and who goes first. */
-export async function startBotGame(botId: string, userId: string, deck: GameDeck & { ruleset: string }) {
+/**
+ * Starts a game against a bot, with one of its decks. The game's seed picks the deck and who goes first, except in
+ * a rematch: that keeps the bot's deck, if it still has it, and passes the side it plays.
+ */
+export async function startBotGame(
+    botId: string,
+    userId: string,
+    deck: GameDeck & { ruleset: string },
+    rematch?: { side: FightSide, deckId: string | null },
+) {
     const bot = await prisma.bot.findFirst({
         where: { userId: botId, enabled: true },
         include: { user: { include: { decks: { orderBy: { id: 'asc' } } } } },
@@ -66,8 +74,8 @@ export async function startBotGame(botId: string, userId: string, deck: GameDeck
 
     const gameId = randomUUID();
     const rand = randGen(`${gameSeed(gameId)}:setup`);
-    const botDeck = pickOne(botDecks, rand);
-    const side: FightSide = rand() < 0.5 ? 'player' : 'opposing';
+    const botDeck = botDecks.find(({ id }) => id === rematch?.deckId) ?? pickOne(botDecks, rand);
+    const side: FightSide = rematch?.side ?? (rand() < 0.5 ? 'player' : 'opposing');
     await createGame(
         side === 'player' ? { player: botId, opposing: userId } : { player: userId, opposing: botId },
         side === 'player' ? { player: botDeck, opposing: deck } : { player: deck, opposing: botDeck },

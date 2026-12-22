@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { sortBy } from 'lodash';
 import { TRPCError } from '@trpc/server';
 import { protectedProcedure, router } from '.';
 import { startBotGame } from '../bots';
@@ -6,17 +7,19 @@ import { prisma } from '../db';
 import { assertPlayable, findDeck } from '../decks';
 import { kv } from '../kv';
 import { logger } from '../logger';
+import { getLevelName, getLevelRank } from '@/lib/bot/levels';
 
 export const botRouter = router({
-    // Bots you can play against
+    // Bots you can play against, easiest first
     list: protectedProcedure
         .query(async () => {
             const bots = await prisma.bot.findMany({
                 where: { enabled: true },
-                select: { ruleset: true, user: { select: { id: true, name: true, image: true } } },
+                select: { ruleset: true, settings: true, user: { select: { id: true, name: true, image: true } } },
                 orderBy: { user: { name: 'asc' } },
             });
-            return bots.map(({ ruleset, user }) => ({ ...user, ruleset }));
+            return sortBy(bots, ({ settings }) => getLevelRank(settings))
+                .map(({ ruleset, settings, user }) => ({ ...user, ruleset, level: getLevelName(settings) }));
         }),
     play: protectedProcedure
         .input(z.object({

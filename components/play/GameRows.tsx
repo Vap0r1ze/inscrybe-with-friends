@@ -18,7 +18,7 @@ export function useGameActions(onForfeited: () => void) {
     const router = useRouter();
     const rematch = trpc.challenges.rematch.useMutation();
     const onRematch = (gameId: string) => {
-        rematch.mutate({ gameId }, { onSuccess: () => router.push(`/play/game/${gameId}`) });
+        rematch.mutate({ gameId }, { onSuccess: ({ newGameId }) => router.push(`/play/game/${newGameId ?? gameId}`) });
     };
 
     const [forfeiting, setForfeiting] = useState<string | null>(null);
@@ -100,6 +100,12 @@ export function EndedGameRow({ game, actions, now }: { game: EndedGame; actions:
         disabled={actions.rematching}
         onClick={() => actions.onRematch(game.id)}
     />;
+}
+
+type Bot = RouterOutputs['bots']['list'][number];
+
+export function BotRow({ bot, disabled, onPlay }: { bot: Bot; disabled?: boolean; onPlay: () => void }) {
+    return <GameRow name={bot.name} userId={bot.id} title={bot.name} detail={bot.level} action="Play" dark disabled={disabled} onClick={onPlay} />;
 }
 
 interface GameRowProps {

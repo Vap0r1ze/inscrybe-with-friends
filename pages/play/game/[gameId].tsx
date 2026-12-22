@@ -146,7 +146,10 @@ function ResultPanel({ gameId, message, players, side, onBack }: {
     const nextFirst = players.find(p => p.side === 'opposing');
     const deckId = pickedDeckId ?? rematch.data?.yourDeckId ?? null;
 
-    const offerRematch = trpc.challenges.rematch.useMutation({ onSuccess: () => rematch.refetch() });
+    const offerRematch = trpc.challenges.rematch.useMutation({
+        // Bots accept right away, people have to answer first
+        onSuccess: ({ newGameId }) => { newGameId ? router.push(`/play/game/${newGameId}`) : rematch.refetch(); },
+    });
     const cancel = trpc.challenges.cancel.useMutation({ onSuccess: () => rematch.refetch() });
     const accept = trpc.challenges.accept.useMutation({
         onSuccess: ({ gameId: newGameId }) => router.push(`/play/game/${newGameId}`),

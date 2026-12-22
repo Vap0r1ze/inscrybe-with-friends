@@ -6,7 +6,7 @@ import { Text } from '@/components/ui/Text';
 import { Sprite } from '@/components/sprites/Sprite';
 import { Spritesheets } from '@/lib/spritesheets';
 import { trpc } from '@/lib/trpc';
-import { ChallengeRow, EndedGameRow, LiveGameRow, useGameActions } from '@/components/play/GameRows';
+import { BotRow, ChallengeRow, EndedGameRow, LiveGameRow, useGameActions } from '@/components/play/GameRows';
 import { useRouter } from 'next/router';
 import { useDeckPick } from '@/hooks/useDeckPick';
 
@@ -24,6 +24,11 @@ export default function Play() {
         if (deckId) createChallenge.mutate({ deckId });
     };
 
+    const bots = trpc.bots.list.useQuery(void 0, queryOpts);
+    const playBot = trpc.bots.play.useMutation({
+        onSuccess: ({ gameId }) => router.push(`/play/game/${gameId}`),
+    });
+
     const actions = useGameActions(() => games.refetch());
 
     const now = Date.now();
@@ -37,7 +42,7 @@ export default function Play() {
     return <div className={styles.playMenu}>
         <div className={styles.column}>
             <Box className={styles.panel}>
-                <Text size={16}>Play a Friend</Text>
+                <Text size={16}>New Game</Text>
                 <Text>Your deck</Text>
                 <div className={styles.deckRow}>
                     {deckList.map(deck => (
@@ -70,6 +75,16 @@ export default function Play() {
                     </div>)}
                 </div>}
                 {createChallenge.error && <Text className={styles.error}>{createChallenge.error.message}</Text>}
+                {!!bots.data?.length && <>
+                    <Text>Or play a bot</Text>
+                    {bots.data.map(bot => <BotRow
+                        key={bot.id}
+                        bot={bot}
+                        disabled={!deckId || !!problems.length || playBot.isPending}
+                        onPlay={() => deckId && playBot.mutate({ botId: bot.id, deckId })}
+                    />)}
+                    {playBot.error && <Text className={styles.error}>{playBot.error.message}</Text>}
+                </>}
             </Box>
         </div>
         <div className={styles.column}>
