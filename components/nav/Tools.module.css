@@ -1,0 +1,53 @@
+.tools {
+    position: relative;
+    flex: none;
+    /* Lines up with the logo, on whole game pixels */
+    margin-top: 1em;
+}
+
+/* Visible height is 16em, like the logo: 13em plus the 1em/2em border */
+.tools .button {
+    gap: 3em;
+    height: 13em;
+    padding: 0 4em;
+    cursor: pointer;
+}
+
+.caret {
+    display: flex;
+    transform: rotate(180deg);
+}
+
+.caret.open {
+    transform: none;
+}
+
+.menu {
+    position: absolute;
+    z-index: 10;
+    top: calc(100% + 1em);
+    left: 0;
+    min-width: 100%;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    background: var(--ui);
+    border: solid var(--flow);
+    border-width: 1em 1em 2em;
+}
+
+.link {
+    display: flex;
+    align-items: center;
+    height: 14em;
+    padding: 0 4em;
+    color: var(--flow);
+    text-decoration: none;
+}
+
+.link:hover,
+.link:focus-visible {
+    background: var(--flow);
+    color: var(--ui);
+    outline: none;
+}

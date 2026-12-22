@@ -48,9 +48,13 @@ export const protectedProcedure = t.procedure.use(isAuthed);
 /** Set on `User.permissions`, one bit each. */
 export const PERMISSIONS = { admin: 1 << 0 } as const;
 
+export async function isAdmin(userId: string) {
+    const user = await prisma.user.findFirst({ where: { id: userId }, select: { permissions: true } });
+    return !!user && !!(user.permissions & PERMISSIONS.admin);
+}
+
 export const adminProcedure = protectedProcedure.use(async ({ next, ctx }) => {
-    const user = await prisma.user.findFirst({ where: { id: ctx.session.user.id }, select: { permissions: true } });
-    if (!user || !(user.permissions & PERMISSIONS.admin))
+    if (!await isAdmin(ctx.session.user.id))
         throw new TRPCError({ code: 'FORBIDDEN', message: 'Only admins can do this' });
     return next();
 });

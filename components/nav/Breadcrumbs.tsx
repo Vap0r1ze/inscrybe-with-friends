@@ -27,6 +27,9 @@ const rootParts: Partial<Record<string, Part>> = {
             bots: {
                 name: 'Bots',
             },
+            animations: {
+                name: 'Animations',
+            },
             game: {
                 name: 'Game',
                 params: 1,

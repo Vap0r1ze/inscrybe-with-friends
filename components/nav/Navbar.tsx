@@ -8,6 +8,7 @@ import { Settings } from './Settings';
 import { Breadcrumbs } from './Breadcrumbs';
 import { DiscordPopup } from './popups/DiscordPopup';
 import { Fullscreen } from './Fullscreen';
+import { Tools } from './Tools';
 import { useRouter } from 'next/router';
 import { isGamePage } from '@/lib/routes';
 
@@ -24,6 +25,7 @@ export function Navbar({ className }: NavbarProps) {
     return <div className={classNames(styles.nav, className)}>
         <Link href="/" className={styles.logo} aria-label="Home" />
         <Breadcrumbs />
+        {router.pathname === '/play' && <Tools />}
         <div style={{ flex: 1 }} />
         {user && <div className={styles.user}>
             <Avatar name={user.name} userId={user.id} light />
