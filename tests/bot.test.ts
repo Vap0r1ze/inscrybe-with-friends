@@ -1,0 +1,153 @@
+import randGen from 'seed-random';
+import { describe, expect, it } from 'vitest';
+import { DECK_THEMES, randomDeck } from '@/lib/bot/decks';
+import { guessHost, pickOne } from '@/lib/bot/guess';
+import { BOT_LEVELS, BotLevel } from '@/lib/bot/levels';
+import { Player, playMatch } from '@/lib/bot/match';
+import { WIN_SCORE, scoreFight } from '@/lib/bot/score';
+import { chooseMove } from '@/lib/bot/search';
+import { getSeatView } from '@/lib/bot/view';
+import { getDeckProblems } from '@/lib/defs/deckRules';
+import { FightSide } from '@/lib/engine/Fight';
+import { FightHost } from '@/lib/engine/Host';
+import { getLegalMoves } from '@/lib/engine/moves';
+import { clone } from '@/lib/utils';
+import { Scenario, scenario } from './harness';
+import { checkInvariants, sideOf } from './invariants';
+import { playRandomGame } from './random-games';
+
+const LEVELS = Object.keys(BOT_LEVELS) as BotLevel[];
+const bot = (level: BotLevel): Player => (view, rand) => chooseMove(view, BOT_LEVELS[level], rand);
+const randomPlayer: Player = async ({ fight, side }, rand) => pickOne(getLegalMoves(fight, side), rand);
+
+/** Lets a bot play until its turn ends, or the game does. */
+async function takeTurn(s: Scenario, side: FightSide, level: BotLevel, seed = 'turn') {
+    const rand = randGen(seed);
+    for (let i = 0; i < 30 && sideOf(s.host) === side && s.fight.players[side === 'player' ? 'opposing' : 'player'].deaths < 1; i++) {
+        const move = await bot(level)(getSeatView(s.host, side), rand);
+        if (move.type === 'action') await s.act(side, move.action);
+        else await s.respond(side, move.res);
+    }
+}
+
+/** How many of `games` the first bot wins, with both on the same deck and swapping seats. */
+async function countWins(a: Player, b: Player, games: number) {
+    let wins = 0;
+    for (let i = 0; i < games; i++) {
+        const seed = `match-${i >> 1}`;
+        const rand = randGen(seed);
+        const deck = randomDeck('imfComp', pickOne(DECK_THEMES, rand), rand);
+        const seat = i % 2 ? 'opposing' : 'player';
+        const { winner } = await playMatch({ player: deck, opposing: deck }, seat === 'player' ? { player: a, opposing: b } : { player: b, opposing: a }, seed);
+        if (winner === seat) wins++;
+    }
+    return wins;
+}
+
+describe('guessHost', () => {
+    it('makes up a game that looks the same from the bot\'s seat', async () => {
+        const hosts: FightHost[] = [];
+        for (let i = 0; i < 15; i++) await playRandomGame(`guess-${i}`, { onMove: before => void hosts.push(before) });
+        const rand = randGen('guess');
+        for (const host of hosts) {
+            const side = sideOf(host);
+            const view = getSeatView(host, side);
+            const guess = guessHost(view, rand);
+            expect(getSeatView(guess, side)).toEqual(view);
+            expect(checkInvariants(guess)).toEqual([]);
+            expect(guess.seed).not.toBe(host.seed);
+        }
+    });
+
+    it('knows the opponent has no cards left once it was dealt a Starvation', () => {
+        const s = scenario();
+        s.fight.players.player.starvations = 1;
+        expect(guessHost(getSeatView(s.host, 'player'), randGen('x')).decks.opposing).toEqual({ main: [], side: [] });
+    });
+});
+
+describe('scoreFight', () => {
+    it('is the same size for both sides, and highest for a win', () => {
+        const s = scenario({ field: { player: ['grizzly', null, 'moxG'], opposing: [null, 'stoat'] }, bones: { player: 2 } });
+        const score = scoreFight(s.fight, 'player');
+        expect(score).toBeGreaterThan(0);
+        expect(scoreFight(s.fight, 'opposing')).toBeCloseTo(-score);
+        s.fight.players.opposing.deaths = s.fight.opts.lives;
+        expect(scoreFight(s.fight, 'player')).toBe(WIN_SCORE);
+        expect(scoreFight(s.fight, 'opposing')).toBe(-WIN_SCORE);
+    });
+});
+
+describe('chooseMove', () => {
+    it.each(LEVELS)('%s takes a win that is on the board', async level => {
+        for (const side of ['player', 'opposing'] as const) {
+            for (const seed of ['a', 'b', 'c', 'd']) {
+                const s = scenario({ turn: side, field: { [side]: ['grizzly', 'grizzly'] }, hands: { [side]: ['squirrel'] } });
+                const them = side === 'player' ? 'opposing' : 'player';
+                s.fight.players[them].deaths = s.fight.opts.lives - 1;
+                const rand = randGen(seed);
+                for (let i = 0; i < 10 && s.fight.players[them].deaths < s.fight.opts.lives; i++) {
+                    const move = await bot(level)(getSeatView(s.host, side), rand);
+                    expect(sideOf(s.host)).toBe(side);
+                    if (move.type === 'action') await s.act(side, move.action);
+                }
+                expect(s.fight.players[them].deaths).toBe(s.fight.opts.lives);
+            }
+        }
+    });
+
+    it('sacrifices for a better card and then plays it', async () => {
+        const s = scenario({ hands: { player: ['squirrel', 'stoat'] }, decks: { opposing: { side: ['squirrel'] } } });
+        await takeTurn(s, 'player', 'hard');
+        expect(s.fight.field.player.map(card => card?.print)).toContain('stoat');
+        expect(s.fight.turn.side).toBe('opposing');
+    });
+
+    it('answers a Sniper in the middle of an attack', async () => {
+        const s = scenario({ field: { player: ['stoat'], opposing: ['grizzly', 'grizzly', 'grizzly', null] }, decks: { opposing: { side: ['squirrel'] } } });
+        s.addSigils('player', 0, 'sniper');
+        await s.act('player', { type: 'bellRing' });
+        expect(await bot('hard')(getSeatView(s.host, 'player'), randGen('x'))).toEqual({ type: 'response', res: { type: 'snipe', lane: 3 } });
+    });
+
+    it('leaves the view it was given alone', async () => {
+        const s = scenario({ hands: { player: ['squirrel', 'stoat', 'squirrel'] }, decks: { player: { main: ['stoat'] } } });
+        const view = getSeatView(s.host, 'player');
+        const before = clone(view);
+        await bot('master')(view, randGen('x'));
+        expect(view).toEqual(before);
+    });
+
+    it('refuses to move for the other player', async () => {
+        const s = scenario({ turn: 'opposing' });
+        await expect(bot('easy')(getSeatView(s.host, 'player'), Math.random)).rejects.toThrow();
+    });
+});
+
+describe('bot matches', () => {
+    it('play out the same way for the same seed', async () => {
+        const rand = randGen('deck');
+        const deck = randomDeck('imfComp', 'blood', rand);
+        const play = () => playMatch({ player: deck, opposing: deck }, { player: bot('normal'), opposing: bot('easy') }, 'same');
+        const first = await play();
+        expect(first.winner).not.toBeNull();
+        expect(await play()).toEqual(first);
+    }, 30_000);
+
+    // Seeded, so these always give the same result until the engine, cards or bots change
+    it('easy beats random moves', async () => {
+        expect(await countWins(bot('easy'), randomPlayer, 20)).toBeGreaterThanOrEqual(16);
+    }, 30_000);
+
+    it('hard beats easy', async () => {
+        expect(await countWins(bot('hard'), bot('easy'), 16)).toBeGreaterThanOrEqual(11);
+    }, 60_000);
+});
+
+describe('randomDeck', () => {
+    it('only makes legal decks', () => {
+        const rand = randGen('decks');
+        for (const theme of DECK_THEMES)
+            for (let i = 0; i < 50; i++) expect(getDeckProblems('imfComp', randomDeck('imfComp', theme, rand))).toEqual([]);
+    });
+});
