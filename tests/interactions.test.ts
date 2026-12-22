@@ -28,6 +28,20 @@ describe('Double Death', () => {
         expect(s.printAt('player', 1)).toBe('cat');
     });
 
+    it('with Corpse Eater, a sacrifice or hammer leaves the Corpse Eater in your hand', async () => {
+        const start = () => scenario({ field: { player: ['necromancer', 'squirrel'] }, hands: { player: ['corpseMaggots', 'stoat'] } });
+        const sacrificed = start();
+        await sacrificed.act('player', { type: 'play', card: 1, lane: 1, sacs: [1] });
+        expect(sacrificed.hand('player')).toEqual(['corpseMaggots', 'stoat']);
+        await sacrificed.act('player', { type: 'play', card: sacrificed.fight.mustPlay.player!, lane: 1 });
+        expect(sacrificed.printAt('player', 1)).toBe('stoat');
+
+        const hammered = start();
+        await hammered.act('player', { type: 'hammer', lane: 1 });
+        expect(hammered.hand('player')).toEqual(['corpseMaggots', 'stoat']);
+        expect(hammered.printAt('player', 1)).toBeNull();
+    });
+
     it('with Corpse Eater, the Corpse Eater takes the space after the second death', async () => {
         const s = scenario({
             turn: 'opposing',

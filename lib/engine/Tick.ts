@@ -151,8 +151,9 @@ export function handleAction(tick: FightTick, side: FightSide, action: Action): 
                 if (getRoomOnSac(tick.fight.field[side], sacs) === 0)
                     throw FightError.create(ErrorType.InvalidAction, 'There would be no space left to play this card');
 
-                for (const lane of action.sacs) stack.push({ type: 'perish', pos: [side, lane], cause: 'sac' });
+                // Comes first, so the card's index in the hand stays right even if one of the deaths changes the hand
                 stack.push({ type: 'mustPlay', side, card: action.card });
+                for (const lane of action.sacs) stack.push({ type: 'perish', pos: [side, lane], cause: 'sac' });
                 break;
             } else if (print.cost?.type === 'bone') {
                 if (tick.fight.players[side].bones < print.cost.amount)

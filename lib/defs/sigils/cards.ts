@@ -187,7 +187,8 @@ export const cardSigils = {
         runAs: 'global',
         postSettle: {
             perish(event) {
-                if (event.cause === 'sac' || event.cause === 'hammer') return;
+                // Double Death's second death isn't by combat, even when the first one was
+                if (event.cause === 'sac' || event.cause === 'hammer' || event.cause === 'transient') return;
                 if (!this.tryMark('corpseEater')) return;
                 const [side, idx] = this.handPos;
                 if (side !== event.pos[0]) return;
