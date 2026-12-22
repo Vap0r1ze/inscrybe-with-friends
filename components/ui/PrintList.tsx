@@ -4,6 +4,7 @@ import { entries } from '@/lib/utils';
 import { CardSprite } from '../sprites/CardSprite';
 import { Text } from './Text';
 import classNames from 'classnames';
+import cursors from '@/styles/cursors.module.css';
 import { openInRulebook } from '@/hooks/useRulebook';
 import { memo, useMemo } from 'react';
 import { HoverBorder } from './HoverBorder';
@@ -38,6 +39,7 @@ export const PrintList = memo(function PrintList({ onSelect, editable, stacked, 
                 <div
                     key={index}
                     className={classNames(styles.print, {
+                        [cursors.clickable]: editable,
                         [styles.stacked]: stacked && printEntries[index + 1]?.[0] === id,
                     })}
                     data-hover-target

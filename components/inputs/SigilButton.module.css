@@ -1,4 +1,5 @@
 .button {
+    composes: clickable from '../../styles/cursors.module.css';
     pointer-events: none;
 }
 

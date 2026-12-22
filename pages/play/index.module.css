@@ -43,7 +43,6 @@
     width: 31em;
     height: 21em;
     padding: 0 1em;
-    cursor: pointer;
 }
 
 .playMenu .deck.picked {
@@ -106,7 +105,6 @@
     padding: 0 8em;
     background: var(--flow);
     color: var(--ui);
-    cursor: pointer;
 }
 
 .panelHeader {
@@ -120,7 +118,6 @@
     flex: none;
     height: 16em;
     padding: 0 4em;
-    cursor: pointer;
 }
 
 /* Edit Decks: deep teal with 2px diagonal stripes (#095d5d, in stripes.png) on the game pixel grid */
@@ -131,7 +128,6 @@
     background: #023846 url(/assets/stripes.png) 0 0 / 6em 6em;
     image-rendering: pixelated;
     color: var(--ui);
-    cursor: pointer;
 }
 
 .pencil {

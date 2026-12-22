@@ -38,7 +38,6 @@
     justify-content: flex-start;
     gap: 4em;
     padding: 2em;
-    cursor: pointer;
 }
 
 .page .bot.picked,
@@ -59,21 +58,18 @@
 .page .button {
     height: 15em;
     padding: 0 5em;
-    cursor: pointer;
 }
 
 .page .step {
     width: 14em;
     height: 13em;
     padding: 0;
-    cursor: pointer;
 }
 
 .page .icon {
     width: 17em;
     height: 15em;
     padding: 0;
-    cursor: pointer;
 }
 
 .stepIcon {
@@ -89,6 +85,7 @@
 /* Like Select's text box */
 .name {
     all: unset;
+    composes: typing from '../../styles/cursors.module.css';
     box-sizing: border-box;
     width: 8.5em;
     padding: 0 0.25em;

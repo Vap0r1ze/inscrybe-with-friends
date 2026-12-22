@@ -36,6 +36,7 @@
 }
 
 .deck {
+    composes: clickable from '../../styles/cursors.module.css';
     position: relative;
 }
 

@@ -1,5 +1,6 @@
 .code {
     all: unset;
+    composes: typing from '../../styles/cursors.module.css';
     box-sizing: border-box;
     width: 100%;
     height: 1.5em;
@@ -46,7 +47,6 @@
 .actions .primary {
     flex: 1;
     height: 20em;
-    cursor: pointer;
 }
 
 .actions .primary {

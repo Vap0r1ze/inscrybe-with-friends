@@ -15,10 +15,6 @@
     color: var(--ui-dark);
 }
 
-.crumb:not(.current) {
-    cursor: pointer;
-}
-
 .crumb.current,
 .crumb:hover {
     color: var(--ui);

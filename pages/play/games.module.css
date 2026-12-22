@@ -29,7 +29,6 @@
 .page .tab {
     height: 14em;
     padding: 0 5em;
-    cursor: pointer;
 }
 
 .page .tab.activeTab {
@@ -47,7 +46,6 @@
     align-self: center;
     height: 16em;
     padding: 0 8em;
-    cursor: pointer;
 }
 
 .muted {

@@ -2,6 +2,7 @@ import styles from './CardSelection.module.css';
 import { CSSProperties, memo, Ref, useEffect } from 'react';
 import { AnimatePresence, motion, useReducedMotionConfig } from 'motion/react';
 import classNames from 'classnames';
+import cursors from '@/styles/cursors.module.css';
 import { CardOrPrint } from '@/lib/engine/Card';
 import { CardSprite } from '@/components/sprites/CardSprite';
 import { HoverBorder } from '@/components/ui/HoverBorder';
@@ -94,6 +95,7 @@ export const CardSelection = memo(function CardSelection({
                     className={classNames(styles.card, {
                         [styles.selected]: value === i,
                         [styles.peek]: peek === i,
+                        [cursors.clickable]: onSelect && !disabled,
                     })}
                     style={{
                         '--dxm': `${dxMid}`,

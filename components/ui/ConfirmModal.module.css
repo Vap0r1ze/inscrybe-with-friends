@@ -6,7 +6,6 @@
 .actions .button {
     flex: 1;
     height: 20em;
-    cursor: pointer;
 }
 
 .actions .confirm {

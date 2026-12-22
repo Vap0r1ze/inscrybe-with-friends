@@ -44,7 +44,6 @@
 
 .over .overButton {
     height: 18em;
-    cursor: pointer;
 }
 
 .over .primary {
@@ -78,7 +77,6 @@
     width: 16em;
     height: 17em;
     padding: 0;
-    cursor: pointer;
 }
 
 .controls > .play { width: 26em; }

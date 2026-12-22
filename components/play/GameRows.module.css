@@ -26,7 +26,6 @@
     flex: none;
     height: 16em;
     padding: 0 4em;
-    cursor: pointer;
 }
 
 .gameRow .rowAction.dark {

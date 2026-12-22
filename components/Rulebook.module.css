@@ -49,7 +49,7 @@
 
 .link {
     text-decoration: underline;
-    cursor: pointer;
+    composes: clickable from '../styles/cursors.module.css';
 }
 
 .link:hover {

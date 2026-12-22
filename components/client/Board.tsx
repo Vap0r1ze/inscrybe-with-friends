@@ -2,6 +2,7 @@ import styles from './Board.module.css';
 import { Spritesheets } from '@/lib/spritesheets';
 import { Sprite } from '../sprites/Sprite';
 import classNames from 'classnames';
+import cursors from '@/styles/cursors.module.css';
 import { useClientActions, useClientProp, useFight, useHolding } from '@/hooks/useClientStore';
 import { memo, useCallback, useEffect, useMemo } from 'react';
 import { HoverBorder } from '../ui/HoverBorder';
@@ -135,7 +136,7 @@ export const Board = memo(function Board() {
         <SpriteBorder className={styles.boardTiles} sheet={battleTheme} name="board" slice={[60, 0, 60, 0]} />
         <div data-z-plane className={classNames(styles.boardRow, styles.playerRow)}>
             {field.player.map((card, i) => (
-                <div key={i} data-hover-target className={styles.cardSlot} onClick={() => onTryPlay(i)}>
+                <div key={i} data-hover-target className={classNames(styles.cardSlot, { [cursors.clickable]: canPlay })} onClick={() => onTryPlay(i)}>
                     <Sprite className={styles.cardSlotBase} sheet={battleTheme} name="slot" />
                     <Sprite className={styles.cardSlotHover} sheet={battleTheme} name="slotHover" />
                     {canPlay && !isTouch && <HoverBorder color="--ui" />}
@@ -145,6 +146,7 @@ export const Board = memo(function Board() {
                 {field.player.map((card, i) => (
                     <div key={i} data-z-plane data-hover-target className={classNames(styles.card, {
                         [styles.empty]: !card,
+                        [cursors.hammer]: card && hammering,
                     })} onClick={() => hammering && onHammer(i)}>
                         {circuits.player[i] === 'circuit' && (
                             <Sprite className={styles.circuit} sheet={Spritesheets.cards} name="circuit" />
@@ -171,6 +173,7 @@ export const Board = memo(function Board() {
                         data-hover-target
                         className={classNames(styles.slot, {
                             [styles.canSac]: laneCanSac[i],
+                            [cursors.sacrifice]: laneCanSac[i],
                             [styles.selected]: sacs.includes(i),
                             [styles.empty]: !card,
                         })}
@@ -212,7 +215,7 @@ export const Board = memo(function Board() {
             </div>
             {wantsTarget && <div className={styles.targets}>
                 {field.player.map((card, i) => (
-                    <div key={i} className={styles.slot} onClick={() => onTarget(i)}>
+                    <div key={i} className={classNames(styles.slot, cursors.clickable)} onClick={() => onTarget(i)}>
                         <Sprite className={styles.target} sheet={Spritesheets.cards} name="target" />
                         <Sprite className={styles.targetHover} sheet={Spritesheets.cards} name="targetHover" />
                     </div>

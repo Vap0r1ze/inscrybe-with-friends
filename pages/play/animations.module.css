@@ -58,7 +58,7 @@
 
 .row {
     all: unset;
-    cursor: pointer;
+    composes: clickable from '../../styles/cursors.module.css';
     padding: 2em 4em;
     display: flex;
     justify-content: space-between;
@@ -152,6 +152,7 @@
 }
 .modal { width: 300em; max-width: 90vw; }
 .json {
+    composes: typing from '../../styles/cursors.module.css';
     margin: 0 4em;
     min-height: 140em;
     font-family: monospace;

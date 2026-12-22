@@ -1,4 +1,5 @@
 .modalButton {
+    composes: clickable from '../../styles/cursors.module.css';
     background: var(--ui);
     border: 1em solid var(--flow);
 }
@@ -30,7 +31,6 @@
 .option.option {
     flex: 1;
     height: 13em;
-    cursor: pointer;
 }
 
 .option.picked {
@@ -39,6 +39,7 @@
 }
 
 .discordLink {
+    composes: clickable from '../../styles/cursors.module.css';
     display: flex;
     flex-direction: column;
 }
@@ -50,7 +51,6 @@
     color: #fff;
     padding: 1em;
 
-    cursor: pointer;
 }
 
 .narrowOnly.narrowOnly {

@@ -1,14 +1,9 @@
 .btn {
     position: relative;
-    cursor: pointer;
 }
 
-.btn.disabled {
-    pointer-events: none;
-}
-
-.btn:hover .normal,
-.btn:active .normal {
+.btn:not(.disabled):hover .normal,
+.btn:not(.disabled):active .normal {
     visibility: hidden;
 }
 
@@ -19,10 +14,10 @@
     visibility: hidden;
 }
 
-.btn:hover:not(:active) .hover {
+.btn:not(.disabled):hover:not(:active) .hover {
     visibility: visible;
 }
 
-.btn:active .active {
+.btn:not(.disabled):active .active {
     visibility: visible;
 }

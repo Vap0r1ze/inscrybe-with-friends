@@ -16,10 +16,6 @@
     width: 8em;
 }
 
-.prints.editable .print {
-    cursor: pointer;
-}
-
 .printName {
     overflow: hidden;
     display: flex;

@@ -1,6 +1,7 @@
 import styles from './SpriteButton.module.css';
 import { Spritesheet } from '@/lib/spritesheets';
 import classNames from 'classnames';
+import cursors from '@/styles/cursors.module.css';
 import { WideSprite } from './WideSprite';
 
 export interface WideSpriteButtonProps {
@@ -17,9 +18,9 @@ export function WideSpriteButton({ disabled, selected, onClick, sheet, name, cap
     let suffix = '';
     if (disabled) suffix = 'Disabled';
     if (selected) suffix = 'Selected';
-    return <div className={classNames(styles.btn, className, {
+    return <div className={classNames(styles.btn, className, disabled ? cursors.notAllowed : cursors.clickable, {
         [styles.disabled]: disabled,
-    })} onClick={onClick}>
+    })} onClick={disabled ? undefined : onClick}>
         <WideSprite className={styles.normal} sheet={sheet} name={`${name}${suffix}`} cap={cap} />
         <WideSprite className={styles.hover} sheet={sheet} name={`${name}Hover`} cap={cap} style={{ position: 'absolute' }} />
         <WideSprite className={styles.active} sheet={sheet} name={`${name}Active`} cap={cap} style={{ position: 'absolute' }} />

@@ -4,6 +4,7 @@ import { Text } from '../ui/Text';
 import { intersperseFn } from '@/lib/utils';
 import { useRouter } from 'next/router';
 import classNames from 'classnames';
+import cursors from '@/styles/cursors.module.css';
 
 type Part = {
     name: string;
@@ -79,7 +80,7 @@ export function Breadcrumbs() {
     const pathEls: ReactNode[] = [];
 
     for (const crumb of crumbs) {
-        pathEls.push(<div key={crumb.name} className={styles.crumb} onClick={() => {
+        pathEls.push(<div key={crumb.name} className={classNames(styles.crumb, cursors.clickable)} onClick={() => {
             router.push(crumb.href);
         }}>
             <Text size={size}>{crumb.name}</Text>

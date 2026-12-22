@@ -42,7 +42,6 @@
 .page .wide,
 .page .grow {
     height: 18em;
-    cursor: pointer;
 }
 
 .row > .primary {
@@ -56,6 +55,7 @@
 
 .link {
     all: unset;
+    composes: typing from '../../../styles/cursors.module.css';
     box-sizing: border-box;
     font-family: inherit;
     font-size: 8em;

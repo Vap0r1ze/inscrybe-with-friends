@@ -15,16 +15,16 @@
 }
 
 .select.disabled {
-    pointer-events: none;
     opacity: 0.5;
 }
 
-.select:not(.editable):not(.readonly) {
-    cursor: pointer;
+.select.disabled > * {
+    pointer-events: none;
 }
 
 .value {
     all: unset;
+    composes: typing from '../../styles/cursors.module.css';
     width: 0;
     flex: 1;
     padding: 0 0.25em;
@@ -55,7 +55,7 @@
     align-items: center;
     justify-content: center;
     padding: 0 2em;
-    cursor: pointer;
+    composes: clickable from '../../styles/cursors.module.css';
     opacity: 0.75;
 }
 
@@ -79,7 +79,6 @@
     top: 100%;
     left: 0;
     right: 0;
-    cursor: default;
 }
 
 .options.overflows {
@@ -88,6 +87,7 @@
 }
 
 .option {
+    composes: clickable from '../../styles/cursors.module.css';
     font-size: 12em;
     background: var(--ui);
     padding: 0 .25em;

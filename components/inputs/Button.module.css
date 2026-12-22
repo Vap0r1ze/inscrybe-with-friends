@@ -13,7 +13,7 @@
     padding: 0 2em;
 }
 
-.button:active {
+.button:not(.disabled):active {
     --lip: 1em;
     margin-bottom: 1em;
     transform: translateY(1em);
@@ -21,6 +21,5 @@
 
 .button.disabled {
     opacity: 0.5;
-    pointer-events: none;
     color: var(--ui-dark);
 }

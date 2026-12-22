@@ -18,6 +18,7 @@ import { MotionConfig } from 'motion/react';
 import type { ChallengePreview } from '@/server/challenge-preview';
 import { useReducedMotion } from '@/hooks/useSettings';
 import { useScreenPixel } from '@/hooks/useScreenPixel';
+import { useClickCursor } from '@/hooks/useClickCursor';
 
 // iOS Safari only applies :active on touch when the page listens for touchstart;
 // HoverBorder shows its highlight on touch only while pressed (:active).
@@ -28,6 +29,7 @@ const Screen: AppType<{ session: any }> = ({ Component, pageProps, ...appProps }
 
     const reducedMotion = useReducedMotion();
     useScreenPixel();
+    useClickCursor();
 
     const versionTag = <div className={styles.version}>
         <Text>Alpha ({ version })</Text>

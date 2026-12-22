@@ -11,6 +11,7 @@
 }
 
 .discordLink {
+    composes: clickable from '../../../styles/cursors.module.css';
     color: var(--discord-darker);
     text-decoration: underline;
 }

@@ -34,7 +34,6 @@
     width: 96em;
     height: 26em;
     --lip: 3em;
-    cursor: pointer;
 }
 
 .home .play:active {

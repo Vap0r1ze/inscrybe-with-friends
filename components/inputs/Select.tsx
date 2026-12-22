@@ -3,6 +3,7 @@ import styles from './Select.module.css';
 import { Sprite } from '../sprites/Sprite';
 import { Spritesheets } from '@/lib/spritesheets';
 import classNames from 'classnames';
+import cursors from '@/styles/cursors.module.css';
 
 export interface SelectProps {
     options: [string, string][];
@@ -62,6 +63,8 @@ export function Select({
             [styles.disabled]: disabled,
             [styles.editable]: editable,
             [styles.readonly]: readonly,
+            [cursors.clickable]: !disabled && !editable && !readonly,
+            [cursors.notAllowed]: disabled,
         })} onClick={onSelectClick} onBlur={() => setOpen(false)}>
             <input
                 type="text"

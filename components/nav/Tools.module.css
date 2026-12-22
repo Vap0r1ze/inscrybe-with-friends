@@ -10,7 +10,6 @@
     gap: 3em;
     height: 13em;
     padding: 0 4em;
-    cursor: pointer;
 }
 
 .caret {
@@ -37,6 +36,7 @@
 }
 
 .link {
+    composes: clickable from '../../styles/cursors.module.css';
     display: flex;
     align-items: center;
     height: 14em;
