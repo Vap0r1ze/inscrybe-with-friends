@@ -2,6 +2,7 @@ import styles from './replay.module.css';
 import classNames from 'classnames';
 import { useRouter } from 'next/router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { PageTitle } from '@/components/SiteHead';
 import { Client } from '@/components/client/Client';
 import { ReplayContext } from '@/components/client/ReplayContext';
 import { Button } from '@/components/inputs/Button';
@@ -186,6 +187,7 @@ function ReplayPlayer({ id, data, replay }: { id: string, data: ReplayData, repl
 
     if (!nonce) return null;
     return <div className={styles.page}>
+        <PageTitle name={`Replay: ${nameOf('player')} vs ${nameOf('opposing')}`} />
         <div className={styles.stage}>
             <ReplayContext.Provider value={view}>
                 <Client key={nonce} id={id} className={styles.client} />

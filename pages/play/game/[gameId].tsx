@@ -10,6 +10,7 @@ import { clone } from '@/lib/utils';
 import { Text } from '@/components/ui/Text';
 import { subscribeGameEnd, subscribeGamePacket, subscribeRematch, subscribeSpectating } from '@/lib/pusher';
 import type { RematchMessage } from '@/server/pusher';
+import { PageTitle } from '@/components/SiteHead';
 import { Client } from '@/components/client/Client';
 import { Button } from '@/components/inputs/Button';
 import { Select } from '@/components/inputs/Select';
@@ -103,11 +104,14 @@ function GameView({ gameId }: { gameId: string }) {
     const message = endMessage ?? (data.endedAt ? (winner ? `${winner.name} won!` : 'The game is over') : null);
     const result = message && <ResultPanel gameId={gameId} message={message} players={data.players} side={data.side} onBack={onBack} />;
 
-    if (!data.fight) return <div className={styles.center}>{result}</div>;
+    const names = (['player', 'opposing'] as const).map(side => data.players.find(p => p.side === side)?.name ?? '?');
+    const title = <PageTitle name={names.join(' vs ')} />;
+
+    if (!data.fight) return <div className={styles.center}>{title}{result}</div>;
     if (!clientReady) return <div className={styles.center}><Text>Client missing</Text></div>;
 
-    const names = (['player', 'opposing'] as const).map(side => data.players.find(p => p.side === side)?.name ?? '?');
     return <div className={styles.game}>
+        {title}
         <div className={styles.clientRoot}>
             <Client className={styles.client} id={gameId} debug={debug} deckName={data.deckName} />
             {spectating && <div className={styles.watching}>

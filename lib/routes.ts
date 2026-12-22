@@ -9,3 +9,17 @@ export function isGamePage(pathname: string) {
 export function isPlayPage(pathname: string) {
     return /^\/play(?:\/|$)/.test(pathname);
 }
+
+/** Page names for the browser tab. Pages about one game or challenge replace theirs once the players are known. */
+export const pageNames: Partial<Record<string, string>> = {
+    '/play': 'Play',
+    '/play/edit-decks': 'Edit Decks',
+    '/play/games': 'Games',
+    '/play/playtest': 'Playtest',
+    '/play/vs/[code]': 'Challenge',
+    '/play/game/[gameId]': 'Game',
+    '/play/replay/[gameId]': 'Replay',
+    '/play/animations': 'Animations',
+    '/auth/signin': 'Sign In',
+    '/404': 'Page Not Found',
+};

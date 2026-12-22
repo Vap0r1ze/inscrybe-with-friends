@@ -1,4 +1,5 @@
 import styles from './[code].module.css';
+import { PageTitle } from '@/components/SiteHead';
 import { Button } from '@/components/inputs/Button';
 import { Select } from '@/components/inputs/Select';
 import { Avatar } from '@/components/ui/Avatar';
@@ -51,6 +52,7 @@ export default function ChallengePage() {
 
     const me = session.data?.user;
     return <div className={styles.page}>
+        <PageTitle name={data.isMine ? 'Waiting for your friend' : `${data.from.name}'s challenge`} />
         {data.isMine
             ? <Waiting code={code} from={data.from} expiresAt={data.expiresAt} />
             : (watching || data.forSomeoneElse)
