@@ -6,7 +6,7 @@ import { Text } from '@/components/ui/Text';
 import { Sprite } from '@/components/sprites/Sprite';
 import { Spritesheets } from '@/lib/spritesheets';
 import { trpc } from '@/lib/trpc';
-import { BotRow, ChallengeRow, EndedGameRow, LiveGameRow, useGameActions } from '@/components/play/GameRows';
+import { BotRow, ChallengeRow, EndedGameRow, LiveGameRow, useGameActions, useRematchUpdates } from '@/components/play/GameRows';
 import { useRouter } from 'next/router';
 import { useDeckPick } from '@/hooks/useDeckPick';
 
@@ -30,13 +30,15 @@ export default function Play() {
     });
 
     const actions = useGameActions(() => games.refetch());
+    useRematchUpdates();
 
     const now = Date.now();
     const liveGames = games.data?.live ?? [];
-    const endedGames = games.data?.ended ?? [];
+    const rematchOffers = games.data?.rematchOffers ?? [];
+    const endedGames = (games.data?.ended ?? []).filter(game => !rematchOffers.some(offer => offer.id === game.id));
     const challenges = home.data?.challenges ?? [];
     const loading = games.isLoading || home.isLoading;
-    const empty = !loading && !liveGames.length && !endedGames.length && !challenges.length;
+    const empty = !loading && !liveGames.length && !rematchOffers.length && !endedGames.length && !challenges.length;
     const totalGames = liveGames.length + challenges.length + (games.data?.finished ?? 0);
 
     return <div className={styles.playMenu}>
@@ -95,6 +97,7 @@ export default function Play() {
                         <Text>See All ({totalGames})</Text>
                     </Button>}
                 </div>
+                {rematchOffers.map(game => <EndedGameRow key={game.id} game={game} actions={actions} rematchOffered />)}
                 {liveGames.map(game => <LiveGameRow key={game.id} game={game} actions={actions} />)}
                 {challenges.map(challenge => <ChallengeRow key={challenge.code} challenge={challenge} now={now} />)}
                 {endedGames.map(game => <EndedGameRow key={game.id} game={game} actions={actions} now={now} />)}

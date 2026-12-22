@@ -7,11 +7,21 @@ import { Text } from '@/components/ui/Text';
 import { RouterOutputs, trpc } from '@/lib/trpc';
 import { formatDuration } from '@/lib/utils';
 import { useRouter } from 'next/router';
-import { ReactNode, useState } from 'react';
+import { subscribeRematches } from '@/lib/pusher';
+import { ReactNode, useEffect, useState } from 'react';
 
 type LiveGame = RouterOutputs['game']['listOwn']['live'][number];
 type EndedGame = RouterOutputs['game']['history']['games'][number];
 type OpenChallenge = RouterOutputs['challenges']['home']['challenges'][number];
+
+// Keeps every list of games current as rematches are offered, cancelled or started
+export function useRematchUpdates() {
+    const utils = trpc.useUtils();
+    useEffect(() => subscribeRematches(() => {
+        utils.game.listOwn.invalidate();
+        utils.challenges.home.invalidate();
+    }), [utils]);
+}
 
 // Rematch and Forfeit (which takes a second tap to confirm), shared by every list of games
 export function useGameActions(onForfeited: () => void) {
@@ -78,7 +88,7 @@ function isOverYearAgo(date: Date) {
 }
 
 // `now` shows how long ago it ended; without it, the date and year if over a year ago, or the date (and time on wide screens)
-export function EndedGameRow({ game, actions, now }: { game: EndedGame; actions: GameActions; now?: number }) {
+export function EndedGameRow({ game, actions, now, rematchOffered }: { game: EndedGame; actions: GameActions; now?: number; rematchOffered?: boolean }) {
     const router = useRouter();
     const result = !game.winnerId ? 'Ended' : game.winnerId === game.opponent?.id ? 'You lost' : 'You won';
     const endedAt = new Date(game.endedAt!);
@@ -92,7 +102,9 @@ export function EndedGameRow({ game, actions, now }: { game: EndedGame; actions:
         name={game.opponent?.name}
         userId={game.opponent?.id}
         title={`vs ${game.opponent?.name ?? '?'}`}
-        detail={<>{result}, {when}</>}
+        detail={rematchOffered ? 'Wants a rematch' : <>{result}, {when}</>}
+        highlight={rematchOffered}
+        dark={rematchOffered}
         secondary={<PixelIcon name="play" />}
         secondaryTitle="Watch replay"
         onSecondary={() => router.push(`/play/replay/${game.id}`)}

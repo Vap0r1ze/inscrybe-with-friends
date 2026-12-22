@@ -127,18 +127,25 @@ export const gameRouter = router({
                 packets: settled,
             };
         }),
-    // Live games you're in, your last few finished ones, and your record
+    // Live games you're in, finished ones with a rematch offer for you, your last few finished ones, and your record
     listOwn: protectedProcedure
         .query(async ({ ctx }) => {
             const userId = ctx.session.user.id;
             const ended = { endedAt: { not: null } } as const;
             // Bot games are in the history, but not in the record
             const counted = { ...ended, vsBot: false } as const;
-            const [live, recent, finished, won, lost] = await prisma.$transaction([
+            const offers = await kv.getRematchOffers(userId);
+            const offeredIds = offers.map(offer => offer.rematchOf).filter(id => id != null);
+            const [live, offered, recent, finished, won, lost] = await prisma.$transaction([
                 prisma.gamePlayer.findMany({
                     where: { userId, game: { endedAt: null } },
                     include: gameInclude,
                     orderBy: { game: { createdAt: 'desc' } },
+                }),
+                prisma.gamePlayer.findMany({
+                    where: { userId, gameId: { in: offeredIds } },
+                    include: gameInclude,
+                    orderBy: { game: { endedAt: 'desc' } },
                 }),
                 prisma.gamePlayer.findMany({
                     where: { userId, game: ended },
@@ -163,6 +170,7 @@ export const gameRouter = router({
 
             return {
                 live: liveGames,
+                rematchOffers: offered.map(gamePlayer => toGameEntry(gamePlayer, userId)),
                 ended: recent.map(gamePlayer => toGameEntry(gamePlayer, userId)),
                 finished,
                 won,

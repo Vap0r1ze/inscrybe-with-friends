@@ -63,6 +63,7 @@ const k = {
     challengeClaim: (code: string) => `challenge:${code}:claim`,
     challengeGame: (code: string) => `challenge:${code}:game`,
     userChallenges: (userId: string) => `user:${userId}:challenges`,
+    userRematchOffers: (userId: string) => `user:${userId}:rematch-offers`,
     userLastDeck: (userId: string) => `user:${userId}:last-deck`,
     gameHost: (gameId: string) => `game:${gameId}:host`,
     gameSides: (gameId: string) => `game:${gameId}:sides`,
@@ -71,6 +72,17 @@ const k = {
     gameLock: (gameId: string) => `game:${gameId}:lock`,
     gameRematch: (gameId: string) => `game:${gameId}:rematch`,
 };
+
+// The challenges listed in a hash, oldest first. Expired ones are dropped from it
+async function openChallenges(key: string) {
+    const challenges: Challenge[] = [];
+    for (const code of Object.keys(await redis.hGetAll(key))) {
+        const challenge = await kv.getChallenge(code);
+        if (challenge) challenges.push(challenge);
+        else await redis.hDel(key, code);
+    }
+    return challenges.sort((a, b) => a.createdAt - b.createdAt);
+}
 
 export const kv = {
     // Challenge
@@ -87,26 +99,21 @@ export const kv = {
         const expiresAt = challenge.createdAt + CHALLENGE_TTL;
         await redis.set(k.challenge(challenge.code), JSON.stringify(challenge), { PXAT: expiresAt });
         await redis.hSet(k.userChallenges(challenge.fromId), challenge.code, `${expiresAt}`);
+        if (challenge.toId) await redis.hSet(k.userRematchOffers(challenge.toId), challenge.code, `${expiresAt}`);
     },
     deleteChallenge: async (challenge: Challenge) => {
-        await redis.multi()
+        const multi = redis.multi()
             .del(k.challenge(challenge.code))
-            .hDel(k.userChallenges(challenge.fromId), challenge.code)
-            .exec();
+            .hDel(k.userChallenges(challenge.fromId), challenge.code);
+        if (challenge.toId) multi.hDel(k.userRematchOffers(challenge.toId), challenge.code);
+        await multi.exec();
     },
     // Only one caller gets true until releaseChallenge
     claimChallenge: async (code: string) => await redis.incr(k.challengeClaim(code)) === 1,
     releaseChallenge: async (code: string) => void await redis.del(k.challengeClaim(code)),
-    getUserChallenges: async (userId: string) => {
-        const codes = Object.keys(await redis.hGetAll(k.userChallenges(userId)));
-        const challenges: Challenge[] = [];
-        for (const code of codes) {
-            const challenge = await kv.getChallenge(code);
-            if (challenge) challenges.push(challenge);
-            else await redis.hDel(k.userChallenges(userId), code);
-        }
-        return challenges.sort((a, b) => a.createdAt - b.createdAt);
-    },
+    getUserChallenges: async (userId: string) => await openChallenges(k.userChallenges(userId)),
+    // Rematches other people are waiting on this user to answer
+    getRematchOffers: async (userId: string) => await openChallenges(k.userRematchOffers(userId)),
     // Where an accepted challenge's link now points
     getChallengeGame: async (code: string) => await redis.get(k.challengeGame(code)),
     setChallengeGame: async (code: string, gameId: string) => {

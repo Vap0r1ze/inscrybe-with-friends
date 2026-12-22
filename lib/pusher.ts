@@ -131,12 +131,16 @@ export function subscribeChallengeAccepted(onAccepted: (message: ChallengeAccept
     return () => void pusherClient.user.unbind('challenge-accepted', onAccepted);
 }
 
+/** Rematches offered, cancelled or started in any of this user's games. */
+export function subscribeRematches(onRematch: (message: RematchMessage) => void) {
+    pusherClient.user.bind('rematch', onRematch);
+    return () => void pusherClient.user.unbind('rematch', onRematch);
+}
+
 export function subscribeRematch(gameId: string, onRematch: (message: RematchMessage) => void) {
-    const listener = (data: RematchMessage) => {
+    return subscribeRematches(data => {
         if (data.gameId === gameId) onRematch(data);
-    };
-    pusherClient.user.bind('rematch', listener);
-    return () => void pusherClient.user.unbind('rematch', listener);
+    });
 }
 
 // Watchers get the game's packets, end and rematch from the game's own channel

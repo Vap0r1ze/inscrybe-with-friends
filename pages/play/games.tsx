@@ -3,7 +3,7 @@ import classNames from 'classnames';
 import { Button } from '@/components/inputs/Button';
 import { Box } from '@/components/ui/Box';
 import { Text } from '@/components/ui/Text';
-import { ChallengeRow, EndedGameRow, LiveGameRow, useGameActions } from '@/components/play/GameRows';
+import { ChallengeRow, EndedGameRow, LiveGameRow, useGameActions, useRematchUpdates } from '@/components/play/GameRows';
 import { trpc } from '@/lib/trpc';
 import { ReactNode, useState } from 'react';
 
@@ -22,12 +22,15 @@ export default function Games() {
         history.refetch();
     });
 
+    useRematchUpdates();
+
     const [tab, setTab] = useState<Tab>('all');
 
     const now = Date.now();
     const liveGames = games.data?.live ?? [];
     const challenges = home.data?.challenges ?? [];
     const finishedGames = history.data?.pages.flatMap(page => page.games) ?? [];
+    const rematchOffers = new Set(games.data?.rematchOffers.map(game => game.id));
     const finishedCount = games.data?.finished ?? 0;
     const loading = games.isLoading || home.isLoading || history.isLoading;
     const empty = !loading && !liveGames.length && !challenges.length && !finishedGames.length;
@@ -60,7 +63,12 @@ export default function Games() {
                 {challenges.map(challenge => <ChallengeRow key={challenge.code} challenge={challenge} now={now} />)}
             </Section>}
             {show('finished') && !!finishedGames.length && <Section title="Ended">
-                {finishedGames.map(game => <EndedGameRow key={game.id} game={game} actions={actions} />)}
+                {finishedGames.map(game => <EndedGameRow
+                    key={game.id}
+                    game={game}
+                    actions={actions}
+                    rematchOffered={rematchOffers.has(game.id)}
+                />)}
                 {history.hasNextPage && <Button
                     className={styles.loadMore}
                     onClick={() => history.fetchNextPage()}
