@@ -14,10 +14,11 @@ const TRAITS = {
     /** Permanently gains 1 power and 1 health each time it perishes, if something brings it back. */
     growsOnDeath: {
         onCopy(copy, original, event) {
-            const growth = (original.state.growth ?? 0) + (event.type === 'perish' ? 1 : 0);
-            copy.state.growth = growth;
-            if (typeof copy.state.power === 'number') copy.state.power += growth;
-            copy.state.health += growth;
+            const gain = event.type === 'perish' ? 1 : 0;
+            const [health, power] = original.state.growth ?? [0, 0];
+            copy.state.growth = [health + gain, power + gain];
+            copy.state.health += copy.state.growth[0];
+            if (typeof copy.state.power === 'number') copy.state.power += copy.state.growth[1];
         },
     },
 } satisfies Record<string, TraitDef>;

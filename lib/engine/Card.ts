@@ -86,8 +86,8 @@ export interface CardState {
     flipped?: boolean;
     backward?: boolean;
     evolved?: boolean;
-    /** Permanent stat gain, already included in power and health. Kept apart so copies don't pick up damage or buffs. */
-    growth?: number;
+    /** Permanent stat gains, already included in health and power. Kept apart so copies don't pick up damage or buffs. */
+    growth?: [health: number, power: number];
 }
 
 export type Card = {

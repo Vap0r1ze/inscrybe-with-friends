@@ -18,6 +18,7 @@ describe('growsOnDeath (Ouroboros)', () => {
         for (const n of [2, 3, 4]) {
             await hammer(s, 0);
             expect(stats(s)).toEqual([[n, n]]);
+            expect(s.fight.hands.player[0].state.growth).toEqual([n - 1, n - 1]);
             await replay(s, 0);
         }
     });
