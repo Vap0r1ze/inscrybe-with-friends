@@ -2,6 +2,8 @@ import { CardPos } from '../../engine/Card';
 import { SigilParam, SigilParamType } from '../../engine/constants';
 import { EffectTarget, EffectTriggers, ReaderCardContext } from '../../engine/Effects';
 import { Event } from '../../engine/Events';
+import type { FieldPos } from '../../engine/Card';
+import type { Fight } from '../../engine/Fight';
 import { Buff } from '../buffs';
 
 /** The values a ruleset passes for a sigil's `params`, e.g. `['print']` becomes `[string]`. */
@@ -22,6 +24,8 @@ export interface SigilEffects<Params = never> extends EffectTriggers<Params> {
     runAfter?: readonly string[];
     runAs?: EffectTarget;
     runAt?: CardPos[0];
+    /** For activated sigils: whether the card's owner can use it now. Must match when its `activate` effect throws. */
+    canActivate?: (fight: Fight, pos: FieldPos, params: Params) => boolean;
 }
 
 export interface SigilDef<P extends readonly SigilParamType[] = readonly SigilParamType[]>

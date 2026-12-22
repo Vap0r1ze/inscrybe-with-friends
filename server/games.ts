@@ -1,6 +1,6 @@
 import { TRPCError } from '@trpc/server';
 import { Prisma } from '@prisma/client';
-import { randomUUID } from 'crypto';
+import { createHmac, randomUUID } from 'crypto';
 import { prisma } from './db';
 import { kv } from './kv';
 import { LogContext, logger } from './logger';
@@ -8,20 +8,16 @@ import { triggerGameEnd, triggerSpectatorGameEnd } from './pusher';
 import { FightHost, createFightHost, createTick } from '@/lib/engine/Host';
 import { FIGHT_SIDES, FightSide, createFight } from '@/lib/engine/Fight';
 import { FightPacket, startGame } from '@/lib/engine/Tick';
+import { shuffleDecks } from '@/lib/engine/random';
 import { Event, translateEvent } from '@/lib/engine/Events';
 import { GameStart } from '@/lib/engine/replay';
 import { RulesetId } from '@/lib/defs/prints';
 import { defaultFightOptions, zDeckCards } from '@/lib/online/z';
-import { clone, entries, fromEntries, shuffle } from '@/lib/utils';
+import { clone, entries, fromEntries } from '@/lib/utils';
 
 export const newTick = (host: FightHost, ctx?: LogContext) => {
     const tick = createTick(host, {
-        adapter: {
-            async initDeck(side, deckType) {
-                const idxs = this.fight.decks[side][deckType].map((card, i) => i);
-                return shuffle(idxs);
-            },
-        },
+        adapter: shuffleDecks,
         logger: {
             warn: (msg) => logger.warn(msg, ctx),
             error: (msg) => logger.error(msg, ctx),
@@ -87,6 +83,16 @@ export const handlePacket = async (gameId: string, packet: FightPacket, opts: {
     return outboundPackets;
 };
 
+/**
+ * What decides a game's shuffles and dice. Players can see the game id in the address bar, so it's mixed with a
+ * secret: otherwise anyone could work out both decks from it.
+ */
+function gameSeed(gameId: string): string {
+    const secret = process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET;
+    if (!secret) throw new Error('AUTH_SECRET or NEXTAUTH_SECRET is missing');
+    return createHmac('sha256', secret).update(`game-seed:${gameId}`).digest('hex');
+}
+
 export type GameDeck = { id: string; cards: unknown };
 
 export async function createGame(
@@ -103,8 +109,8 @@ export async function createGame(
         opts: fight.opts,
         deckSizes: fromEntries(FIGHT_SIDES.map(side => [side, { ...fight.players[side].deckSizes }])),
     };
-    const host = createFightHost(fight);
     const gameId = randomUUID();
+    const host = createFightHost(fight, gameSeed(gameId));
 
     logger.debug('Starting game', { ...ctx, gameId });
 

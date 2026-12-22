@@ -12,6 +12,10 @@ export interface FightHost {
     backlog: Event[];
     /** The next `Card.uid` to hand out. Missing on hosts saved before uids existed. */
     nextUid?: number;
+    /** Decides both shuffles and every random effect. Secret: whoever has it can work out both decks. */
+    seed?: string;
+    /** Random effects rolled so far, see `rollRandom`. */
+    rolls?: number;
     waitingFor: {
         side: FightSide;
         req: ActionReq;
@@ -20,7 +24,8 @@ export interface FightHost {
     } | null;
 }
 
-export function createFightHost(fight: Fight<FightSide>): FightHost {
+/** Without a `seed`, shuffles and random effects differ every time. */
+export function createFightHost(fight: Fight<FightSide>, seed?: string): FightHost {
     return {
         fight,
         decks: fromEntries(FIGHT_SIDES.map(side => [side, {
@@ -29,6 +34,7 @@ export function createFightHost(fight: Fight<FightSide>): FightHost {
         }])),
         backlog: [],
         nextUid: 0,
+        ...(seed != null && { seed, rolls: 0 }),
         waitingFor: null,
     };
 }

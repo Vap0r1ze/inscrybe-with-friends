@@ -3,20 +3,24 @@ import { MoxType } from '../../engine/constants';
 import { ErrorType, FightError } from '../../engine/Errors';
 import { positions } from '../../engine/utils';
 import type { ReaderCardContext } from '../../engine/Effects';
-import type { FightSide } from '../../engine/Fight';
+import type { Fight, FightSide } from '../../engine/Fight';
 import { defineSigil, isOwnerTurnEnd } from './define';
 
-/** Spends an activated sigil's cost, or throws if its owner can't afford it. */
-function payCost(ctx: ReaderCardContext, side: FightSide, resource: 'bones' | 'energy', cost: number) {
-    const player = ctx.tick.fight.players[side];
-    if (resource === 'bones') {
-        if (player.bones < cost) throw FightError.create(ErrorType.InsufficientResources, 'Not enough bones.');
-        ctx.createEvent('bones', { side, amount: -cost });
-    } else {
-        if (player.energy[0] < cost) throw FightError.create(ErrorType.InsufficientResources, 'Not enough energy.');
-        ctx.createEvent('energySpend', { side, amount: cost });
-    }
+type Resource = 'bones' | 'energy';
+
+function canPay(fight: Fight, side: FightSide, resource: Resource, cost: number) {
+    const { bones, energy } = fight.players[side];
+    return (resource === 'bones' ? bones : energy[0]) >= cost;
 }
+
+/** Spends an activated sigil's cost, or throws if its owner can't afford it. */
+function payCost(ctx: ReaderCardContext, side: FightSide, resource: Resource, cost: number) {
+    if (!canPay(ctx.tick.fight, side, resource, cost)) throw FightError.create(ErrorType.InsufficientResources, `Not enough ${resource}.`);
+    if (resource === 'bones') ctx.createEvent('bones', { side, amount: -cost });
+    else ctx.createEvent('energySpend', { side, amount: cost });
+}
+
+const hasBlueGem = (fight: Fight, side: FightSide) => (getMoxes(fight.field[side]) & MoxType.Blue) !== 0;
 
 // Bones, energy, Mox gems, conduits and activated abilities.
 export const resourceSigils = {
@@ -75,6 +79,7 @@ export const resourceSigils = {
         description: '[activate|Activate]: Pay {0} [bones|Bones] to increase the [power|Power] and [health|Health] of this card by {1}.',
         params: ['number', 'number'],
         runAs: 'played',
+        canActivate: (fight, [side], [cost]) => canPay(fight, side, 'bones', cost),
         preSettleRead: {
             activate(event, [cost, incr]) {
                 const [side] = event.pos;
@@ -92,6 +97,7 @@ export const resourceSigils = {
         description: '[activate|Activate]: Pay {0} [energy|Energy] to increase the [power|Power] and [health|Health] of this card by {1}.',
         params: ['number', 'number'],
         runAs: 'played',
+        canActivate: (fight, [side], [cost]) => canPay(fight, side, 'energy', cost),
         preSettleRead: {
             activate(event, [cost, incr]) {
                 const [side] = event.pos;
@@ -109,6 +115,7 @@ export const resourceSigils = {
         description: '[activate|Activate]: Pay {0} [energy|Energy] to gain {1} [bones|Bone].',
         params: ['number', 'number'],
         runAs: 'played',
+        canActivate: (fight, [side], [cost]) => canPay(fight, side, 'energy', cost),
         preSettleRead: {
             activate(event, [cost, bones]) {
                 const [side] = event.pos;
@@ -125,11 +132,12 @@ export const resourceSigils = {
         description: '[activate|Activate]: Pay {0} [energy|Energy] to set the [power|Power] of this card randomly between 1 and 6.',
         params: ['number'],
         runAs: 'played',
+        canActivate: (fight, [side], [cost]) => canPay(fight, side, 'energy', cost),
         preSettleRead: {
             activate(event, [cost]) {
                 const [side] = event.pos;
                 payCost(this, side, 'energy', cost);
-                const power = Math.floor(Math.random() * 6) + 1;
+                const power = this.pickRandom([1, 2, 3, 4, 5, 6]);
                 this.createEvent('stats', {
                     pos: event.pos,
                     power,
@@ -142,6 +150,7 @@ export const resourceSigils = {
         description: '[activate|Activate]: Pay {0} [bones|Bone] to create a(n) {1} in your hand.',
         params: ['number', 'print'],
         runAs: 'played',
+        canActivate: (fight, [side], [cost]) => canPay(fight, side, 'bones', cost),
         preSettleRead: {
             activate(event, [cost, print]) {
                 const [side] = event.pos;
@@ -158,10 +167,11 @@ export const resourceSigils = {
         description: '[activate|Activate]: If you have a Blue [mox|gem], destroy this card to draw 3 cards.',
         params: ['number'],
         runAs: 'played',
+        canActivate: (fight, [side]) => hasBlueGem(fight, side),
         preSettleRead: {
             activate(event, [amount]) {
                 const [side] = event.pos;
-                if (!(getMoxes(this.tick.fight.field[side]) & MoxType.Blue))
+                if (!hasBlueGem(this.tick.fight, side))
                     throw FightError.create(ErrorType.InsufficientResources, 'Requires a blue gem.');
 
                 this.createEvent('perish', {
@@ -182,6 +192,10 @@ export const resourceSigils = {
         description: '[activate|Activate]: Pay {0} [energy|Energy] to deal {1} damage to the space across from this card.',
         params: ['number', 'number'],
         runAs: 'played',
+        canActivate: (fight, pos, [cost]) => {
+            const [side, lane] = positions.opposing(pos);
+            return fight.field[side][lane] != null && canPay(fight, pos[0], 'energy', cost);
+        },
         preSettleRead: {
             activate(event, [cost, damage]) {
                 const [side] = event.pos;

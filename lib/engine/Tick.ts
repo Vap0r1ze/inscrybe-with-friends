@@ -1,4 +1,4 @@
-import { Action, ActionRes, isActionInvalid } from './Actions';
+import { Action, ActionRes, PlayerMessage, isActionInvalid } from './Actions';
 import { Card, CardPos, getCardPower, initCardFromPrint } from './Card';
 import { getBloods, getMoxes, getRoomOnSac } from './field';
 import { Event, eventSettlers, isEventInvalid, translateEvent } from './Events';
@@ -82,6 +82,11 @@ export async function handleResponse(tick: FightTick, side: FightSide, res: Acti
     await settleEvents(tick);
 
     return getPacket(tick);
+}
+
+/** Runs whichever move a player sent. */
+export function handleMessage(tick: FightTick, side: FightSide, message: PlayerMessage): Promise<FightPacket> {
+    return message.type === 'action' ? handleAction(tick, side, message.action) : handleResponse(tick, side, message.res);
 }
 
 export async function handleEvents(tick: FightTick, events: Event[]): Promise<FightPacket> {

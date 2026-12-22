@@ -56,7 +56,7 @@ export const combatSigils = {
                     const otherTentacleCards = tentacleCards.filter(([id]) => id !== this.card.print);
                     if (!otherTentacleCards.length) break transform;
 
-                    const [tentacleCard] = otherTentacleCards[Math.floor(Math.random() * otherTentacleCards.length)];
+                    const [tentacleCard] = this.pickRandom(otherTentacleCards);
                     const card = this.initCard(tentacleCard);
                     card.state.flipped = true;
                     this.createEvent('transform', {

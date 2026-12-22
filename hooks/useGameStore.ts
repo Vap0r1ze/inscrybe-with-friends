@@ -4,8 +4,9 @@ import { FightPacket, FightTick, handleAction, handleEvents, handleResponse, sta
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { useClientStore } from './useClientStore';
-import { clone, shuffle } from '@/lib/utils';
+import { clone } from '@/lib/utils';
 import { FightSide } from '@/lib/engine/Fight';
+import { shuffleDecks } from '@/lib/engine/random';
 import { Event, translateEvent } from '@/lib/engine/Events';
 import { pick } from 'lodash';
 import { trpcProxy } from '@/lib/trpc';
@@ -71,12 +72,7 @@ export const useGameStore = create(
                 const host = get().localGames[gameId]?.host;
                 if (!host) throw new Error('Missing local game!');
                 return createTick(host, {
-                    adapter: {
-                        async initDeck(side, deck) {
-                            const idxs = this.fight.decks[side][deck].map((_, idx) => idx);
-                            return shuffle(idxs);
-                        },
-                    },
+                    adapter: shuffleDecks,
                     logger: {
                         error: (message) => console.error(`[${gameId}] ${message}`),
                         debug: (message) => console.debug(`[${gameId}] ${message}`),

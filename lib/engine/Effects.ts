@@ -5,6 +5,7 @@ import { FIGHT_SIDES, Fight, FightFeatures, FightSide } from './Fight';
 import { FightTick } from './Tick';
 import { Sigil, SigilPos, sigils } from '../defs/sigils';
 import { positions } from './utils';
+import { rollRandom } from './random';
 import { ErrorType, FightError } from './Errors';
 import { rulesets } from '../defs/prints';
 import { clone, entries, fromEntries } from '../utils';
@@ -62,6 +63,8 @@ export type EffectContext = {
     getCardInfo(pos: FieldPos): Readonly<CardInfo> | null;
     getCard(pos: FieldPos): Readonly<Card> | null;
     getPower(pos: FieldPos): number | null;
+    /** Picks one at random. Sigils must use this, never Math.random, so a game's seed decides everything. */
+    pickRandom<T>(list: readonly T[]): T;
 };
 /** Events can carry marks (see `tryMark`) as symbol keys, so an effect only runs once per event. */
 type Markable = Event & Partial<Record<symbol, boolean>>;
@@ -128,6 +131,9 @@ export function createEffectContext(tick: FightTick, event: Event, targets: Effe
         },
         getPower(pos) {
             return getCardPower(this.prints, this.tick.fight, pos);
+        },
+        pickRandom(list) {
+            return list[Math.floor(rollRandom(tick.host) * list.length)];
         },
     };
     return effectCtx;

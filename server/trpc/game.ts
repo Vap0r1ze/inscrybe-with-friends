@@ -9,7 +9,7 @@ import { FIGHT_SIDES, FightSide, translateFight } from '@/lib/engine/Fight';
 import { GameStart, sizesFromDeck } from '@/lib/engine/replay';
 import { Event } from '@/lib/engine/Events';
 import { isRulesetId } from '@/lib/defs/prints';
-import { FightPacket, handleAction, handleResponse, translatePacket } from '@/lib/engine/Tick';
+import { FightPacket, handleMessage, translatePacket } from '@/lib/engine/Tick';
 import { entries, fromEntries } from '@/lib/utils';
 import { triggerFightPacket, triggerSpectatorPacket } from '../pusher';
 import { logger } from '../logger';
@@ -206,12 +206,7 @@ export const gameRouter = router({
                 logger.debug(`Handling game message: ${JSON.stringify(input.data)}`, { gameId: input.gameId });
 
                 const tick = newTick(host, { gameId: input.gameId });
-                const serverPacket = input.data.type === 'action'
-                    ? await handleAction(tick, userSide, input.data.action) : input.data.type === 'response'
-                        ? await handleResponse(tick, userSide, input.data.res) : null;
-
-                if (!serverPacket) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Invalid message' });
-
+                const serverPacket = await handleMessage(tick, userSide, input.data);
                 const outboundPackets = await handlePacket(input.gameId, serverPacket);
 
                 await kv.setHost(input.gameId, host);
