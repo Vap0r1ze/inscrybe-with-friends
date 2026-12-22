@@ -16,6 +16,9 @@ import { Button } from '@/components/inputs/Button';
 import { Select } from '@/components/inputs/Select';
 import { Box } from '@/components/ui/Box';
 
+/** Milliseconds the final board stays up before the result covers it. */
+const RESULT_DELAY = 500;
+
 export default function GamePage() {
     const router = useRouter();
     const gameId = typeof router.query.gameId === 'string' ? router.query.gameId : null;
@@ -37,6 +40,8 @@ function GameView({ gameId }: { gameId: string }) {
 
     const [debug, setDebug] = useState(false);
     const [endMessage, setEndMessage] = useState<string | null>(null);
+    const [showResult, setShowResult] = useState(false);
+    const active = useClientStore(state => !!(state.clients[gameId]?.animating || state.clients[gameId]?.queue.length));
     const takeBotTurn = trpc.bots.takeTurn.useMutation({ retry: 3 });
     const rematchUtils = trpc.useUtils().challenges.getRematch;
 
@@ -86,6 +91,13 @@ function GameView({ gameId }: { gameId: string }) {
         return subscribeSpectating(gameId, { onPacket: () => {}, onEnd: () => {}, onRematch });
     }, [data?.endedAt, data?.side]); // eslint-disable-line react-hooks/exhaustive-deps
 
+    // The end arrives along with the last move, so let that finish playing first
+    useEffect(() => {
+        if (!endMessage || active) return;
+        const timer = setTimeout(() => setShowResult(true), RESULT_DELAY);
+        return () => clearTimeout(timer);
+    }, [endMessage, active]);
+
     useEffect(() => {
         const onClientKeyDown = (e: KeyboardEvent) => {
             if (e.code === 'KeyD' && e.shiftKey) setDebug(debug => !debug);
@@ -121,7 +133,9 @@ function GameView({ gameId }: { gameId: string }) {
             {spectating && <div className={styles.watching}>
                 <Text>Watching {names[0]} vs {names[1]}</Text>
             </div>}
-            {result && <div className={styles.backdrop}>{result}</div>}
+            {result && (showResult || !endMessage
+                ? <div className={styles.backdrop}>{result}</div>
+                : <div className={styles.blocker} />)}
         </div>
     </div>;
 }

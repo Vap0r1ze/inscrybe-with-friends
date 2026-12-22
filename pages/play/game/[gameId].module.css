@@ -30,6 +30,12 @@
     padding: 8em;
 }
 
+/* No more moves while the last one plays out */
+.blocker {
+    position: absolute;
+    inset: 0;
+}
+
 .watching {
     position: absolute;
     top: 2em;
