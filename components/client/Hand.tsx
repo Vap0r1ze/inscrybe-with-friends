@@ -1,5 +1,5 @@
 import styles from './Hand.module.css';
-import { useClientActions, useClientProp, useFight, useHolding } from '@/hooks/useClientStore';
+import { isCatchingUp, useClient, useClientActions, useClientProp, useFight, useHolding } from '@/hooks/useClientStore';
 import classNames from 'classnames';
 import { HoverBorder } from '../ui/HoverBorder';
 import { memo, useCallback, useContext, useMemo } from 'react';
@@ -22,12 +22,19 @@ import { Piles } from './ui/Piles';
 export const PHONE_QUERY = '(max-width: 600px)';
 const HAND_PADDING = 20;
 
-export const Hand = memo(function Hand() {
+export interface HandProps {
+    /** The game is over, so there's nothing left to draw for. */
+    ended?: boolean
+}
+export const Hand = memo(function Hand({ ended = false }: HandProps) {
     const battleTheme = useBattleSheet();
     const replay = useReplay();
     const isPhone = useMediaQuery(PHONE_QUERY) ?? false;
     const isPlayTurn = useFight(fight => fight.turn.side === 'player' && fight.turn.phase === 'play');
-    const canDraw = useFight(fight => fight.turn.side === 'player' && fight.turn.phase === 'draw');
+    // The draw phase can pass by in the middle of a packet (the opening deal does this), so wait for the last event
+    const caughtUp = useClient(true, client => !isCatchingUp(client));
+    const isDrawTurn = useFight(fight => fight.turn.side === 'player' && fight.turn.phase === 'draw');
+    const canDraw = isDrawTurn && caughtUp && !ended;
     const realHand = useFight(fight => fight.hands.player);
     const handSize = useFight(fight => fight.players.player.handSize);
     // Watchers get no cards, only a count: show that many backs

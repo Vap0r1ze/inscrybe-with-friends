@@ -3,6 +3,8 @@
     --client-muted: #3a2d2d;
     overflow: hidden;
     background: var(--client-bg);
+    /* Lets the parts inside measure what's cut off, with cqw and cqh */
+    container-type: size;
 }
 
 /* The whole client sits on one grid of game pixels (which the scanlines share), so its size rounds up to

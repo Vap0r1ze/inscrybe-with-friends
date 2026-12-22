@@ -3,8 +3,8 @@ import { useRouter } from 'next/router';
 import { trpc } from '@/lib/trpc';
 import { useEffect, useState } from 'react';
 import { useGameStore } from '@/hooks/useGameStore';
-import { useClientStore } from '@/hooks/useClientStore';
-import { createFight } from '@/lib/engine/Fight';
+import { isCatchingUp, useClientStore } from '@/hooks/useClientStore';
+import { FIGHT_SIDES, createFight } from '@/lib/engine/Fight';
 import { FightPacket } from '@/lib/engine/Tick';
 import { clone } from '@/lib/utils';
 import { Text } from '@/components/ui/Text';
@@ -43,7 +43,12 @@ function GameView({ gameId }: { gameId: string }) {
     const [showResult, setShowResult] = useState(false);
     const active = useClientStore(state => {
         const client = state.clients[gameId];
-        return !!(client?.animating || client?.queue.length || client?.upcoming.length);
+        return !!client && isCatchingUp(client);
+    });
+    // The last life can go a moment before the end message arrives
+    const outOfLives = useClientStore(state => {
+        const fight = state.clients[gameId]?.fight;
+        return !!fight && FIGHT_SIDES.some(side => fight.players[side].deaths >= fight.opts.lives);
     });
     const takeBotTurn = trpc.bots.takeTurn.useMutation({ retry: 3 });
     const rematchUtils = trpc.useUtils().challenges.getRematch;
@@ -132,7 +137,7 @@ function GameView({ gameId }: { gameId: string }) {
     return <div className={styles.game}>
         {title}
         <div className={styles.clientRoot}>
-            <Client className={styles.client} id={gameId} debug={debug} deckName={data.deckName} />
+            <Client className={styles.client} id={gameId} debug={debug} deckName={data.deckName} ended={!!message || outOfLives} />
             {spectating && <div className={styles.watching}>
                 <Text>Watching {names[0]} vs {names[1]}</Text>
             </div>}

@@ -185,6 +185,11 @@ export const useClientStore = create(devtools<FightStore>((set, get) => ({
     store: 'ClientStore',
 }));
 
+/** Whether events are still playing or waiting to, so the fight on screen is behind the real one. */
+export function isCatchingUp(client: FightClient) {
+    return !!(client.animating || client.queue.length || client.upcoming.length);
+}
+
 export function useClient(throwIfMissing?: false): FightClient | null;
 export function useClient(throwIfMissing: true): FightClient;
 export function useClient<T = FightClient>(throwIfMissing: true, selector: (client: FightClient) => T): T;

@@ -28,8 +28,10 @@ export interface ClientProps {
     deckName?: string | null
     /** Treat the player as asking for reduced motion, whatever their settings say. */
     forceReducedMotion?: boolean
+    /** The game is over: stop asking the player to draw. */
+    ended?: boolean
 }
-export const Client = memo(function Client({ id, className, debug, deckName = null, forceReducedMotion = false }: ClientProps) {
+export const Client = memo(function Client({ id, className, debug, deckName = null, forceReducedMotion = false, ended = false }: ClientProps) {
     const replay = useReplay();
     const battleTheme = useBattleSheet();
     // Only what this component draws: children subscribe to their own parts of the client
@@ -95,7 +97,7 @@ export const Client = memo(function Client({ id, className, debug, deckName = nu
                                 cols={[0]}
                                 rows={[4]}
                             />
-                            <Hand />
+                            <Hand ended={ended} />
                             {debug && <><DebugEvents /><DebugInfo /></>}
                             {error != null && <div className={styles.errorBackdrop} onClick={onDismissError}>
                                 <div className={styles.error} onClick={e => e.stopPropagation()}>
