@@ -99,7 +99,7 @@
 
 .sigil {
     transition: transform var(--event-move-duration, 0.5s) ease-in-out;
-    composes: spot from '../../styles/rulebookCursor.module.css';
+    composes: rulebook from '../../styles/cursors.module.css';
     pointer-events: auto;
 }
 
@@ -142,5 +142,5 @@
 
 .isDynamicStat {
     pointer-events: auto;
-    composes: spot from '../../styles/rulebookCursor.module.css';
+    composes: rulebook from '../../styles/cursors.module.css';
 }
