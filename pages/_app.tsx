@@ -15,6 +15,7 @@ import { isLocalDevelopment } from '@/lib/environment';
 import { isGamePage, isPlayPage } from '@/lib/routes';
 import classNames from 'classnames';
 import { MotionConfig } from 'motion/react';
+import type { ChallengePreview } from '@/server/challenge-preview';
 import { useReducedMotion } from '@/hooks/useSettings';
 import { useScreenPixel } from '@/hooks/useScreenPixel';
 
@@ -94,8 +95,8 @@ const Screen: AppType<{ session: any }> = ({ Component, pageProps, ...appProps }
 };
 
 // Outside Screen so the tags are in the server HTML even when signed out
-const App: AppType<{ session: any }> = props => <>
-    <SiteHead pathname={props.router.pathname} />
+const App: AppType<{ session: any, challengePreview?: ChallengePreview | null }> = props => <>
+    <SiteHead pathname={props.router.pathname} challenge={props.pageProps.challengePreview} />
     <Screen {...props} />
 </>;
 

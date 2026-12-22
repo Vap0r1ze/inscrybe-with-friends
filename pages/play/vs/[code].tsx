@@ -11,6 +11,15 @@ import { formatDuration } from '@/lib/utils';
 import { useRouter } from 'next/router';
 import { useEffect, useState } from 'react';
 import { useDeckPick } from '@/hooks/useDeckPick';
+import { getChallengePreview } from '@/server/challenge-preview';
+import type { GetServerSideProps } from 'next';
+
+// The link's preview in chat apps, which are never signed in. _app.tsx passes it to SiteHead.
+export const getServerSideProps: GetServerSideProps = async ({ params, req }) => {
+    // Moving here from another page of the site needs no preview
+    if (req.url?.startsWith('/_next/')) return { props: {} };
+    return { props: { challengePreview: await getChallengePreview(String(params?.code).toUpperCase()) } };
+};
 
 export default function ChallengePage() {
     const router = useRouter();
