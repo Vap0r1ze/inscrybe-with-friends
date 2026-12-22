@@ -1,6 +1,6 @@
 import randGen from 'seed-random';
 import { describe, expect, it } from 'vitest';
-import { DECK_THEMES, STARTER_DECK, draftDeck, getThemePool, randomDeck } from '@/lib/bot/decks';
+import { DECK_THEMES, STARTER_DECK, THEME_SIDE_CARDS, draftDeck, getThemePool, randomDeck } from '@/lib/bot/decks';
 import cardRatings from '@/lib/bot/card-ratings.json';
 import { guessHost, pickOne } from '@/lib/bot/guess';
 import { BOT_LEVELS, BotLevel, getLevelName, getLevelRank } from '@/lib/bot/levels';
@@ -187,7 +187,15 @@ describe('bot decks', () => {
 
     // Fails when cards were added or removed since: run pnpm bots:train
     it('has a rating for every card it can draft', () => {
+        const ratings: Record<string, object> = cardRatings.imfComp;
         for (const theme of DECK_THEMES)
-            expect(Object.keys(cardRatings.imfComp[theme]).sort()).toEqual(getThemePool('imfComp', theme).sort());
+            for (const side of THEME_SIDE_CARDS[theme])
+                expect(Object.keys(ratings[side]).sort()).toEqual(getThemePool('imfComp', theme, side).sort());
+    });
+
+    it('only puts cards in a mox deck that its own gems help pay for', () => {
+        const pool = getThemePool('imfComp', 'mox', 'moxO');
+        expect(pool).toEqual(expect.arrayContaining(['mageKnight', 'masterGO', 'moxBG', 'gemModule']));
+        for (const id of ['hoverMage', 'masterBG', 'stoat', 'steambot']) expect(pool).not.toContain(id);
     });
 });
