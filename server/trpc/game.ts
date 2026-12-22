@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { downConcurrency, protectedProcedure, router, upConcurrency } from '.';
+import { protectedProcedure, router } from '.';
 import { TRPCError } from '@trpc/server';
 import { prisma } from '../db';
 import { Prisma } from '@prisma/client';
@@ -13,7 +13,7 @@ import { FightPacket, handleAction, handleResponse, translatePacket } from '@/li
 import { entries, fromEntries } from '@/lib/utils';
 import { triggerFightPacket, triggerSpectatorPacket } from '../pusher';
 import { logger } from '../logger';
-import { endGame, handlePacket, newTick } from '../games';
+import { endGame, handlePacket, newTick, withGameLock } from '../games';
 
 const publicUser = { select: { id: true, name: true, image: true } } as const;
 
@@ -194,20 +194,14 @@ export const gameRouter = router({
             data: zPlayerMessage,
         }))
         .mutation(async ({ ctx, input }) => {
-            const host = await kv.getHost(input.gameId);
-            if (!host) throw new TRPCError({ code: 'NOT_FOUND', message: 'Game not found' });
+            const sides = await kv.getGameSides(input.gameId);
+            if (!sides) throw new TRPCError({ code: 'NOT_FOUND', message: 'Game not found' });
+            const userSide = entries(sides).find(([, userId]) => userId === ctx.session.user.id)?.[0];
+            if (!userSide) throw new TRPCError({ code: 'FORBIDDEN', message: 'You are not a player in this game' });
 
-            await upConcurrency(`game-action:${input.gameId}`, 1, () => { throw new TRPCError({
-                code: 'BAD_REQUEST',
-                message: 'Game is already processing an action',
-            }); });
-
-            // TODO: replace try / finally with 'using' statements
-            try {
-                const sides = await kv.getGameSides(input.gameId);
-                if (!sides) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Game is missing players' });
-                const userSide = entries(sides).find(([, userId]) => userId === ctx.session.user.id)?.[0];
-                if (!userSide) throw new TRPCError({ code: 'FORBIDDEN', message: 'You are not a player in this game' });
+            await withGameLock(input.gameId, async () => {
+                const host = await kv.getHost(input.gameId);
+                if (!host) throw new TRPCError({ code: 'NOT_FOUND', message: 'Game not found' });
 
                 logger.debug(`Handling game message: ${JSON.stringify(input.data)}`, { gameId: input.gameId });
 
@@ -222,10 +216,14 @@ export const gameRouter = router({
 
                 await kv.setHost(input.gameId, host);
 
-                for (const [side, packet] of entries(outboundPackets)) {
-                    triggerFightPacket(sides[side], input.gameId, packet);
+                // Wait for these, or the next move's packets could overtake them
+                const sent = await Promise.allSettled([
+                    ...entries(outboundPackets).map(([side, packet]) => triggerFightPacket(sides[side], input.gameId, packet)),
+                    triggerSpectatorPacket(input.gameId, translatePacket(serverPacket, SPECTATOR_SIDE, true, true)),
+                ]);
+                for (const result of sent) {
+                    if (result.status === 'rejected') logger.error(`Couldn't send a move: ${result.reason}`, { gameId: input.gameId });
                 }
-                triggerSpectatorPacket(input.gameId, translatePacket(serverPacket, SPECTATOR_SIDE, true, true));
 
                 const aliveSides = FIGHT_SIDES.filter(side => (
                     host.fight.players[side].deaths < host.fight.opts.lives
@@ -250,29 +248,26 @@ export const gameRouter = router({
                         winner ? `${winner.name} won!` : 'The game ended in a draw due to an internal error!',
                     );
                 }
-            } finally {
-                await downConcurrency(`game-action:${input.gameId}`);
-                logger.flush();
-            }
+            }).finally(() => logger.flush());
         }),
     forfeit: protectedProcedure
         .input(z.object({
             gameId: z.string(),
         }))
         .mutation(async ({ ctx, input }) => {
-            const game = await prisma.game.findFirst({ where: { id: input.gameId }, include: { players: true } });
-            if (!game) throw new TRPCError({ code: 'NOT_FOUND', message: 'Game not found' });
-            if (game.endedAt) throw new TRPCError({ code: 'BAD_REQUEST', message: 'This game is already over' });
-            if (!game.players.some(player => player.userId === ctx.session.user.id))
-                throw new TRPCError({ code: 'FORBIDDEN', message: 'You are not a player in this game' });
+            const { user } = ctx.session;
+            const me = await prisma.gamePlayer.findFirst({ where: { gameId: input.gameId, userId: user.id } });
+            if (!me) throw new TRPCError({ code: 'FORBIDDEN', message: 'You are not a player in this game' });
 
-            logger.debug(`Player '${ctx.session.user.name}' is forfeiting`, { userId: ctx.session.user.id, gameId: game.id });
+            await withGameLock(input.gameId, async () => {
+                const game = await prisma.game.findFirst({ where: { id: input.gameId }, include: { players: true } });
+                if (!game) throw new TRPCError({ code: 'NOT_FOUND', message: 'Game not found' });
+                if (game.endedAt) throw new TRPCError({ code: 'BAD_REQUEST', message: 'This game is already over' });
 
-            try {
-                const winner = game.players.find(player => player.userId !== ctx.session.user.id);
-                await endGame(game.id, winner?.userId ?? null, `${ctx.session.user.name} has forfeited the game`);
-            } finally {
-                logger.flush();
-            }
+                logger.debug(`Player '${user.name}' is forfeiting`, { userId: user.id, gameId: game.id });
+
+                const winner = game.players.find(player => player.userId !== user.id);
+                await endGame(game.id, winner?.userId ?? null, `${user.name} has forfeited the game`);
+            }).finally(() => logger.flush());
         }),
 });

@@ -18,14 +18,16 @@ describe('card uids', () => {
         expect(checkInvariants(s.host)).toEqual([]);
     });
 
-    it('stay with a card played from hand', async () => {
+    // Uids count up, so keeping the hand's would tell the opponent when the card was drawn
+    it('are new for a card played from hand', async () => {
         const s = scenario({ hands: { player: ['stoat'] }, decks: { player: { main: ['squirrel'] } }, phase: 'draw' });
         await s.act('player', { type: 'draw', deck: 'main' });
         const drawn = s.fight.hands.player[1].uid;
         expect(drawn).not.toBeUndefined();
         await s.act('player', { type: 'play', card: 1, lane: 3 });
-        expect(s.at('player', 3)!.uid).toBe(drawn);
-        expect(s.eventsOfType('play')[0].card.uid).toBe(drawn);
+        const played = s.at('player', 3)!.uid;
+        expect(played).toBeGreaterThan(drawn!);
+        expect(s.eventsOfType('play')[0].card.uid).toBe(played);
     });
 
     it('stay with a card that moves', async () => {

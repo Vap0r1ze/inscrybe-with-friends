@@ -98,6 +98,7 @@ export function createFight<Side extends FightSide = never>(opts: FightOptions, 
 export function translateFight<Side extends FightSide>(hostFight: Fight<FightSide>, side: Side, hostDecks?: Record<FightSide, ShuffledDecks>, hideOwn = false): Fight<'player'> {
     const { opts, points, turn, waitingFor, field, players, mustPlay, hands, decks } = hostFight;
     const opposingSide = side === 'player' ? 'opposing' : 'player';
+    const hidesReq = hideOwn || waitingFor?.side !== side;
     const deckSizes = hostDecks
         ? fromEntries(DECK_TYPES.map(type => [type, hostDecks[side][type].length]))
         : players[side].deckSizes;
@@ -110,7 +111,8 @@ export function translateFight<Side extends FightSide>(hostFight: Fight<FightSid
         turn: turn.side === side ? { ...turn, side: 'player' } : { ...turn, side: 'opposing' },
         waitingFor: waitingFor && {
             side: waitingFor.side === side ? 'player' : 'opposing',
-            req: waitingFor.req,
+            // The choices say how many cards are left in that deck, and which
+            req: hidesReq && waitingFor.req.type === 'chooseDraw' ? { ...waitingFor.req, choices: [] } : waitingFor.req,
         },
         field: {
             player: field[side],

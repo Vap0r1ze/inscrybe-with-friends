@@ -63,6 +63,9 @@ export async function handleResponse(tick: FightTick, side: FightSide, res: Acti
     if (tick.host.waitingFor.side !== side) throw FightError.create(ErrorType.InvalidAction, 'Fight is not waiting for a response from you');
 
     const { event, req, sigil } = tick.host.waitingFor;
+    if (res.type !== req.type) throw FightError.create(ErrorType.InvalidAction, 'Fight is waiting for a different response');
+    if (res.type === 'snipe' && !isLane(tick.fight, res.lane)) throw FightError.create(ErrorType.InvalidAction, 'You cannot strike a space that is not on the board');
+
     const targets = getTargets(tick.fight, event);
     const stack: Event[] = [{
         type: 'response',
@@ -85,6 +88,11 @@ export async function handleEvents(tick: FightTick, events: Event[]): Promise<Fi
     tick.queue.unshift(...events);
     await settleEvents(tick);
     return getPacket(tick);
+}
+
+/** Lanes come straight from players, so they can be any number. */
+function isLane(fight: Fight, lane: number) {
+    return Number.isInteger(lane) && lane >= 0 && lane < fight.opts.lanes;
 }
 
 export async function handleAction(tick: FightTick, side: FightSide, action: Action): Promise<FightPacket> {
@@ -119,6 +127,8 @@ export async function handleAction(tick: FightTick, side: FightSide, action: Act
                 const sacError = FightError.create(ErrorType.InsufficientResources, `Requires ${print.cost.amount} sacrifices`);
                 if (action.sacs == null) throw sacError;
 
+                if (new Set(action.sacs).size !== action.sacs.length)
+                    throw FightError.create(ErrorType.InsufficientResources, 'Cannot sacrifice the same card twice');
                 const sacs = action.sacs.map(sac => tick.fight.field[side][sac]);
                 if (sacs.some(sac => sac == null))
                     throw FightError.create(ErrorType.InsufficientResources, 'Cannot sacrifice a card that is not on the field');
@@ -126,13 +136,12 @@ export async function handleAction(tick: FightTick, side: FightSide, action: Act
                     throw FightError.create(ErrorType.InsufficientResources, 'This card cannot be sacrificed');
 
                 const sacBloods = sacs.map(sac => getBloods(prints, [sac]));
-                sacBloods.sort((a, b) => b - a);
-                // FIXME: Prevent excessive sacs, not sure the best way to do this yet
-                // const isExcessive = sacBloods.slice(0, -1).reduce((a, b) => a + b, 0) >= print.cost.amount;
-                // if (isExcessive) throw FightError.create(ErrorType.InvalidAction, 'You cannot sacrifice more than the required amount');
-
                 const sacsAmount = sacBloods.reduce((a, b) => a + b, 0);
                 if (sacsAmount < print.cost.amount) throw sacError;
+                // Picking stops once the cost is covered, so some card has to be the one that covered it.
+                // A Squirrel then a Black Goat is fine for 3 blood, though the Goat alone would do.
+                if (sacsAmount - Math.max(...sacBloods) >= print.cost.amount)
+                    throw FightError.create(ErrorType.InvalidAction, 'You cannot sacrifice more than the required amount');
                 if (getRoomOnSac(tick.fight.field[side], sacs) === 0)
                     throw FightError.create(ErrorType.InvalidAction, 'There would be no space left to play this card');
 
@@ -161,6 +170,8 @@ export async function handleAction(tick: FightTick, side: FightSide, action: Act
                 }
             }
 
+            if (!isLane(tick.fight, action.lane)) throw FightError.create(ErrorType.InvalidAction, 'You cannot play a card off the board');
+            if (tick.fight.field[side][action.lane] != null) throw FightError.create(ErrorType.InvalidAction, 'You cannot play a card on a taken space');
             stack.push({ type: 'play', card, pos: [side, action.lane], fromHand: [side, action.card] });
             break;
         }
@@ -252,6 +263,8 @@ function assignCardUids(tick: FightTick, event: Event | null) {
         if (event.card.uid == null && replaced != null) event.card.uid = replaced;
         else ensureUid(tick, event.card);
     } else if (event.type === 'play') {
+        // Uids count up, so a hand card's own uid would tell the opponent when it was drawn
+        if (event.fromHand) event.card = { ...event.card, uid: undefined };
         ensureUid(tick, event.card);
     } else if (event.type === 'draw' && event.card) {
         ensureUid(tick, event.card, true);

@@ -251,6 +251,7 @@ export function translateEvent(event: Event, side: FightSide, forClient: boolean
         if (event.type === 'draw' && !isOwn(event.side)) {
             delete event.source;
             delete event.card;
+            delete event.idx;
         } else if (event.type === 'newSigil' && event.pos[0] === 'hand' && !isOwn(event.pos[1][0])) {
             return null;
         } else if (event.type === 'play' && event.fromHand && !isOwn(event.fromHand[0])) {

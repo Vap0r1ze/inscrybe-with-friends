@@ -1,7 +1,5 @@
 import { TRPCError, initTRPC } from '@trpc/server';
 import { CreateNextContextOptions } from '@trpc/server/adapters/next';
-import { redis } from '../kv';
-import decrOrDel from '../redis/decrOrDel.lua';
 import { auth } from '../auth';
 
 type Session = {
@@ -45,16 +43,3 @@ export const router = t.router;
 export const middleware = t.middleware;
 export const publicProcedure = t.procedure;
 export const protectedProcedure = t.procedure.use(isAuthed);
-
-export async function upConcurrency(key: string, max: number, onMax: () => void) {
-    const wholeKey = `concurrency:${key}`;
-    const count = +(await redis.get(wholeKey) ?? 0);
-    if (count > max) onMax();
-
-    await redis.incr(wholeKey);
-};
-
-export async function downConcurrency(key: string) {
-    const wholeKey = `concurrency:${key}`;
-    await redis.eval(decrOrDel, { keys: [wholeKey] });
-}

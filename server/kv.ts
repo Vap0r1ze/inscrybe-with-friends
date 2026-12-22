@@ -32,6 +32,9 @@ if (!isLocalDevelopment) {
     }
 }
 
+/** Longer than any move takes, so a request that died doesn't block its game for long. */
+const GAME_LOCK_TTL = 60 * 1000;
+
 const CHALLENGE_TTL = 24 * 60 * 60 * 1000;
 
 export type Challenge = {
@@ -53,6 +56,7 @@ const k = {
     userLastDeck: (userId: string) => `user:${userId}:last-deck`,
     gameHost: (gameId: string) => `game:${gameId}:host`,
     gameSides: (gameId: string) => `game:${gameId}:sides`,
+    gameLock: (gameId: string) => `game:${gameId}:lock`,
     gameRematch: (gameId: string) => `game:${gameId}:rematch`,
 };
 
@@ -124,6 +128,9 @@ export const kv = {
     setHost: async (gameId: string, host: FightHost) => {
         await redis.set(k.gameHost(gameId), JSON.stringify(host));
     },
+    // Only one caller gets true until releaseGame
+    claimGame: async (gameId: string) => await redis.set(k.gameLock(gameId), 1, { NX: true, PX: GAME_LOCK_TTL }) != null,
+    releaseGame: async (gameId: string) => void await redis.del(k.gameLock(gameId)),
     setGameSides: async (gameId: string, sides: Record<FightSide, string>) => {
         await redis.hSet(k.gameSides(gameId), sides);
     },
