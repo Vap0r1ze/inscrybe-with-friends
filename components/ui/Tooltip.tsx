@@ -4,12 +4,36 @@ import { useEffect, useRef } from 'react';
 // In game pixels
 const HEIGHT = 14;
 const GAP = 4;
-/** How far the cursors reach below the pointer, for when there is no room above it. */
+/** The border and padding on both sides of the text. */
+const SIDES = 8;
+const SCREEN_MARGIN = 2;
+/** How far the cursors reach below the pointer, for when there is no room above the target. */
 const CURSOR_HEIGHT = 16;
 
+/** Few and far apart on purpose: the steps look the same at a low frame rate. */
+const STEP_MS = 40;
+const MOVE_STEPS = 5;
+const SCRAMBLE_STEPS = 9;
+const SCRAMBLE_LETTERS = 'ABCDEFGHKMNRSTUVXYZabdeghknopqrsuvxyz';
+/** Long enough to cross the space between two buttons without the tooltip closing. */
+const HIDE_DELAY_MS = 120;
+
+type Box = { column: number, row: number, width: number };
+
+const isMotionReduced = () => document.documentElement.hasAttribute('data-reduced-motion');
+
+/** The first `settled` letters of the text, then random ones. */
+function scramble(text: string, settled: number) {
+    const rest = text.slice(settled).replace(/\S/g, () => (
+        SCRAMBLE_LETTERS[Math.floor(Math.random() * SCRAMBLE_LETTERS.length)]
+    ));
+    return text.slice(0, settled) + rest;
+}
+
 /**
- * The one tooltip, for whatever the mouse is over that has `data-tooltip`. It stays above the pointer,
- * since the cursors hang below it. The DOM is updated directly, so moving the mouse renders nothing.
+ * The one tooltip, for whatever the mouse is over that has `data-tooltip`. It sits above the target, since
+ * the cursors hang below the pointer, and steps along the pixel grid to the next target. The DOM is updated
+ * directly, so it renders nothing.
  */
 export function Tooltip() {
     const tooltipRef = useRef<HTMLDivElement>(null);
@@ -21,62 +45,107 @@ export function Tooltip() {
         if (!tooltip || !label) return;
 
         let target: Element | null = null;
+        let text = '';
         let gamePixel = 3;
-        let lastColumn = NaN;
-        let lastRow = NaN;
+        /** Where it is now, or null while hidden. */
+        let box: Box | null = null;
+        let stepTimer: number | undefined;
+        let hideTimer: number | undefined;
 
-        const place = (event: PointerEvent) => {
-            // Whole game pixels, so most mouse moves change nothing
-            const column = Math.max(1, Math.round(event.clientX / gamePixel) - 2);
-            const pointerRow = Math.round(event.clientY / gamePixel);
-            const above = pointerRow - GAP - HEIGHT;
-            const row = above >= 1 ? above : pointerRow + CURSOR_HEIGHT;
-            if (column === lastColumn && row === lastRow) return;
-            lastColumn = column;
-            lastRow = row;
-            // The browser keeps it inside the right edge, so its width never has to be measured here
-            tooltip.style.transform = `translate(min(${column * gamePixel}px, 100vw - 100% - ${2 * gamePixel}px), ${row * gamePixel}px)`;
+        const draw = (next: Box) => {
+            box = next;
+            tooltip.style.width = `${next.width * gamePixel}px`;
+            tooltip.style.transform = `translate(${next.column * gamePixel}px, ${next.row * gamePixel}px)`;
         };
 
-        const updateLabel = () => {
-            const text = target?.getAttribute('data-tooltip');
-            if (text) label.textContent = text;
-            tooltip.classList.toggle(styles.shown, !!text);
+        /** Leaves the label holding the final text, which is what gets measured. */
+        const measure = (element: Element): Box => {
+            label.textContent = text;
+            // From the height, since Chrome never reports a font size under 6px
+            gamePixel = parseFloat(getComputedStyle(tooltip).height) / HEIGHT;
+            const rect = element.getBoundingClientRect();
+            const width = Math.ceil(label.getBoundingClientRect().width / gamePixel) + SIDES;
+            const center = (rect.left + rect.right) / 2 / gamePixel;
+            const lastColumn = Math.floor(window.innerWidth / gamePixel) - width - SCREEN_MARGIN;
+            const above = Math.round(rect.top / gamePixel) - GAP - HEIGHT;
+            return {
+                column: Math.max(SCREEN_MARGIN, Math.min(lastColumn, Math.round(center - width / 2))),
+                row: above >= 1 ? above : Math.round(rect.bottom / gamePixel) + CURSOR_HEIGHT,
+                width,
+            };
+        };
+
+        const hide = () => {
+            clearTimeout(hideTimer);
+            clearInterval(stepTimer);
+            observer.disconnect();
+            window.removeEventListener('scroll', jump, true);
+            window.removeEventListener('resize', jump);
+            tooltip.classList.remove(styles.shown);
+            target = null;
+            box = null;
+        };
+
+        /** Straight to the target, without steps. */
+        const jump = () => {
+            if (!target?.isConnected) return hide();
+            clearInterval(stepTimer);
+            draw(measure(target));
+        };
+
+        const update = () => {
+            text = target?.getAttribute('data-tooltip') ?? '';
+            if (!target || !text) return hide();
+            if (!box || isMotionReduced()) return jump();
+
+            clearInterval(stepTimer);
+            const from = box;
+            const to = measure(target);
+            let step = 0;
+            const advance = () => {
+                step++;
+                const eased = 1 - (1 - Math.min(1, step / MOVE_STEPS)) ** 2;
+                const between = (a: number, b: number) => Math.round(a + (b - a) * eased);
+                draw({
+                    column: between(from.column, to.column),
+                    row: between(from.row, to.row),
+                    width: between(from.width, to.width),
+                });
+                label.textContent = scramble(text, Math.floor(text.length * step / SCRAMBLE_STEPS));
+                if (step >= SCRAMBLE_STEPS) clearInterval(stepTimer);
+            };
+            advance();
+            stepTimer = window.setInterval(advance, STEP_MS);
         };
         // The text can change under the mouse, like Play turning into Pause
-        const observer = new MutationObserver(updateLabel);
-
-        const onMove = (event: PointerEvent) => {
-            if (target?.isConnected) place(event);
-            else setTarget(null);
-        };
-        const setTarget = (next: Element | null) => {
-            if (next === target) return;
-            observer.disconnect();
-            // Only listens to mouse moves while it's showing
-            if (!target) document.addEventListener('pointermove', onMove, { passive: true });
-            if (!next) document.removeEventListener('pointermove', onMove);
-            target = next;
-            if (next) observer.observe(next, { attributeFilter: ['data-tooltip'] });
-            updateLabel();
-        };
+        const observer = new MutationObserver(update);
 
         const onOver = (event: PointerEvent) => {
             if (event.pointerType !== 'mouse') return;
             const next = event.target instanceof Element ? event.target.closest('[data-tooltip]') : null;
-            // From the height, since Chrome never reports a font size under 6px
-            if (next && !target) gamePixel = parseFloat(getComputedStyle(tooltip).height) / HEIGHT;
-            if (next) place(event);
-            setTarget(next);
+            clearTimeout(hideTimer);
+            if (!next) {
+                if (target) hideTimer = window.setTimeout(hide, HIDE_DELAY_MS);
+                return;
+            }
+            if (next === target) return;
+            observer.disconnect();
+            observer.observe(next, { attributeFilter: ['data-tooltip'] });
+            if (!target) {
+                window.addEventListener('scroll', jump, { capture: true, passive: true });
+                window.addEventListener('resize', jump);
+            }
+            target = next;
+            update();
+            if (target) tooltip.classList.add(styles.shown);
         };
-        const onLeave = () => setTarget(null);
 
         document.addEventListener('pointerover', onOver, { passive: true });
-        document.documentElement.addEventListener('pointerleave', onLeave);
+        document.documentElement.addEventListener('pointerleave', hide);
         return () => {
-            setTarget(null);
+            hide();
             document.removeEventListener('pointerover', onOver);
-            document.documentElement.removeEventListener('pointerleave', onLeave);
+            document.documentElement.removeEventListener('pointerleave', hide);
         };
     }, []);
 
