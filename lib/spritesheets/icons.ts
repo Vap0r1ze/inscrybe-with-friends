@@ -7,6 +7,7 @@ export const IconSprites: Spritesheet = {
         settings: [1, 1, 19, 19],
         fullscreen: [21, 1, 19, 19],
         fullscreenExit: [41, 1, 19, 19],
+        dots: [61, 1, 3, 13],
 
         disk: [1, 21, 15, 15],
         pencil: [17, 21, 15, 15],

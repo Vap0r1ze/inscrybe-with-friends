@@ -18,6 +18,7 @@ import { CardOrPrint, getSideDeckPrintIds } from '@/lib/engine/Card';
 import { Box } from '@/components/ui/Box';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { Modal } from '@/components/ui/Modal';
+import { ImportDeckModal, ShareDeckModal } from '@/components/play/DeckCodeModals';
 import { DeckCards, MAX_DECKS } from '@/lib/engine/Deck';
 
 function useDeck(init: DeckCards) {
@@ -47,6 +48,8 @@ export default function EditDecks() {
     const [defaultSideDeck] = Object.values(rulesets[selectedRuleset].sideDecks);
     const [menuOpen, setMenuOpen] = useState(false);
     const [previewingSide, setPreviewingSide] = useState(false);
+    const [sharing, setSharing] = useState(false);
+    const [importing, setImporting] = useState(false);
     const [deck, { addCard, removeCard, setSide, setDeck }] = useDeck({
         main: [],
         side: getSideDeckPrintIds(defaultSideDeck),
@@ -60,6 +63,8 @@ export default function EditDecks() {
         isSaving,
         errorSaving,
         clearSaveError,
+        shareDeck,
+        importDeck,
     } = useDeckSync();
 
     const deckName = deckNameInput.trim();
@@ -78,6 +83,7 @@ export default function EditDecks() {
 
     // Cards picked before the deck was first created count too
     const hasUnsavedWork = isDirty || (!hasDeckSelected && !!deck.main.length);
+    const canImport = !hasUnsavedWork && Object.keys(decks).length < MAX_DECKS;
     const leaveGuard = useLeaveGuard(hasUnsavedWork);
 
     // Escape closes the side deck preview first, then the menu under it
@@ -141,6 +147,31 @@ export default function EditDecks() {
             ruleset: selectedRuleset,
             cards: deck,
         }).catch(() => { /* shown through errorSaving */ });
+    };
+    const onShareDeck = () => {
+        if (!hasDeckSelected) return;
+        setMenuOpen(false);
+        setSharing(true);
+        shareDeck.reset();
+        if (!decks[selectedDeckId].shareCode) shareDeck.mutate({ id: selectedDeckId });
+    };
+    const onCloseShare = useCallback(() => setSharing(false), []);
+    const onOpenImport = () => {
+        setMenuOpen(false);
+        importDeck.reset();
+        setImporting(true);
+    };
+    const onCloseImport = useCallback(() => setImporting(false), []);
+    const onImportDeck = async (code: string) => {
+        try {
+            const imported = await importDeck.mutateAsync({ code });
+            clearSaveError();
+            setSelectedRuleset(imported.ruleset);
+            setDeck(imported.cards);
+            setDeckName(imported.name);
+            setSelectedDeckId(imported.id);
+            setImporting(false);
+        } catch { /* shown in the modal */ }
     };
     const onAskDelete = () => {
         setDeleteFailed(false);
@@ -244,8 +275,8 @@ export default function EditDecks() {
                         <Text size={10} className={styles.wideOnly}>Delete</Text>
                     </Button>
                     <div className={styles.menuAnchor}>
-                        <Button className={styles.action} title="Deck Options" onClick={() => setMenuOpen(open => !open)}>
-                            <Text size={10}>...</Text>
+                        <Button className={classNames(styles.action, styles.menuToggle)} title="Deck Options" onClick={() => setMenuOpen(open => !open)}>
+                            <span className={styles.actionIcon}><Sprite sheet={Spritesheets.icons} name="dots" /></span>
                         </Button>
                         {menuOpen && <div className={styles.menuBackdrop} onClick={() => setMenuOpen(false)} />}
                         {menuOpen && <Box className={styles.menu}>
@@ -267,6 +298,14 @@ export default function EditDecks() {
                                 />
                                 <Button className={styles.previewButton} title="Preview Side Deck" onClick={() => setPreviewingSide(true)}>
                                     <Sprite sheet={Spritesheets.icons} name="eye" />
+                                </Button>
+                            </div>
+                            <div className={styles.menuRow}>
+                                <Button className={styles.menuButton} title="Share Deck" disabled={!hasDeckSelected} onClick={onShareDeck}>
+                                    <Text>Share</Text>
+                                </Button>
+                                <Button className={styles.menuButton} title="Import Deck" disabled={!canImport} onClick={onOpenImport}>
+                                    <Text>Import</Text>
                                 </Button>
                             </div>
                             <Button className={styles.menuButton} disabled={!deck.main.length} onClick={onClearDeck}>
@@ -317,6 +356,20 @@ export default function EditDecks() {
             >
                 {deckName ? `Your changes to "${deckName}" will be lost.` : 'Your changes to this deck will be lost.'}
             </ConfirmModal>}
+            {sharing && hasDeckSelected && <ShareDeckModal
+                name={decks[selectedDeckId].name}
+                code={decks[selectedDeckId].shareCode}
+                unsaved={isDirty}
+                failed={shareDeck.isError}
+                onClose={onCloseShare}
+            />}
+            {importing && <ImportDeckModal
+                busy={importDeck.isPending}
+                error={importDeck.error?.message}
+                onEdit={importDeck.reset}
+                onImport={onImportDeck}
+                onClose={onCloseImport}
+            />}
             {previewingSide && <Modal title={`Side Deck: ${sideDeckName}`} className={styles.sidePreview} onClose={onClosePreview}>
                 <SideSpread cards={sideCards} ruleset={selectedRuleset} />
                 <Button className={styles.previewClose} onClick={onClosePreview}>

@@ -98,6 +98,13 @@
     cursor: pointer;
 }
 
+/* Square, borders included (the sides are 1em thinner than top + lip) */
+.controls .menuToggle {
+    width: 14em;
+    min-width: 0;
+    padding: 0;
+}
+
 /* 2px per icon pixel, to match the label */
 .actionIcon {
     font-size: 0.6667em;
@@ -154,8 +161,11 @@
     min-width: 0;
 }
 
+.menuRow .menuButton {
+    flex: 1;
+}
+
 .menu .menuButton {
-    flex: none;
     height: 13em;
     padding: 0 4em;
     cursor: pointer;
@@ -239,6 +249,11 @@
         min-width: 11em;
         padding: 0 2em;
     }
+
+    .controls .menuToggle {
+        min-width: 0;
+        padding: 0;
+    }
 }
 
 /* Phone-only pieces, hidden on wider screens */
@@ -303,6 +318,12 @@
         height: 17em;
         min-width: 18em;
         padding: 0 1em;
+    }
+
+    .controls .menuToggle {
+        width: 18em;
+        min-width: 0;
+        padding: 0;
     }
 
     .controls .deckSelect input {

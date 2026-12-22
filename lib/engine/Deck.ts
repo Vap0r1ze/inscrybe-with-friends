@@ -6,3 +6,5 @@ export type ShuffledDecks = Record<DeckType, number[]>;
 
 /** How many decks one player can have */
 export const MAX_DECKS = 20;
+
+export const SHARE_CODE_LENGTH = 6;

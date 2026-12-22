@@ -27,6 +27,15 @@ export function useDeckSync() {
         onSettled: () => { utils.decks.getOwn.invalidate(); },
     });
 
+    const remoteShareDeck = trpc.decks.share.useMutation({
+        onSuccess: ({ shareCode }, { id }) => {
+            utils.decks.getOwn.setData(undefined, decks => decks?.map(deck => deck.id === id ? { ...deck, shareCode } : deck));
+        },
+    });
+    const remoteImportDeck = trpc.decks.import.useMutation({
+        onSettled: () => remoteDecks.refetch(),
+    });
+
     // The query is the only source, so decks that are gone from the server are gone here too
     const decks = useMemo(() => {
         const decks: Record<string, QueriedDeck> = {};
@@ -51,5 +60,7 @@ export function useDeckSync() {
         clearSaveError: remoteSaveDeck.reset,
         saveDeck,
         deleteDeck,
+        shareDeck: remoteShareDeck,
+        importDeck: remoteImportDeck,
     };
 }

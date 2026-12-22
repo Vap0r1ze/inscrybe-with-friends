@@ -54,6 +54,9 @@ model Deck {
     /// ![PrismaJson.DeckCards]
     cards   Json
 
+    /// Lets anyone import a copy of the deck. Made the first time its owner shares it
+    shareCode String? @unique
+
     @@unique([ownerId, name])
 }
 

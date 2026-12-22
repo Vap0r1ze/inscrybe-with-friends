@@ -1,7 +1,7 @@
 import { protectedProcedure, router } from '@/server/trpc';
 import { TRPCError } from '@trpc/server';
-import { randomBytes } from 'crypto';
 import { z } from 'zod';
+import { randomCode } from '../codes';
 import { prisma } from '../db';
 import { Challenge, kv } from '../kv';
 import { logger } from '../logger';
@@ -15,8 +15,6 @@ import { zDeckCards } from '@/lib/online/z';
 
 // Open challenges per person (rematches don't count)
 const MAX_OPEN = 3;
-// No 0/O or 1/I, so codes survive being read out loud
-const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const CODE_LENGTH = 5;
 
 const zCode = z.string().regex(/^[A-Z0-9]{1,16}$/);
@@ -24,7 +22,7 @@ const publicUser = { id: true, name: true, image: true } as const;
 
 async function newCode() {
     for (;;) {
-        const code = Array.from(randomBytes(CODE_LENGTH), b => CODE_CHARS[b % CODE_CHARS.length]).join('');
+        const code = randomCode(CODE_LENGTH);
         if (!await kv.getChallenge(code) && !await kv.getChallengeGame(code)) return code;
     }
 }
