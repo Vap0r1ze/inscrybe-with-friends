@@ -1,5 +1,6 @@
 import { TRPCError, initTRPC } from '@trpc/server';
 import { CreateNextContextOptions } from '@trpc/server/adapters/next';
+import { prisma } from '../db';
 import { auth } from '../auth';
 
 type Session = {
@@ -43,3 +44,13 @@ export const router = t.router;
 export const middleware = t.middleware;
 export const publicProcedure = t.procedure;
 export const protectedProcedure = t.procedure.use(isAuthed);
+
+/** Set on `User.permissions`, one bit each. */
+export const PERMISSIONS = { admin: 1 << 0 } as const;
+
+export const adminProcedure = protectedProcedure.use(async ({ next, ctx }) => {
+    const user = await prisma.user.findFirst({ where: { id: ctx.session.user.id }, select: { permissions: true } });
+    if (!user || !(user.permissions & PERMISSIONS.admin))
+        throw new TRPCError({ code: 'FORBIDDEN', message: 'Only admins can do this' });
+    return next();
+});

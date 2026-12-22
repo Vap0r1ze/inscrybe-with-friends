@@ -1,6 +1,7 @@
 import randGen from 'seed-random';
 import { describe, expect, it } from 'vitest';
-import { DECK_THEMES, STARTER_DECK, randomDeck } from '@/lib/bot/decks';
+import { DECK_THEMES, STARTER_DECK, draftDeck, getThemePool, randomDeck } from '@/lib/bot/decks';
+import cardRatings from '@/lib/bot/card-ratings.json';
 import { guessHost, pickOne } from '@/lib/bot/guess';
 import { BOT_LEVELS, BotLevel, getLevelName, getLevelRank } from '@/lib/bot/levels';
 import { Player, playMatch } from '@/lib/bot/match';
@@ -168,5 +169,25 @@ describe('bot decks', () => {
         const rand = randGen('decks');
         for (const theme of DECK_THEMES)
             for (let i = 0; i < 50; i++) expect(getDeckProblems('imfComp', randomDeck('imfComp', theme, rand))).toEqual([]);
+    });
+
+    it('only drafts legal decks, whatever the noise', () => {
+        const rand = randGen('drafts');
+        for (const theme of DECK_THEMES)
+            for (const noise of [0, 0.05, 1])
+                for (let i = 0; i < 20; i++) expect(getDeckProblems('imfComp', draftDeck('imfComp', theme, noise, rand))).toEqual([]);
+    });
+
+    it('drafts the same deck without noise, and different ones with it', () => {
+        const rand = randGen('drafts');
+        const draft = (noise: number) => draftDeck('imfComp', 'bone', noise, rand);
+        expect(draft(0)).toEqual(draft(0));
+        expect(draft(0.1)).not.toEqual(draft(0.1));
+    });
+
+    // Fails when cards were added or removed since: run pnpm bots:train
+    it('has a rating for every card it can draft', () => {
+        for (const theme of DECK_THEMES)
+            expect(Object.keys(cardRatings.imfComp[theme]).sort()).toEqual(getThemePool('imfComp', theme).sort());
     });
 });

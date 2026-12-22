@@ -27,3 +27,12 @@ export function getLevelRank(settings: BotSettings): number {
     const level = findLevel(settings);
     return level < 0 ? Infinity : level;
 }
+
+/**
+ * The noise to draft decks with for a bot that thinks like this (see `draftDeck`), or null for a deck of random
+ * cards. Stronger bots get decks closer to the best one, with a little left so their decks aren't all the same.
+ */
+export function getDraftNoise(settings: BotSettings): number | null {
+    if (settings.depth === 1) return null;
+    return settings.temperature > 0 ? 0.03 : 0.008;
+}
