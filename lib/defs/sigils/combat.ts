@@ -195,6 +195,8 @@ export const combatSigils = {
                 });
             },
             move(event) {
+                if (event.failed) return;
+
                 this.createEvent('attack', {
                     from: this.fieldPos,
                     to: event.to,

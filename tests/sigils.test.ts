@@ -315,6 +315,20 @@ sigil('sentry', () => {
         expect(s.printAt('opposing', 1)).toBe('elk');
         expect(s.at('opposing', 1)!.state.health).toBe(3);
     });
+
+    it('ignores a card that fails to move opposite it', async () => {
+        const s = scenario({
+            turn: 'opposing',
+            hands: { opposing: ['shutterbug'] },
+            energy: { opposing: 6 },
+            field: { player: ['bolthound', 'grizzly'] },
+        });
+        await s.act('opposing', { type: 'play', card: 0, lane: 1 });
+        expect(s.eventsOfType('move')).toMatchObject([{ failed: true }]);
+        expect(s.eventsOfType('attack')).toEqual([]);
+        expect(s.printAt('player', 0)).toBe('bolthound');
+        expect(s.printAt('player', 1)).toBe('grizzly');
+    });
 });
 
 sigil('sharp', () => {
