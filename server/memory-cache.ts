@@ -1,6 +1,8 @@
 type SetOptions = {
     PXAT?: number;
     PX?: number;
+    // Only set the key if it doesn't exist
+    NX?: true;
 };
 
 type CacheMulti = {
@@ -48,6 +50,7 @@ class MemoryCache implements Cache {
     }
 
     async set(key: string, value: string | number, options: SetOptions = {}) {
+        if (options.NX && this.read(key)) return null;
         const expiresAt = options.PXAT ?? (options.PX ? Date.now() + options.PX : undefined);
         this.values.set(key, { kind: 'string', value: String(value), expiresAt });
         return 'OK';
