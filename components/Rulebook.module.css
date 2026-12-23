@@ -79,6 +79,19 @@
     text-decoration: none;
 }
 
+/* Text is 9 game pixels tall, so 1em / 9 is one of them */
+.quote {
+    display: block;
+    margin: calc(1em / 9) 0 calc(3em / 9) calc(1em / 9);
+    padding-left: calc(4em / 9);
+    border-left: calc(2em / 9) solid var(--ui-dark);
+    font-style: italic;
+}
+
+.quote:last-child {
+    margin-bottom: 0;
+}
+
 .value {
     color: var(--sapphire-dark);
 }

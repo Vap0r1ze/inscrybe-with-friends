@@ -26,6 +26,10 @@ export type EntrySegment = {
     text: string,
 } | {
     type: 'break'
+} | {
+    /** Another entry's text, shown as a blockquote on its own lines. */
+    type: 'quote',
+    content: EntrySegment[],
 };
 export type EntryData = {
     title: string;
@@ -93,23 +97,24 @@ export function parseEntryTag(entryTag: string): Entry | null {
     return entry;
 }
 
+/** Turns "a(n)" before a link into "a" or "an", to fit the linked name. */
+function pickArticles(segments: EntrySegment[], ruleset: RulesetId) {
+    segments.forEach((segment, i) => {
+        if (segment.type === 'quote') pickArticles(segment.content, ruleset);
+        const next = segments[i + 1];
+        if (segment.type !== 'text' || next?.type !== 'link' || !segment.text.endsWith('(n) ')) return;
+        const article = 'aeiou'.includes(getEntryTagDisplay(ruleset, next.tag)[0].toLowerCase()) ? 'n ' : ' ';
+        segment.text = segment.text.slice(0, -4) + article;
+    });
+}
+
 export function useEntryData(): EntryData | null {
     const entry = useRulebook(state => state.entry);
     const ruleset = useRulebook(state => state.currentRuleset);
     return useMemo(() => {
         const entryData = getEntryData(entry, ruleset);
         if (!entryData) return null;
-        entryData.description.forEach((segment, i, segs) => {
-            if (segment.type === 'text' && segs[i + 1]?.type === 'link') {
-                const link = segs[i + 1] as Extract<EntrySegment, { type: 'link' }>;
-                if (segment.text.endsWith('(n) ')) {
-                    const linkText = getEntryTagDisplay(ruleset, link.tag);
-                    const article = 'aeiou'.includes(linkText[0].toLowerCase()) ? 'n ' : ' ';
-                    segment.text = segment.text.slice(0, -4) + article;
-                }
-            }
-            return segment;
-        });
+        pickArticles(entryData.description, ruleset);
         return entryData;
     }, [entry, ruleset]);
 }
@@ -161,8 +166,7 @@ export function getEntryData(entry: Entry | null, ruleset: RulesetId): EntryData
                 if (!sigilData) continue;
                 segmentParts.push([
                     { type: 'link', tag: `sigil:${sigil}` },
-                    { type: 'text', text: ': ' },
-                    ...sigilData.description,
+                    { type: 'quote', content: sigilData.description },
                 ]);
             }
         };
