@@ -4,18 +4,6 @@
     border: 1em solid var(--flow);
 }
 
-.backdrop {
-    position: absolute;
-    inset: 0;
-    background: rgb(0, 0, 0, .5);
-}
-
-.backdrop .modal {
-    margin: 16em auto;
-    width: 240em;
-    color: var(--flow);
-}
-
 .group {
     display: flex;
     flex-direction: column;
@@ -25,7 +13,7 @@
 .options {
     display: flex;
     gap: 4em;
-    margin: 2em 0 4em;
+    margin-top: 2em;
 }
 
 .option.option {
@@ -57,13 +45,7 @@
     display: none;
 }
 
-/* Phones: fit the screen instead of the fixed desktop width */
 @media (max-width: 600px) {
-    .backdrop .modal {
-        width: auto;
-        margin: 8em 4em;
-    }
-
     .wideOnly.wideOnly {
         display: none;
     }

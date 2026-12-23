@@ -8,12 +8,13 @@ export interface ModalProps {
     title: string;
     children?: ReactNode;
     className?: string;
+    wide?: boolean;
     role?: 'dialog' | 'alertdialog';
     /** Keeps the modal open, e.g. while an action runs */
     locked?: boolean;
     onClose: () => void;
 }
-export function Modal({ title, children, className, role = 'dialog', locked, onClose }: ModalProps) {
+export function Modal({ title, children, className, wide, role = 'dialog', locked, onClose }: ModalProps) {
     useEffect(() => {
         function onKeyDown(event: KeyboardEvent) {
             if (event.key === 'Escape' && !locked) onClose();
@@ -29,8 +30,8 @@ export function Modal({ title, children, className, role = 'dialog', locked, onC
         aria-label={title}
         onClick={() => { if (!locked) onClose(); }}
     >
-        <Box className={classNames(styles.modal, className)} onClick={event => event.stopPropagation()}>
-            <Text size={20}>{title}</Text>
+        <Box className={classNames(styles.modal, className, { [styles.wide]: wide })} onClick={event => event.stopPropagation()}>
+            <Text size={16}>{title}</Text>
             {children}
         </Box>
     </div>;

@@ -315,7 +315,7 @@ export default function EditDecks() {
                     </div>
                 </div>
                 <DeckStatus deck={deck} ruleset={selectedRuleset} problems={problems} />
-                {errorSaving && <div role="alert"><Text>
+                {errorSaving && <div role="alert"><Text size={12}>
                     {SAVE_ERROR_CODES.includes(errorSaving.data?.code ?? '') ? errorSaving.message : 'Could not save the deck. Try again.'}
                 </Text></div>}
             </Box>

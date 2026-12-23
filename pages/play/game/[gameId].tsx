@@ -117,10 +117,10 @@ function GameView({ gameId }: { gameId: string }) {
 
     const onBack = () => router.push('/play');
 
-    if (game.isLoading) return <div className={styles.center}><Text>Getting game data...</Text></div>;
+    if (game.isLoading) return <div className={styles.center}><Text size={12}>Getting game data...</Text></div>;
     if (!data) return <div className={styles.center}>
         <Box className={styles.panel}>
-            <Text>{game.error?.message ?? 'Game not found'}</Text>
+            <Text size={12}>{game.error?.message ?? 'Game not found'}</Text>
             <Button className={styles.button} onClick={onBack}><Text size={12}>Back to Play</Text></Button>
         </Box>
     </div>;
@@ -133,7 +133,7 @@ function GameView({ gameId }: { gameId: string }) {
     const title = <PageTitle name={names.join(' vs ')} />;
 
     if (!data.fight) return <div className={styles.center}>{title}{result}</div>;
-    if (!clientReady) return <div className={styles.center}><Text>Client missing</Text></div>;
+    if (!clientReady) return <div className={styles.center}><Text size={12}>Client missing</Text></div>;
 
     return <div className={styles.game}>
         {title}
@@ -185,19 +185,19 @@ function ResultPanel({ gameId, message, players, side, onBack }: {
             </Button>
         )}
         {isPlayer && offer && offer.fromId === myId && <>
-            <Text>Waiting for {them?.name ?? 'them'} to accept the rematch...</Text>
+            <Text size={12}>Waiting for {them?.name ?? 'them'} to accept the rematch...</Text>
             <Button className={styles.button} onClick={() => cancel.mutate({ code: offer.code })} disabled={cancel.isPending}>
                 <Text size={12}>Cancel Rematch</Text>
             </Button>
         </>}
         {isPlayer && offer && offer.fromId !== myId && <>
-            <Text>{them?.name ?? 'They'} want{them ? 's' : ''} a rematch. {nextFirst?.id === myId ? 'You go' : `${nextFirst?.name ?? 'They'} goes`} first this time.</Text>
+            <Text size={12}>{them?.name ?? 'They'} want{them ? 's' : ''} a rematch. {nextFirst?.id === myId ? 'You go' : `${nextFirst?.name ?? 'They'} goes`} first this time.</Text>
             <AcceptRematch code={offer.code} ruleset={offer.ruleset} lastDeckId={rematch.data?.yourDeckId} />
         </>}
-        {!isPlayer && <Text>If they play again, you&apos;ll follow them to the next game.</Text>}
+        {!isPlayer && <Text size={12}>If they play again, you&apos;ll follow them to the next game.</Text>}
         <Button className={styles.button} onClick={() => router.push(`/play/replay/${gameId}`)}><Text size={12}>Watch Replay</Text></Button>
         <Button className={styles.button} onClick={onBack}><Text size={12}>Back to Play</Text></Button>
-        {error && <Text className={styles.error}>{error.message}</Text>}
+        {error && <Text size={12} className={styles.error}>{error.message}</Text>}
     </Box>;
 }
 
@@ -210,7 +210,7 @@ function AcceptRematch({ code, ruleset, lastDeckId }: { code: string; ruleset?: 
     });
 
     return <>
-        <Text>Your deck</Text>
+        <Text size={12}>Your deck</Text>
         <DeckPicker decks={decks} empty="No decks for these rules" />
         <DeckProblems problems={problems} />
         <Button
@@ -220,6 +220,6 @@ function AcceptRematch({ code, ruleset, lastDeckId }: { code: string; ruleset?: 
         >
             <Text size={12}>Accept Rematch</Text>
         </Button>
-        {accept.error && <Text className={styles.error}>{accept.error.message}</Text>}
+        {accept.error && <Text size={12} className={styles.error}>{accept.error.message}</Text>}
     </>;
 }

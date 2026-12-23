@@ -47,7 +47,7 @@ export default function Play() {
         <div className={styles.column}>
             <Box className={styles.panel}>
                 <Text size={16}>New Game</Text>
-                <Text>Your deck</Text>
+                <Text size={12}>Your deck</Text>
                 <DeckPicker decks={decks} empty="Make a deck in Edit Decks first" />
                 <Button
                     className={styles.challenge}
@@ -57,16 +57,16 @@ export default function Play() {
                     <Text size={12}>Challenge a Friend</Text>
                 </Button>
                 <DeckProblems problems={problems} />
-                {createChallenge.error && <Text className={styles.error}>{createChallenge.error.message}</Text>}
+                {createChallenge.error && <Text size={12} className={styles.error}>{createChallenge.error.message}</Text>}
                 {!!bots.data?.length && <>
-                    <Text>Or play a bot</Text>
+                    <Text size={12}>Or play a bot</Text>
                     {bots.data.map(bot => <BotRow
                         key={bot.id}
                         bot={bot}
                         disabled={!deckId || !!problems.length || playBot.isPending}
                         onPlay={() => deckId && playBot.mutate({ botId: bot.id, deckId })}
                     />)}
-                    {playBot.error && <Text className={styles.error}>{playBot.error.message}</Text>}
+                    {playBot.error && <Text size={12} className={styles.error}>{playBot.error.message}</Text>}
                 </>}
             </Box>
         </div>
@@ -82,9 +82,9 @@ export default function Play() {
                 {liveGames.map(game => <LiveGameRow key={game.id} game={game} actions={actions} />)}
                 {challenges.map(challenge => <ChallengeRow key={challenge.code} challenge={challenge} now={now} />)}
                 {endedGames.map(game => <EndedGameRow key={game.id} game={game} actions={actions} now={now} />)}
-                {loading && <Text className={styles.muted}>Loading...</Text>}
-                {empty && <Text className={styles.muted}>No games yet</Text>}
-                {actions.error && <Text className={styles.error}>{actions.error}</Text>}
+                {loading && <Text size={12} className={styles.muted}>Loading...</Text>}
+                {empty && <Text size={12} className={styles.muted}>No games yet</Text>}
+                {actions.error && <Text size={12} className={styles.error}>{actions.error}</Text>}
             </Box>
             <Button className={styles.editDecks} onClick={() => router.push('/play/edit-decks')}>
                 <span className={styles.pencil}><Sprite sheet={Spritesheets.icons} name="pencil" /></span>

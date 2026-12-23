@@ -78,12 +78,12 @@ export default function Games() {
                 </Button>}
             </Section>}
 
-            {loading && <Text className={styles.muted}>Loading...</Text>}
-            {empty && <Text className={styles.muted}>No games yet</Text>}
-            {!loading && !empty && tab === 'live' && !liveGames.length && <Text className={styles.muted}>No ongoing games</Text>}
-            {!loading && !empty && tab === 'challenges' && !challenges.length && <Text className={styles.muted}>No open challenges</Text>}
-            {!loading && !empty && tab === 'finished' && !finishedGames.length && <Text className={styles.muted}>No ended games</Text>}
-            {actions.error && <Text className={styles.error}>{actions.error}</Text>}
+            {loading && <Text size={12} className={styles.muted}>Loading...</Text>}
+            {empty && <Text size={12} className={styles.muted}>No games yet</Text>}
+            {!loading && !empty && tab === 'live' && !liveGames.length && <Text size={12} className={styles.muted}>No ongoing games</Text>}
+            {!loading && !empty && tab === 'challenges' && !challenges.length && <Text size={12} className={styles.muted}>No open challenges</Text>}
+            {!loading && !empty && tab === 'finished' && !finishedGames.length && <Text size={12} className={styles.muted}>No ended games</Text>}
+            {actions.error && <Text size={12} className={styles.error}>{actions.error}</Text>}
         </Box>
     </div>;
 }
@@ -101,7 +101,7 @@ function TabButton({ tab, current, onPick, children }: {
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
     return <div className={styles.section}>
-        <Text className={styles.muted}>{title}</Text>
+        <Text size={12} className={styles.muted}>{title}</Text>
         {children}
     </div>;
 }

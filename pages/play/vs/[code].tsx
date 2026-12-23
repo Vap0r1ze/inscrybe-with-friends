@@ -49,13 +49,13 @@ export default function ChallengePage() {
     }), [code]); // eslint-disable-line react-hooks/exhaustive-deps
 
     if (!data || data.status === 'started') return <div className={styles.page}>
-        <Box className={styles.panel}><Text>{challenge.error?.message ?? 'Loading...'}</Text></Box>
+        <Box className={styles.panel}><Text size={12}>{challenge.error?.message ?? 'Loading...'}</Text></Box>
     </div>;
 
     if (data.status === 'missing') return <div className={styles.page}>
         <Box className={styles.panel}>
             <Text size={16}>This challenge is gone</Text>
-            <Text>It expired or was cancelled. Ask for a new link.</Text>
+            <Text size={12}>It expired or was cancelled. Ask for a new link.</Text>
             <Button className={styles.wide} onClick={() => router.push('/play')}><Text size={12}>Back to Play</Text></Button>
         </Box>
     </div>;
@@ -68,7 +68,7 @@ export default function ChallengePage() {
             : (watching || data.forSomeoneElse)
                 ? <Box className={styles.panel}>
                     <Text size={16}>{data.forSomeoneElse ? `${data.from.name} is waiting on a rematch` : `${data.from.name}'s challenge`}</Text>
-                    <Text>The game opens here as soon as it starts, and you can watch.</Text>
+                    <Text size={12}>The game opens here as soon as it starts, and you can watch.</Text>
                     <Button className={styles.wide} onClick={() => router.push('/play')}><Text size={12}>Back to Play</Text></Button>
                 </Box>
                 : <Accept
@@ -118,7 +118,7 @@ function Waiting({ code, from, expiresAt }: { code: string; from: User; expiresA
     return <Box className={styles.panel}>
         <Text size={16}>Waiting for your friend</Text>
         <Versus left={from} right={null} />
-        <Text>Challenge link</Text>
+        <Text size={12}>Challenge link</Text>
         <input className={styles.link} readOnly value={link} onFocus={e => e.target.select()} aria-label="Challenge link" />
         <div className={styles.row}>
             {canShare && <Button className={styles.primary} onClick={onShare}><Text size={12}>Share Link</Text></Button>}
@@ -126,11 +126,11 @@ function Waiting({ code, from, expiresAt }: { code: string; from: User; expiresA
                 <Text size={12}>{copied ? 'Copied' : 'Copy Link'}</Text>
             </Button>
         </div>
-        <Text>It starts as soon as they tap Accept. After that, this link lets anyone else watch. It expires in {formatDuration(expiresAt - Date.now())}.</Text>
+        <Text size={12}>It starts as soon as they tap Accept. After that, this link lets anyone else watch. It expires in {formatDuration(expiresAt - Date.now())}.</Text>
         <Button className={styles.wide} onClick={() => cancel.mutate({ code })} disabled={cancel.isPending}>
             <Text size={12}>Cancel Challenge</Text>
         </Button>
-        {cancel.error && <Text className={styles.error}>{cancel.error.message}</Text>}
+        {cancel.error && <Text size={12} className={styles.error}>{cancel.error.message}</Text>}
     </Box>;
 }
 
@@ -152,7 +152,7 @@ function Accept({ code, from, me, ruleset, onWatch }: {
     return <Box className={styles.panel}>
         <Text size={16}>{from.name} challenges you!</Text>
         <Versus left={from} right={me} />
-        <Text>Your deck</Text>
+        <Text size={12}>Your deck</Text>
         <DeckPicker decks={decks} empty="No decks for these rules" />
         <DeckProblems problems={problems} />
         <Button
@@ -163,6 +163,6 @@ function Accept({ code, from, me, ruleset, onWatch }: {
             <Text size={12}>Accept</Text>
         </Button>
         <Button className={styles.wide} onClick={onWatch}><Text size={12}>Just Watch</Text></Button>
-        {accept.error && <Text className={styles.error}>{accept.error.message}</Text>}
+        {accept.error && <Text size={12} className={styles.error}>{accept.error.message}</Text>}
     </Box>;
 }

@@ -13,8 +13,19 @@
     max-width: calc(100% - 16em);
     max-height: calc(100% - 16em);
     margin: 0;
-    padding: 6em;
+    padding: 8em;
     gap: 6em;
     overflow: auto;
     overflow-wrap: anywhere;
+}
+
+.backdrop .modal.wide {
+    width: 240em;
+}
+
+@media (max-width: 600px) {
+    .backdrop .modal {
+        max-width: calc(100% - 8em);
+        max-height: calc(100% - 8em);
+    }
 }

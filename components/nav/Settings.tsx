@@ -5,7 +5,7 @@ import { triggerSound } from '@/hooks/useAudio';
 import { Sprite } from '../sprites/Sprite';
 import { Spritesheets } from '@/lib/spritesheets';
 import { HoverBorder } from '../ui/HoverBorder';
-import { Box } from '../ui/Box';
+import { Modal } from '../ui/Modal';
 import { Text } from '../ui/Text';
 import { Range } from '../inputs/Range';
 import { Button } from '../inputs/Button';
@@ -27,18 +27,16 @@ export function Settings() {
             <Sprite sheet={Spritesheets.icons} name="settings" />
             <HoverBorder color="--ui-dark" inset={-2} />
         </div>
-        {open && <div className={styles.backdrop} onClick={() => setOpen(false)}>
-            <Box className={styles.modal} onClick={event => event.stopPropagation()}>
-                <VolumeSetting type="all" />
-                <VolumeSetting type="music" />
-                <VolumeSetting type="sfx" />
-                <ScreenEffectsSetting />
-                <AnimationsSetting />
-                <a className={styles.discordLink} href={DISCORD_LINK} target="_blank">
-                    <Button className={styles.discordButton} border="--discord-dark"><Text size={12}>Join Discord</Text></Button>
-                </a>
-            </Box>
-        </div>}
+        {open && <Modal title="Settings" wide onClose={() => setOpen(false)}>
+            <VolumeSetting type="all" />
+            <VolumeSetting type="music" />
+            <VolumeSetting type="sfx" />
+            <ScreenEffectsSetting />
+            <AnimationsSetting />
+            <a className={styles.discordLink} href={DISCORD_LINK} target="_blank">
+                <Button className={styles.discordButton} border="--discord-dark"><Text size={12}>Join Discord</Text></Button>
+            </a>
+        </Modal>}
     </>;
 }
 
@@ -61,10 +59,10 @@ function VolumeSetting({ type }: { type: VolumeType }) {
 
     const label = shortVolumeLabel[type]
         ? <>
-            <Text className={styles.wideOnly} size={16}>{volumeLabel[type]}</Text>
-            <Text className={styles.narrowOnly} size={16}>{shortVolumeLabel[type]}</Text>
+            <Text className={styles.wideOnly} size={12}>{volumeLabel[type]}</Text>
+            <Text className={styles.narrowOnly} size={12}>{shortVolumeLabel[type]}</Text>
         </>
-        : <Text size={16}>{volumeLabel[type]}</Text>;
+        : <Text size={12}>{volumeLabel[type]}</Text>;
 
     return <Range label={label} min={0} max={1} steps={10} value={volume} onChange={onChange} type="sound" />;
 }
@@ -110,7 +108,7 @@ function OptionsSetting<T extends string>({ label, options, value, onPick }: Opt
     };
 
     return <div className={styles.group}>
-        <Text size={16}>{label}</Text>
+        <Text size={12}>{label}</Text>
         <div className={styles.options}>
             {options.map(([option, optionLabel]) => (
                 <Button

@@ -25,7 +25,7 @@ export function DeckPicker({ decks: { decks, deckId, pick, isFetched }, empty }:
                 <Text className={styles.name}>{deck.name}</Text>
             </Button>
         ))}
-        {isFetched && !decks.length && <Text className={styles.empty}>{empty}</Text>}
+        {isFetched && !decks.length && <Text size={12} className={styles.empty}>{empty}</Text>}
     </div>;
 }
 
@@ -33,9 +33,9 @@ export function DeckPicker({ decks: { decks, deckId, pick, isFetched }, empty }:
 export function DeckProblems({ problems }: Pick<ReturnType<typeof useDeckPick>, 'problems'>) {
     if (!problems.length) return null;
     return <div role="status">
-        <Text>This deck can&apos;t be played yet:</Text>
+        <Text size={12}>This deck can&apos;t be played yet:</Text>
         {problems.map(({ message }) => <div key={message}>
-            <Text className={styles.problem}>{message}</Text>
+            <Text size={12} className={styles.problem}>{message}</Text>
         </div>)}
     </div>;
 }

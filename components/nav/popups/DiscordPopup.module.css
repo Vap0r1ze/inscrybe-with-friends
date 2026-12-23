@@ -1,16 +1,4 @@
-.backdrop {
-    position: absolute;
-    inset: 0;
-    background: rgb(0, 0, 0, .5);
-}
-
-.backdrop .modal {
-    margin: 16em auto;
-    width: 240em;
-    color: var(--flow);
-}
-
-.modal .button {
+.button.button {
     height: var(--button-main);
 }
 
@@ -18,13 +6,4 @@
     composes: clickable from '../../../styles/cursors.module.css';
     color: var(--discord-darker);
     text-decoration: underline;
-}
-
-@media (max-width: 600px) {
-    .backdrop .modal {
-        width: auto;
-        max-width: calc(100% - 16em);
-        margin-left: 8em;
-        margin-right: 8em;
-    }
 }

@@ -47,11 +47,11 @@ export default function ReplayPage() {
 
     if (error || (data && !replay)) return <div className={styles.center}>
         <Box className={styles.over}>
-            <Text>{error?.message ?? 'This game is too old to replay'}</Text>
+            <Text size={12}>{error?.message ?? 'This game is too old to replay'}</Text>
             <Button className={styles.overButton} onClick={() => router.push('/play')}><Text size={12}>Back to Play</Text></Button>
         </Box>
     </div>;
-    if (!gameId || !data || !replay) return <div className={styles.center}><Text>Loading replay...</Text></div>;
+    if (!gameId || !data || !replay) return <div className={styles.center}><Text size={12}>Loading replay...</Text></div>;
     return <ReplayPlayer key={gameId} id={`replay:${gameId}`} data={data} replay={replay} />;
 }
 
@@ -195,9 +195,9 @@ function ReplayPlayer({ id, data, replay }: { id: string, data: ReplayData, repl
             {at >= total && !dragging && !dismissed && <div className={styles.backdrop} onClick={() => setDismissed(true)}>
                 <div onClick={e => e.stopPropagation()}>
                     <Box className={styles.over}>
-                        <Text size={24} fit>{winner ? `${winner.name} won!` : 'Game over'}</Text>
-                        {forfeited && <Text>{loser.name} forfeited</Text>}
-                        <Text>{count(replay.turns.length, 'turn')}, {count(total, 'move')}</Text>
+                        <Text size={16} fit>{winner ? `${winner.name} won!` : 'Game over'}</Text>
+                        {forfeited && <Text size={12}>{loser.name} forfeited</Text>}
+                        <Text size={12}>{count(replay.turns.length, 'turn')}, {count(total, 'move')}</Text>
                         {total > 0 && <Button className={classNames(styles.overButton, styles.primary)} onClick={() => {
                             show(0);
                             setPlaying(true);
