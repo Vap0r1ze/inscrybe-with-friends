@@ -74,6 +74,7 @@
 
     .slider .button {
         width: 12em;
+        height: var(--button-toolbar);
         padding: 0 2em;
     }
 

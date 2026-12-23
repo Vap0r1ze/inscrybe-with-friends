@@ -26,7 +26,7 @@
 }
 
 .playMenu .challenge {
-    height: 20em;
+    height: var(--button-main);
     padding: 0 8em;
     background: var(--flow);
     color: var(--ui);
@@ -41,7 +41,7 @@
 
 .playMenu .seeAll {
     flex: none;
-    height: 16em;
+    height: var(--button-row);
     padding: 0 4em;
 }
 
@@ -49,7 +49,8 @@
 .playMenu .editDecks {
     --lip: 3em;
     gap: 6em;
-    height: 26em;
+    /* Its lip is 1em thicker */
+    height: calc(var(--button-main) - 1em);
     background: #023846 url(/assets/stripes.png) 0 0 / 6em 6em;
     image-rendering: pixelated;
     color: var(--ui);
@@ -79,14 +80,5 @@
 
     .column {
         gap: 4em;
-    }
-
-    /* Tall actions are 24em: 21em plus the 1em/2em border */
-    .playMenu .challenge {
-        height: 21em;
-    }
-
-    .playMenu .editDecks {
-        height: 21em;
     }
 }

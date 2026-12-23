@@ -24,7 +24,7 @@
 
 .gameRow .rowAction {
     flex: none;
-    height: 16em;
+    height: var(--button-row);
     padding: 0 4em;
 }
 

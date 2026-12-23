@@ -27,7 +27,7 @@
 }
 
 .page .tab {
-    height: 14em;
+    height: var(--button-toolbar);
     padding: 0 5em;
 }
 
@@ -44,7 +44,7 @@
 
 .page .loadMore {
     align-self: center;
-    height: 16em;
+    height: var(--button-row);
     padding: 0 8em;
 }
 

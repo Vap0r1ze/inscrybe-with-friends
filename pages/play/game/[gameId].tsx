@@ -121,7 +121,7 @@ function GameView({ gameId }: { gameId: string }) {
     if (!data) return <div className={styles.center}>
         <Box className={styles.panel}>
             <Text>{game.error?.message ?? 'Game not found'}</Text>
-            <Button className={styles.button} onClick={onBack}><Text>Back to Play</Text></Button>
+            <Button className={styles.button} onClick={onBack}><Text size={12}>Back to Play</Text></Button>
         </Box>
     </div>;
 
@@ -187,7 +187,7 @@ function ResultPanel({ gameId, message, players, side, onBack }: {
         {isPlayer && offer && offer.fromId === myId && <>
             <Text>Waiting for {them?.name ?? 'them'} to accept the rematch...</Text>
             <Button className={styles.button} onClick={() => cancel.mutate({ code: offer.code })} disabled={cancel.isPending}>
-                <Text>Cancel Rematch</Text>
+                <Text size={12}>Cancel Rematch</Text>
             </Button>
         </>}
         {isPlayer && offer && offer.fromId !== myId && <>
@@ -195,8 +195,8 @@ function ResultPanel({ gameId, message, players, side, onBack }: {
             <AcceptRematch code={offer.code} ruleset={offer.ruleset} lastDeckId={rematch.data?.yourDeckId} />
         </>}
         {!isPlayer && <Text>If they play again, you&apos;ll follow them to the next game.</Text>}
-        <Button className={styles.button} onClick={() => router.push(`/play/replay/${gameId}`)}><Text>Watch Replay</Text></Button>
-        <Button className={styles.button} onClick={onBack}><Text>Back to Play</Text></Button>
+        <Button className={styles.button} onClick={() => router.push(`/play/replay/${gameId}`)}><Text size={12}>Watch Replay</Text></Button>
+        <Button className={styles.button} onClick={onBack}><Text size={12}>Back to Play</Text></Button>
         {error && <Text className={styles.error}>{error.message}</Text>}
     </Box>;
 }

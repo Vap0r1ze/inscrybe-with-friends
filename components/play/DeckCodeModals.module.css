@@ -46,17 +46,10 @@
 .actions .button,
 .actions .primary {
     flex: 1;
-    height: 20em;
+    height: var(--button-main);
 }
 
 .actions .primary {
     background: var(--flow);
     color: var(--ui);
-}
-
-@media (max-width: 600px) {
-    .actions .button,
-    .actions .primary {
-        height: 24em;
-    }
 }

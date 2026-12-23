@@ -59,7 +59,7 @@
 
 .panel .button,
 .panel .primary {
-    height: 18em;
+    height: var(--button-main);
 }
 
 .panel .primary {

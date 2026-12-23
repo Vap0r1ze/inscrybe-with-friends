@@ -381,7 +381,7 @@ export default function EditDecks() {
                     className={classNames(styles.tab, { [styles.activeTab]: mobileTab === 'deck' })}
                     onClick={() => setMobileTab('deck')}
                 >
-                    <Text size={11}>Deck</Text>
+                    <Text size={12}>Deck</Text>
                     <span className={styles.tabCount}><Text size={10}>{deck.main.length}</Text></span>
                 </Button>
                 <Button
@@ -389,7 +389,7 @@ export default function EditDecks() {
                     onClick={() => setMobileTab('cards')}
                 >
                     <Sprite sheet={Spritesheets.icons} name="plus" />
-                    <Text size={11}>Add Cards</Text>
+                    <Text size={12}>Add Cards</Text>
                 </Button>
             </div>
         </div>

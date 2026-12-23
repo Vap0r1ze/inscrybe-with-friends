@@ -35,7 +35,7 @@ export function Settings() {
                 <ScreenEffectsSetting />
                 <AnimationsSetting />
                 <a className={styles.discordLink} href={DISCORD_LINK} target="_blank">
-                    <Button className={styles.discordButton} border="--discord-dark"><Text>Join Discord</Text></Button>
+                    <Button className={styles.discordButton} border="--discord-dark"><Text size={12}>Join Discord</Text></Button>
                 </a>
             </Box>
         </div>}

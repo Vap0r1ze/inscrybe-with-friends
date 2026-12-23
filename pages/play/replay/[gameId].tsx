@@ -48,7 +48,7 @@ export default function ReplayPage() {
     if (error || (data && !replay)) return <div className={styles.center}>
         <Box className={styles.over}>
             <Text>{error?.message ?? 'This game is too old to replay'}</Text>
-            <Button className={styles.overButton} onClick={() => router.push('/play')}><Text>Back to Play</Text></Button>
+            <Button className={styles.overButton} onClick={() => router.push('/play')}><Text size={12}>Back to Play</Text></Button>
         </Box>
     </div>;
     if (!gameId || !data || !replay) return <div className={styles.center}><Text>Loading replay...</Text></div>;
@@ -202,8 +202,8 @@ function ReplayPlayer({ id, data, replay }: { id: string, data: ReplayData, repl
                             show(0);
                             setPlaying(true);
                         }}><Text size={12}>Watch Again</Text></Button>}
-                        <Button className={styles.overButton} onClick={() => setDismissed(true)}><Text>See Final Board</Text></Button>
-                        <Button className={styles.overButton} onClick={() => router.push('/play')}><Text>Back to Play</Text></Button>
+                        <Button className={styles.overButton} onClick={() => setDismissed(true)}><Text size={12}>See Final Board</Text></Button>
+                        <Button className={styles.overButton} onClick={() => router.push('/play')}><Text size={12}>Back to Play</Text></Button>
                     </Box>
                 </div>
             </div>}

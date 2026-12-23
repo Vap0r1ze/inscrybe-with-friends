@@ -30,7 +30,7 @@
 
 .option.option {
     flex: 1;
-    height: 13em;
+    height: var(--button-toolbar);
 }
 
 .option.picked {
@@ -49,7 +49,7 @@
     border: 1em solid var(--discord-darker);
     border-bottom-width: var(--lip);
     color: #fff;
-    padding: 1em;
+    height: var(--button-main);
 
 }
 

@@ -43,7 +43,7 @@
 }
 
 .over .overButton {
-    height: 18em;
+    height: var(--button-main);
 }
 
 .over .primary {
@@ -75,7 +75,7 @@
 
 .controls > button {
     width: 16em;
-    height: 17em;
+    height: var(--button-toolbar);
     padding: 0;
 }
 

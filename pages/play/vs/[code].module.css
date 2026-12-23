@@ -53,7 +53,7 @@
 .page .primary,
 .page .wide,
 .page .grow {
-    height: 18em;
+    height: var(--button-main);
 }
 
 .row > .primary {

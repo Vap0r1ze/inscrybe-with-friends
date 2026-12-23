@@ -92,7 +92,7 @@
 /* Button heights are content-box (16em tall with the 1em + 2em border), so the press doesn't change the bar's height */
 .controls .action {
     flex: none;
-    height: 13em;
+    height: var(--button-toolbar);
     padding: 0 3em;
     gap: 2em;
 }
@@ -165,7 +165,7 @@
 }
 
 .menu .menuButton {
-    height: 13em;
+    height: var(--button-toolbar);
     padding: 0 4em;
 }
 
@@ -188,7 +188,7 @@
 }
 
 .sidePreview .previewClose {
-    height: 20em;
+    height: var(--button-main);
 }
 
 .deck {
@@ -303,17 +303,17 @@
     }
 
     .controls .deckSelect {
-        height: 20em;
+        height: 19em;
     }
 
     .controls .action {
-        height: 17em;
+        height: 16em;
         min-width: 18em;
         padding: 0 1em;
     }
 
     .controls .menuToggle {
-        width: 18em;
+        width: 17em;
         min-width: 0;
         padding: 0;
     }
@@ -331,16 +331,16 @@
     }
 
     .menu .menuSelect {
-        height: 22em;
+        height: 24em;
     }
 
     .menu .menuButton {
-        height: 19em;
+        height: 21em;
     }
 
     .menu .previewButton {
-        width: 20em;
-        height: 19em;
+        width: 22em;
+        height: 21em;
     }
 
     .deck {
@@ -353,7 +353,7 @@
     }
 
     .editor .emptyAdd {
-        height: 22em;
+        height: 21em;
         padding: 0 8em;
         color: var(--flow);
     }
@@ -391,7 +391,7 @@
 
     .editor .tab {
         flex: 1;
-        height: 23em;
+        height: 21em;
         gap: 4em;
     }
 

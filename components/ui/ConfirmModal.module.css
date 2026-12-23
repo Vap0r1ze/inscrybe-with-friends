@@ -5,16 +5,10 @@
 
 .actions .button {
     flex: 1;
-    height: 20em;
+    height: var(--button-main);
 }
 
 .actions .confirm {
     background: var(--flow);
     color: var(--ui);
-}
-
-@media (max-width: 600px) {
-    .actions .button {
-        height: 24em;
-    }
 }

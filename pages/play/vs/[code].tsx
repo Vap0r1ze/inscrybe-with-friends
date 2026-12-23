@@ -56,7 +56,7 @@ export default function ChallengePage() {
         <Box className={styles.panel}>
             <Text size={16}>This challenge is gone</Text>
             <Text>It expired or was cancelled. Ask for a new link.</Text>
-            <Button className={styles.wide} onClick={() => router.push('/play')}><Text>Back to Play</Text></Button>
+            <Button className={styles.wide} onClick={() => router.push('/play')}><Text size={12}>Back to Play</Text></Button>
         </Box>
     </div>;
 
@@ -69,7 +69,7 @@ export default function ChallengePage() {
                 ? <Box className={styles.panel}>
                     <Text size={16}>{data.forSomeoneElse ? `${data.from.name} is waiting on a rematch` : `${data.from.name}'s challenge`}</Text>
                     <Text>The game opens here as soon as it starts, and you can watch.</Text>
-                    <Button className={styles.wide} onClick={() => router.push('/play')}><Text>Back to Play</Text></Button>
+                    <Button className={styles.wide} onClick={() => router.push('/play')}><Text size={12}>Back to Play</Text></Button>
                 </Box>
                 : <Accept
                     code={code}
@@ -123,12 +123,12 @@ function Waiting({ code, from, expiresAt }: { code: string; from: User; expiresA
         <div className={styles.row}>
             {canShare && <Button className={styles.primary} onClick={onShare}><Text size={12}>Share Link</Text></Button>}
             <Button className={canShare ? styles.grow : styles.primary} onClick={onCopy}>
-                <Text size={canShare ? 9 : 12}>{copied ? 'Copied' : 'Copy Link'}</Text>
+                <Text size={12}>{copied ? 'Copied' : 'Copy Link'}</Text>
             </Button>
         </div>
         <Text>It starts as soon as they tap Accept. After that, this link lets anyone else watch. It expires in {formatDuration(expiresAt - Date.now())}.</Text>
         <Button className={styles.wide} onClick={() => cancel.mutate({ code })} disabled={cancel.isPending}>
-            <Text>Cancel Challenge</Text>
+            <Text size={12}>Cancel Challenge</Text>
         </Button>
         {cancel.error && <Text className={styles.error}>{cancel.error.message}</Text>}
     </Box>;
@@ -162,7 +162,7 @@ function Accept({ code, from, me, ruleset, onWatch }: {
         >
             <Text size={12}>Accept</Text>
         </Button>
-        <Button className={styles.wide} onClick={onWatch}><Text>Just Watch</Text></Button>
+        <Button className={styles.wide} onClick={onWatch}><Text size={12}>Just Watch</Text></Button>
         {accept.error && <Text className={styles.error}>{accept.error.message}</Text>}
     </Box>;
 }

@@ -28,6 +28,18 @@
     --discord: #5865f2;
     --discord-dark: #4752c4;
     --discord-darker: #3c45a5;
+
+    /* Button heights, without the 1em + 2em border: 23, 19 and 16 game pixels tall. Phones use two sizes, 24 and 19 */
+    --button-main: 20em;
+    --button-row: 16em;
+    --button-toolbar: 13em;
+}
+
+@media (max-width: 600px) {
+    :root {
+        --button-main: 21em;
+        --button-toolbar: 16em;
+    }
 }
 
 @media (prefers-color-scheme: dark) {
