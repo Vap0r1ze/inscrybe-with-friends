@@ -11,14 +11,14 @@ export async function GET(request: NextRequest) {
     }
 
     const session = await auth();
-    if (!session?.user?.id) return new Response('Unauthorized', { status: 401 });
-
     const channel = request.nextUrl.searchParams.get('channel');
     const userId = request.nextUrl.searchParams.get('user');
-    if (userId && userId !== 'self' && userId !== session.user.id) return new Response('Forbidden', { status: 403 });
+    // Anyone can watch a game's channel, but your own events need you signed in
+    if (!channel && !session?.user?.id) return new Response('Unauthorized', { status: 401 });
+    if (userId && userId !== 'self' && userId !== session?.user?.id) return new Response('Forbidden', { status: 403 });
     if (!channel && !userId) return new Response('Missing target', { status: 400 });
 
-    const target = channel ? `channel:${channel}` : `user:${session.user.id}`;
+    const target = channel ? `channel:${channel}` : `user:${session?.user?.id}`;
     const encoder = new TextEncoder();
     let unsubscribe = () => undefined as void;
     let keepAlive: ReturnType<typeof setInterval>;

@@ -19,6 +19,7 @@ import { useReplay } from './ReplayContext';
 import { Piles } from './ui/Piles';
 import { HiddenHand } from './ui/HiddenHand';
 import { DeckNameContext } from './DeckNameContext';
+import { WatchContext, WatchedPlayers } from './WatchContext';
 
 export interface ClientProps {
     id: string
@@ -32,8 +33,10 @@ export interface ClientProps {
     ended?: boolean
     /** Shown along the top of the hand. */
     notice?: ReactNode
+    /** Who is playing, when it's someone else's game. */
+    watching?: WatchedPlayers | null
 }
-export const Client = memo(function Client({ id, className, debug, deckName = null, forceReducedMotion = false, ended = false, notice }: ClientProps) {
+export const Client = memo(function Client({ id, className, debug, deckName = null, forceReducedMotion = false, ended = false, notice, watching = null }: ClientProps) {
     const replay = useReplay();
     const battleTheme = useBattleSheet();
     // Only what this component draws: children subscribe to their own parts of the client
@@ -78,37 +81,39 @@ export const Client = memo(function Client({ id, className, debug, deckName = nu
             } as CSSProperties}>
                 <MotionConfig reducedMotion={reducedMotion ? 'always' : 'never'}>
                     <ClientContext.Provider value={id}>
-                        <DeckNameContext.Provider value={deckName}>
-                            <LeftInfo />
-                            {replay && <div className={styles.replayTop}>
-                                <div className={styles.replayHand}><HiddenHand side="opposing" /></div>
-                                <Piles side="opposing" />
-                            </div>}
-                            <div className={classNames(styles.gap, styles.stripGap)} />
-                            <OpponentStrip />
-                            <div className={classNames(styles.gap, styles.boardGap)} />
-                            <Board />
-                            <div className={classNames(styles.gap, styles.boardGap)} />
-                            <PlayerStrip />
-                            <div className={classNames(styles.gap, styles.stripGap)} />
-                            <RightInfo />
-                            <NSlice
-                                className={styles.middle}
-                                sheet={battleTheme}
-                                name="middle"
-                                cols={[0]}
-                                rows={[4]}
-                            />
-                            <Hand ended={ended} notice={notice} />
-                            {debug && <><DebugEvents /><DebugInfo /></>}
-                            {error != null && <div className={styles.errorBackdrop} onClick={onDismissError}>
-                                <div className={styles.error} onClick={e => e.stopPropagation()}>
-                                    <Box>
-                                        <Text size={12}>{error}</Text>
-                                    </Box>
-                                </div>
-                            </div>}
-                        </DeckNameContext.Provider>
+                        <WatchContext.Provider value={watching}>
+                            <DeckNameContext.Provider value={deckName}>
+                                <LeftInfo />
+                                {replay && <div className={styles.replayTop}>
+                                    <div className={styles.replayHand}><HiddenHand side="opposing" /></div>
+                                    <Piles side="opposing" />
+                                </div>}
+                                <div className={classNames(styles.gap, styles.stripGap)} />
+                                <OpponentStrip />
+                                <div className={classNames(styles.gap, styles.boardGap)} />
+                                <Board />
+                                <div className={classNames(styles.gap, styles.boardGap)} />
+                                <PlayerStrip />
+                                <div className={classNames(styles.gap, styles.stripGap)} />
+                                <RightInfo />
+                                <NSlice
+                                    className={styles.middle}
+                                    sheet={battleTheme}
+                                    name="middle"
+                                    cols={[0]}
+                                    rows={[4]}
+                                />
+                                <Hand ended={ended} notice={notice} />
+                                {debug && <><DebugEvents /><DebugInfo /></>}
+                                {error != null && <div className={styles.errorBackdrop} onClick={onDismissError}>
+                                    <div className={styles.error} onClick={e => e.stopPropagation()}>
+                                        <Box>
+                                            <Text size={12}>{error}</Text>
+                                        </Box>
+                                    </div>
+                                </div>}
+                            </DeckNameContext.Provider>
+                        </WatchContext.Provider>
                     </ClientContext.Provider>
                 </MotionConfig>
             </div> : <Box className={styles.missing}>

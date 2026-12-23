@@ -1,4 +1,4 @@
-import { protectedProcedure, router } from '@/server/trpc';
+import { protectedProcedure, publicProcedure, router } from '@/server/trpc';
 import { z } from 'zod';
 import { authenticateUser, authorizeChannel } from '../pusher';
 import { entries } from '@/lib/utils';
@@ -15,19 +15,19 @@ const privateChannels = entries({
 
 export const pusherRouter = router({
     // Provide access to private channels
-    authorize: protectedProcedure
+    authorize: publicProcedure
         .input(z.object({
             socketId: z.string(),
             channelName: z.string(),
         }))
-        .query(async ({ ctx, input }) => {
+        .query(async ({ input }) => {
             const channel = privateChannels.find(c => input.channelName.match(c.pattern));
             if (!channel) throw new TRPCError({ code: 'BAD_REQUEST', message: 'Unkown private channel' });
             const match = input.channelName.match(channel.pattern)!;
 
             // Auth checks
             switch (channel.name) {
-                // Anyone signed in can watch a game
+                // Anyone can watch a game, signed in or not
                 case 'game': {
                     const [, gameId] = match;
                     const game = await prisma.game.findFirst({ where: { id: gameId } });

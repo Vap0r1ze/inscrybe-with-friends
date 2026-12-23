@@ -14,11 +14,11 @@ export interface AvatarProps {
     size?: number;
     // Draw a paper border, for avatars on the dark ground
     light?: boolean;
-    // Show the name on hover
+    // Show the name on hover, for avatars without the name beside them
     tooltip?: boolean;
     className?: string;
 }
-export function Avatar({ name, userId, src, size = 16, light, tooltip = true, className }: AvatarProps) {
+export function Avatar({ name, userId, src, size = 16, light, tooltip, className }: AvatarProps) {
     // Local dev users have no real picture, so they get a letter
     const image = src ?? (userId && !isLocalDevelopment ? `/api/avatar/${userId}` : null);
 

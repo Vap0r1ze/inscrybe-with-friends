@@ -45,7 +45,7 @@ export const useSettingsStore = create(
     )
 );
 
-const PHONE_QUERY = '(max-width: 600px)';
+export const PHONE_QUERY = '(max-width: 600px)';
 export function defaultScreenEffects(): ScreenEffects {
     return typeof window !== 'undefined' && window.matchMedia(PHONE_QUERY).matches ? 'light' : 'full';
 }

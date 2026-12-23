@@ -4,6 +4,8 @@ import { Avatar } from '../ui/Avatar';
 import { Text } from '../ui/Text';
 import { trpc } from '@/lib/trpc';
 import { intersperseFn } from '@/lib/utils';
+import { useMediaQuery } from '@mantine/hooks';
+import { PHONE_QUERY } from '@/hooks/useSettings';
 import { useRouter } from 'next/router';
 import classNames from 'classnames';
 import cursors from '@/styles/cursors.module.css';
@@ -71,18 +73,23 @@ function parsePathname(pathname: string) {
     return paths;
 }
 
-/** Who you're playing, on the page of a game you're in. */
-function useOpponent() {
+/** Who you're playing, or whether you're only watching, on a game's page. */
+function useGameCrumb() {
     const { pathname, query } = useRouter();
     const gameId = pathname === '/play/game/[gameId]' ? String(query.gameId) : '';
     // The game page does the loading, this only reads what it got
     const { data } = trpc.game.get.useQuery({ gameId, includeInitPacket: true }, { enabled: false });
-    return data?.side ? data.players.find(player => player.side !== data.side) : undefined;
+    return {
+        opponent: data?.side ? data.players.find(player => player.side !== data.side) : undefined,
+        watching: !!data && !data.side,
+    };
 }
 
 export function Breadcrumbs() {
     const router = useRouter();
-    const opponent = useOpponent();
+    const { opponent, watching } = useGameCrumb();
+    // Phones hide the name beside the avatar
+    const isPhone = useMediaQuery(PHONE_QUERY) ?? false;
     const paths = parsePathname(router.asPath);
     const crumbs = paths.slice(0, -1);
     const current = paths.at(-1);
@@ -100,11 +107,11 @@ export function Breadcrumbs() {
     }
     if (opponent) pathEls.push(<div key="opponent" className={classNames(styles.crumb, styles.opponent)}>
         <Text size={size} className={styles.vs}>vs</Text>
-        <div className={styles.avatar}><Avatar name={opponent.name} userId={opponent.id} light /></div>
+        <div className={styles.avatar}><Avatar name={opponent.name} userId={opponent.id} light tooltip={isPhone} /></div>
         <Text size={size} className={styles.name}>{opponent.name}</Text>
     </div>);
     else if (current) pathEls.push(<div key={current.name} className={classNames(styles.crumb, styles.current)}>
-        <Text size={size}>{current.name}</Text>
+        <Text size={size}>{watching ? 'Watching' : current.name}</Text>
     </div>);
 
     return <div className={styles.crumbs}>

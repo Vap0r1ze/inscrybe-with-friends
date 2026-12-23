@@ -131,6 +131,13 @@ function GameView({ gameId }: { gameId: string }) {
         onClaim={() => setClaiming(true)}
     />, [gameId, turnStart, opponent]);
 
+    // Kept the same between renders too
+    const watching = useMemo(() => {
+        if (!data || data.side) return null;
+        const [player, opposing] = FIGHT_SIDES.map(side => data.players.find(p => p.side === side) ?? { id: '', name: '?' });
+        return { player, opposing };
+    }, [data]);
+
     const onBack = () => router.push('/play');
 
     if (game.isLoading) return <div className={styles.center}><Text size={12}>Getting game data...</Text></div>;
@@ -155,10 +162,7 @@ function GameView({ gameId }: { gameId: string }) {
     return <div className={styles.game}>
         {title}
         <div className={styles.clientRoot}>
-            <Client className={styles.client} id={gameId} debug={debug} deckName={data.deckName} ended={over} notice={!over && claimNotice} />
-            {spectating && <div className={styles.watching}>
-                <Text>Watching {names[0]} vs {names[1]}</Text>
-            </div>}
+            <Client className={styles.client} id={gameId} debug={debug} deckName={data.deckName} ended={over} notice={!over && claimNotice} watching={watching} />
             {claiming && !over && <ConfirmModal
                 title="Claim the win?"
                 confirmLabel="Claim Win"
@@ -215,6 +219,7 @@ function ResultPanel({ gameId, message, players, side, onBack }: {
 }) {
     const router = useRouter();
     const session = trpc.user.getSession.useQuery(void 0, { refetchOnWindowFocus: false });
+    const signedOut = !session.data && !session.isPending;
     const myId = session.data?.user.id;
     const isPlayer = !!side;
 
@@ -251,7 +256,7 @@ function ResultPanel({ gameId, message, players, side, onBack }: {
         </>}
         {!isPlayer && <Text size={12}>If they play again, you&apos;ll follow them to the next game.</Text>}
         <Button className={styles.button} onClick={() => router.push(`/play/replay/${gameId}`)}><Text size={12}>Watch Replay</Text></Button>
-        <Button className={styles.button} onClick={onBack}><Text size={12}>Back to Play</Text></Button>
+        <Button className={styles.button} onClick={onBack}><Text size={12}>{signedOut ? 'Sign In to Play' : 'Back to Play'}</Text></Button>
         {error && <Text size={12} className={styles.error}>{error.message}</Text>}
     </Box>;
 }

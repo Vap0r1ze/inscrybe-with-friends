@@ -10,6 +10,8 @@ import { Breadcrumbs } from './Breadcrumbs';
 import { DiscordPopup } from './popups/DiscordPopup';
 import { Fullscreen } from './Fullscreen';
 import { Tools } from './Tools';
+import { Button } from '../inputs/Button';
+import { startSignIn } from '@/hooks/useSignIn';
 import { useRouter } from 'next/router';
 import { isGamePage } from '@/lib/routes';
 
@@ -17,7 +19,7 @@ export interface NavbarProps {
     className?: string;
 }
 export function Navbar({ className }: NavbarProps) {
-    const { data: session } = trpc.user.getSession.useQuery(void 0, {
+    const { data: session, isPending } = trpc.user.getSession.useQuery(void 0, {
         refetchOnWindowFocus: false,
     });
     const user = session?.user;
@@ -29,12 +31,14 @@ export function Navbar({ className }: NavbarProps) {
         {router.pathname === '/play' && <Tools />}
         <div style={{ flex: 1 }} />
         {user && <div className={styles.user}>
-            <Avatar name={user.name} userId={user.id} light tooltip={false} />
+            <Avatar name={user.name} userId={user.id} light />
             <Text size={12} className={styles.userName}>{user.name}</Text>
         </div>}
+        {!user && !isPending && <Button className={styles.signIn} onClick={startSignIn}><Text>Sign In</Text></Button>}
         {isGamePage(router.pathname) && <Fullscreen />}
         <RulebookButton />
         <Settings />
-        <DiscordPopup />
+        {/* It's addressed to players, and would cover the game for someone who only came to watch */}
+        {user && <DiscordPopup />}
     </div>;
 }

@@ -8,6 +8,7 @@ import { Spritesheets } from '@/lib/spritesheets';
 import { DeckType } from '@/lib/engine/Deck';
 import { CardSelection } from './animations/CardSelection';
 import { useMediaQuery } from '@mantine/hooks';
+import { PHONE_QUERY } from '@/hooks/useSettings';
 import { useBattleSheet } from '@/hooks/useBattleTheme';
 import { SpriteButton } from './ui/SpriteButton';
 import { WideSpriteButton } from './ui/WideSpriteButton';
@@ -18,8 +19,9 @@ import { useTurnButtons } from '@/hooks/useTurnButtons';
 import { CardOrPrint } from '@/lib/engine/Card';
 import { useReplay } from './ReplayContext';
 import { Piles } from './ui/Piles';
+import { PlayerPlates } from './ui/PlayerPlates';
+import { useWatching } from './WatchContext';
 
-export const PHONE_QUERY = '(max-width: 600px)';
 const HAND_PADDING = 20;
 
 export interface HandProps {
@@ -31,12 +33,13 @@ export interface HandProps {
 export const Hand = memo(function Hand({ ended = false, notice }: HandProps) {
     const battleTheme = useBattleSheet();
     const replay = useReplay();
+    const watching = useWatching();
     const isPhone = useMediaQuery(PHONE_QUERY) ?? false;
     const isPlayTurn = useFight(fight => fight.turn.side === 'player' && fight.turn.phase === 'play');
     // The draw phase can pass by in the middle of a packet (the opening deal does this), so wait for the last event
     const caughtUp = useClient(true, client => !isCatchingUp(client));
     const isDrawTurn = useFight(fight => fight.turn.side === 'player' && fight.turn.phase === 'draw');
-    const canDraw = isDrawTurn && caughtUp && !ended;
+    const canDraw = isDrawTurn && caughtUp && !ended && !watching;
     const realHand = useFight(fight => fight.hands.player);
     const handSize = useFight(fight => fight.players.player.handSize);
     // Watchers get no cards, only a count: show that many backs
@@ -135,10 +138,10 @@ export const Hand = memo(function Hand({ ended = false, notice }: HandProps) {
                     <DeckLabel name="Side" n={deckCounts[1]} />
                 </div>
             </div>
-            <div className={styles.buttons}>
+            {watching ? <PlayerPlates className={styles.plates} /> : <div className={styles.buttons}>
                 <SpriteButton sheet={battleTheme} name="bell" disabled={!turnButtons.enabled} onClick={turnButtons.ringBell} />
                 <WideSpriteButton className={styles.hammer} sheet={battleTheme} name="hammer" cap={3} disabled={!turnButtons.enabled} selected={turnButtons.hammering} onClick={turnButtons.toggleHammer} />
-            </div>
+            </div>}
         </div>
         {notice && !choices && <div className={styles.notice}>{notice}</div>}
         {choices && (

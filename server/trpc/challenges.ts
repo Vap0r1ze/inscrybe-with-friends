@@ -1,4 +1,4 @@
-import { protectedProcedure, router } from '@/server/trpc';
+import { protectedProcedure, publicProcedure, router } from '@/server/trpc';
 import { TRPCError } from '@trpc/server';
 import { z } from 'zod';
 import { randomCode } from '../codes';
@@ -75,11 +75,13 @@ export const challengesRouter = router({
 
             return { code: challenge.code };
         }),
-    get: protectedProcedure
+    // Public, because the link also leads watchers to the game once it starts
+    get: publicProcedure
         .input(z.object({
             code: zCode,
         }))
         .query(async ({ ctx, input }) => {
+            const userId = ctx.session?.user.id;
             const challenge = await kv.getChallenge(input.code);
             if (!challenge) {
                 const gameId = await kv.getChallengeGame(input.code);
@@ -98,8 +100,8 @@ export const challengesRouter = router({
                 status: 'open' as const,
                 code: challenge.code,
                 from,
-                isMine: challenge.fromId === ctx.session.user.id,
-                forSomeoneElse: !!challenge.toId && challenge.toId !== ctx.session.user.id,
+                isMine: challenge.fromId === userId,
+                forSomeoneElse: !!challenge.toId && challenge.toId !== userId,
                 ruleset: deck.ruleset,
                 expiresAt: expiresAt(challenge),
             };

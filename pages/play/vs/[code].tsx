@@ -12,6 +12,7 @@ import { useMediaQuery } from '@mantine/hooks';
 import { useRouter } from 'next/router';
 import { useEffect, useState } from 'react';
 import { useDeckPick } from '@/hooks/useDeckPick';
+import { useSignIn } from '@/hooks/useSignIn';
 import { getChallengePreview } from '@/server/challenge-preview';
 import type { GetServerSideProps } from 'next';
 
@@ -44,11 +45,19 @@ export default function ChallengePage() {
         if (gameId) router.replace(`/play/game/${gameId}`);
     }, [gameId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    useEffect(() => subscribeChallengeAccepted(message => {
-        if (message.code === code) router.push(`/play/game/${message.gameId}`);
-    }), [code]); // eslint-disable-line react-hooks/exhaustive-deps
+    const signedIn = !!session.data;
+    useEffect(() => {
+        if (!signedIn) return;
+        return subscribeChallengeAccepted(message => {
+            if (message.code === code) router.push(`/play/game/${message.gameId}`);
+        });
+    }, [code, signedIn]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    if (!data || data.status === 'started') return <div className={styles.page}>
+    // Accepting takes an account. Once the game has started, the link leads to it without one
+    const mustSignIn = data?.status === 'open' && !session.data && !session.isPending;
+    useSignIn(mustSignIn);
+
+    if (!data || data.status === 'started' || mustSignIn) return <div className={styles.page}>
         <Box className={styles.panel}><Text size={12}>{challenge.error?.message ?? 'Loading...'}</Text></Box>
     </div>;
 

@@ -81,7 +81,7 @@ class LocalRealtimeClient implements RealtimeClient {
     }
 }
 
-const productionClient = isLocalDevelopment ? null : new PusherClient(process.env.NEXT_PUBLIC_PUSHER_KEY, {
+const connect = () => new PusherClient(process.env.NEXT_PUBLIC_PUSHER_KEY, {
     cluster: process.env.NEXT_PUBLIC_PUSHER_CLUSTER,
     channelAuthorization: {
         endpoint: '',
@@ -103,38 +103,50 @@ const productionClient = isLocalDevelopment ? null : new PusherClient(process.en
     },
 });
 
-export const pusherClient: RealtimeClient = isLocalDevelopment
-    ? new LocalRealtimeClient()
-    : productionClient as unknown as RealtimeClient;
+let client: RealtimeClient | null = null;
+/**
+ * Connects the first time it's needed. Pusher only allows so many connections at once, so pages without live
+ * updates (the home page, replays watched signed out, and anything drawn on the server) don't use one up.
+ */
+function getClient() {
+    if (!client) {
+        client = isLocalDevelopment ? new LocalRealtimeClient() : connect() as unknown as RealtimeClient;
+        window.pusherClient = client;
+    }
+    return client;
+}
+
+/** Starts receiving the signed-in user's own events. */
+export const signInToPusher = () => getClient().signin();
 
 /** Waits until packets sent to this user reach the page. */
-export const waitForUserEvents = async () => void await pusherClient.user.signinDonePromise;
+export const waitForUserEvents = async () => void await getClient().user.signinDonePromise;
 
 export function subscribeGamePacket(gameId: string, onPacket: (packet: FightPacket) => void) {
     const listener = (data: UserGamePacket) => {
         if (data.gameId === gameId) onPacket(data.packet);
     };
-    pusherClient.user.bind('game-packet', listener);
-    return () => void pusherClient.user.unbind('game-packet', listener);
+    getClient().user.bind('game-packet', listener);
+    return () => void getClient().user.unbind('game-packet', listener);
 }
 
 export function subscribeGameEnd(gameId: string, onEnd: (message: string) => void) {
     const listener = (data: GameEndMessage) => {
         if (data.gameId === gameId) onEnd(data.message);
     };
-    pusherClient.user.bind('game-end', listener);
-    return () => void pusherClient.user.unbind('game-end', listener);
+    getClient().user.bind('game-end', listener);
+    return () => void getClient().user.unbind('game-end', listener);
 }
 
 export function subscribeChallengeAccepted(onAccepted: (message: ChallengeAcceptedMessage) => void) {
-    pusherClient.user.bind('challenge-accepted', onAccepted);
-    return () => void pusherClient.user.unbind('challenge-accepted', onAccepted);
+    getClient().user.bind('challenge-accepted', onAccepted);
+    return () => void getClient().user.unbind('challenge-accepted', onAccepted);
 }
 
 /** Rematches offered, cancelled or started in any of this user's games. */
 export function subscribeRematches(onRematch: (message: RematchMessage) => void) {
-    pusherClient.user.bind('rematch', onRematch);
-    return () => void pusherClient.user.unbind('rematch', onRematch);
+    getClient().user.bind('rematch', onRematch);
+    return () => void getClient().user.unbind('rematch', onRematch);
 }
 
 export function subscribeRematch(gameId: string, onRematch: (message: RematchMessage) => void) {
@@ -150,9 +162,9 @@ export function subscribeSpectating(gameId: string, handlers: {
     onRematch: (message: RematchMessage) => void,
 }) {
     const channelName = `private-game@${gameId}`;
-    const channel = pusherClient.subscribe(channelName);
+    const channel = getClient().subscribe(channelName);
     channel.bind('game-packet', (data: UserGamePacket) => handlers.onPacket(data.packet));
     channel.bind('game-end', (data: GameEndMessage) => handlers.onEnd(data.message));
     channel.bind('rematch', (data: RematchMessage) => handlers.onRematch(data));
-    return () => pusherClient.unsubscribe(channelName);
+    return () => getClient().unsubscribe(channelName);
 }
