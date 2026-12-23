@@ -6,6 +6,8 @@ const HEIGHT = 14;
 const GAP = 4;
 /** The border and padding on both sides of the text. */
 const SIDES = 8;
+/** The blank font pixel after every letter, which the last one leaves on the right. */
+const LETTER_GAP = 9 / 16;
 const SCREEN_MARGIN = 2;
 /** How far the cursors reach below the pointer, for when there is no room above the target. */
 const CURSOR_HEIGHT = 16;
@@ -64,7 +66,7 @@ export function Tooltip() {
             // From the height, since Chrome never reports a font size under 6px
             gamePixel = parseFloat(getComputedStyle(tooltip).height) / HEIGHT;
             const rect = element.getBoundingClientRect();
-            const width = Math.ceil(label.getBoundingClientRect().width / gamePixel) + SIDES;
+            const width = Math.round(label.getBoundingClientRect().width / gamePixel - LETTER_GAP) + SIDES;
             const center = (rect.left + rect.right) / 2 / gamePixel;
             const lastColumn = Math.floor(window.innerWidth / gamePixel) - width - SCREEN_MARGIN;
             const above = Math.round(rect.top / gamePixel) - GAP - HEIGHT;

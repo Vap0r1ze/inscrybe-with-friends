@@ -14,16 +14,18 @@ export interface AvatarProps {
     size?: number;
     // Draw a paper border, for avatars on the dark ground
     light?: boolean;
+    // Show the name on hover
+    tooltip?: boolean;
     className?: string;
 }
-export function Avatar({ name, userId, src, size = 16, light, className }: AvatarProps) {
+export function Avatar({ name, userId, src, size = 16, light, tooltip = true, className }: AvatarProps) {
     // Local dev users have no real picture, so they get a letter
     const image = src ?? (userId && !isLocalDevelopment ? `/api/avatar/${userId}` : null);
 
     return <span
         className={classNames(styles.avatar, className, { [styles.light]: light })}
         style={{ width: `${size}em`, height: `${size}em` }}
-        data-tooltip={name}
+        data-tooltip={tooltip ? name : undefined}
     >
         {image
             ? <Image className={styles.image} src={image} width={32} height={32} unoptimized alt={name ? `${name}'s avatar` : 'Avatar'} />

@@ -28,7 +28,7 @@ export function Navbar({ className }: NavbarProps) {
         {router.pathname === '/play' && <Tools />}
         <div style={{ flex: 1 }} />
         {user && <div className={styles.user}>
-            <Avatar name={user.name} userId={user.id} light />
+            <Avatar name={user.name} userId={user.id} light tooltip={false} />
             <Text size={12} className={styles.userName}>{user.name}</Text>
         </div>}
         {isGamePage(router.pathname) && <Fullscreen />}
