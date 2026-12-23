@@ -10,6 +10,7 @@
 
 .logo {
     composes: clickable from '../../styles/cursors.module.css';
+    flex: none;
     width: 16em;
     height: 16em;
     background: url(/icon.png) no-repeat center / 100% 100%;

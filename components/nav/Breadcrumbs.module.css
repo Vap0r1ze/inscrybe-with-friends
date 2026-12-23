@@ -1,7 +1,9 @@
 .crumbs {
+    /* One game pixel, in the crumbs' text size */
+    --px: calc(1em / 14);
     display: flex;
-    /* 4 game pixels; the crumbs set the text size of 14 */
-    gap: calc(4em / 14);
+    align-items: center;
+    gap: calc(4 * var(--px));
     padding: 0;
     font-size: 14em;
     white-space: nowrap;
@@ -35,8 +37,50 @@
     transform: none;
 }
 
+/* Whole game pixels wide, so the avatar after them lands on the grid */
+.crumb:not(.current, .opponent),
+.sep,
+.vs {
+    width: calc-size(max-content, round(up, size, var(--px)));
+}
+
+.opponent,
+.opponent:hover {
+    flex: 0 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: calc(4 * var(--px));
+    color: var(--ui);
+}
+
+.vs,
+.avatar {
+    flex: none;
+}
+
+.avatar {
+    font-size: var(--px);
+    /* Like the avatar on the right, or it lands on half a game pixel */
+    margin-top: 1em;
+}
+
+/* Doubled class to beat Text's own white-space and display */
+.opponent .name {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
 @media (max-width: 600px) {
+    /* Phones show only the avatar */
+    .opponent .name {
+        display: none;
+    }
+
     .crumbs {
+        --px: calc(1em / 14 / 0.86);
         font-size: calc(14em * 0.86);
     }
 }
