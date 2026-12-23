@@ -7,6 +7,7 @@ import { Spritesheets } from '@/lib/spritesheets';
 import { HoverBorder } from '../ui/HoverBorder';
 import { Modal } from '../ui/Modal';
 import { Text } from '../ui/Text';
+import { Version } from '../ui/Version';
 import { Range } from '../inputs/Range';
 import { Button } from '../inputs/Button';
 import { useShallow } from 'zustand/shallow';
@@ -36,18 +37,15 @@ export function Settings() {
             <a className={styles.discordLink} href={DISCORD_LINK} target="_blank">
                 <Button className={styles.discordButton} border="--discord-dark"><Text size={12}>Join Discord</Text></Button>
             </a>
+            <Version className={styles.version} />
         </Modal>}
     </>;
 }
 
 const volumeLabel: Record<VolumeType, string> = {
-    all: 'MASTER VOLUME',
-    music: 'MUSIC VOLUME',
-    sfx: 'SOUND EFFECT VOLUME',
-};
-/** Phones put - and + beside the label, so long labels get a shorter form */
-const shortVolumeLabel: Partial<Record<VolumeType, string>> = {
-    sfx: 'EFFECTS VOLUME',
+    all: 'Master volume',
+    music: 'Music volume',
+    sfx: 'Effects volume',
 };
 function VolumeSetting({ type }: { type: VolumeType }) {
     const [volume, setVolume] = useSettingsStore(useShallow((state) => [state.volume[type], state.setVolume]));
@@ -57,13 +55,7 @@ function VolumeSetting({ type }: { type: VolumeType }) {
         triggerSound('select');
     };
 
-    const label = shortVolumeLabel[type]
-        ? <>
-            <Text className={styles.wideOnly} size={12}>{volumeLabel[type]}</Text>
-            <Text className={styles.narrowOnly} size={12}>{shortVolumeLabel[type]}</Text>
-        </>
-        : <Text size={12}>{volumeLabel[type]}</Text>;
-
+    const label = <Text size={12}>{volumeLabel[type]}</Text>;
     return <Range label={label} min={0} max={1} steps={10} value={volume} onChange={onChange} type="sound" />;
 }
 
@@ -76,7 +68,7 @@ function ScreenEffectsSetting() {
     const setScreenEffects = useSettingsStore(state => state.setScreenEffects);
 
     return <OptionsSetting
-        label="SCREEN EFFECTS"
+        label="Screen effects"
         options={[['full', screenEffectsLabel.full], ['light', screenEffectsLabel.light]]}
         value={screenEffects}
         onPick={setScreenEffects}
@@ -88,7 +80,7 @@ function AnimationsSetting() {
     const setReducedMotion = useSettingsStore(state => state.setReducedMotion);
 
     return <OptionsSetting
-        label="ANIMATIONS"
+        label="Animations"
         options={[['full', 'Full'], ['reduced', 'Reduced']]}
         value={reducedMotion ? 'reduced' : 'full'}
         onPick={picked => setReducedMotion(picked === 'reduced')}

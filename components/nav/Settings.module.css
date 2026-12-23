@@ -41,16 +41,7 @@
 
 }
 
-.narrowOnly.narrowOnly {
-    display: none;
-}
-
-@media (max-width: 600px) {
-    .wideOnly.wideOnly {
-        display: none;
-    }
-
-    .narrowOnly.narrowOnly {
-        display: block;
-    }
+.version {
+    color: var(--ui-dark);
+    text-align: center;
 }

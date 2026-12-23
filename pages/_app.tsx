@@ -4,7 +4,7 @@ import { SiteHead } from '@/components/SiteHead';
 import styles from './app.module.css';
 import { SessionProvider, signIn } from 'next-auth/react';
 import { AppType } from 'next/app';
-import { Text } from '@/components/ui/Text';
+import { Version } from '@/components/ui/Version';
 import { Rulebook } from '@/components/Rulebook';
 import { Tooltip } from '@/components/ui/Tooltip';
 import * as Tone from 'tone';
@@ -26,24 +26,18 @@ import { useClickCursor } from '@/hooks/useClickCursor';
 if (isClient) document.addEventListener('touchstart', () => {}, { passive: true });
 
 const Screen: AppType<{ session: any }> = ({ Component, pageProps, ...appProps }) => {
-    const version = process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) || 'dev';
-
     const reducedMotion = useReducedMotion();
     useScreenPixel();
     useClickCursor();
 
-    const versionTag = <div className={styles.version}>
-        <Text>Alpha ({ version })</Text>
-    </div>;
-
     // Standalone screens get the same pixel scale and screen effects as the game
-    if (['/', '/404', '/auth/signin'].includes(appProps.router.pathname)) {
+    if (['/', '/404', '/auth/signin', '/auth/error', '/auth/internal-error'].includes(appProps.router.pathname)) {
         return <div className={styles.screen} onClick={() => Tone.start()}>
             <SessionProvider>
                 <Component {...pageProps} />
             </SessionProvider>
             <Filters />
-            {versionTag}
+            <div className={styles.version}><Version /></div>
         </div>;
     }
 
@@ -86,7 +80,6 @@ const Screen: AppType<{ session: any }> = ({ Component, pageProps, ...appProps }
                 </MotionConfig>
             </SessionProvider>
             <Filters />
-            {versionTag}
         </div>;
     }
 

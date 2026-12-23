@@ -19,6 +19,9 @@
     flex-direction: column;
     align-items: center;
     gap: 4em;
+    max-width: 200em;
+    text-align: center;
+    text-wrap: balance;
 }
 
 .title h1 {
@@ -45,4 +48,17 @@
 .home .back {
     width: 96em;
     height: 20em;
+}
+
+.actions {
+    display: flex;
+    flex-direction: column;
+    gap: 6em;
+}
+
+/* Small phones: draw at 2px per game pixel, like the play pages, so the title fits */
+@media (max-width: 400px) {
+    .signInError {
+        font-size: calc(2em / 3);
+    }
 }
