@@ -219,6 +219,7 @@ function ResultPanel({ gameId, message, players, side, onBack }: {
 }) {
     const router = useRouter();
     const session = trpc.user.getSession.useQuery(void 0, { refetchOnWindowFocus: false });
+    const signedOut = !session.data && !session.isPending;
     const myId = session.data?.user.id;
     const isPlayer = !!side;
 
@@ -255,7 +256,7 @@ function ResultPanel({ gameId, message, players, side, onBack }: {
         </>}
         {!isPlayer && <Text size={12}>If they play again, you&apos;ll follow them to the next game.</Text>}
         <Button className={styles.button} onClick={() => router.push(`/play/replay/${gameId}`)}><Text size={12}>Watch Replay</Text></Button>
-        <Button className={styles.button} onClick={onBack}><Text size={12}>Back to Play</Text></Button>
+        <Button className={styles.button} onClick={onBack}><Text size={12}>{signedOut ? 'Sign In to Play' : 'Back to Play'}</Text></Button>
         {error && <Text size={12} className={styles.error}>{error.message}</Text>}
     </Box>;
 }

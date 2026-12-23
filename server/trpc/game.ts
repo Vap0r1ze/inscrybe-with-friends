@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { protectedProcedure, router } from '.';
+import { protectedProcedure, publicProcedure, router } from '.';
 import { TRPCError } from '@trpc/server';
 import { prisma } from '../db';
 import { Prisma } from '@prisma/client';
@@ -49,7 +49,8 @@ async function guessStart(players: { side: string; deckId: string | null }[], pa
 }
 
 export const gameRouter = router({
-    get: protectedProcedure
+    // Anyone can watch a live game, signed in or not. Only its players get to see a hand
+    get: publicProcedure
         .input(z.object({
             gameId: z.string(),
             includeInitPacket: z.boolean().optional(),
@@ -61,7 +62,7 @@ export const gameRouter = router({
             });
             if (!game) throw new TRPCError({ code: 'NOT_FOUND', message: 'Game not found' });
 
-            const me = game.players.find(p => p.userId === ctx.session.user.id);
+            const me = game.players.find(p => p.userId === ctx.session?.user.id);
             const side = me ? zFightSide.parse(me.side) : null;
             const deck = me?.deckId
                 ? await prisma.deck.findFirst({ where: { id: me.deckId }, select: { name: true } })
@@ -103,8 +104,9 @@ export const gameRouter = router({
                 initPacket: initPacket && translatePacket(initPacket, viewSide, true, !side),
             };
         }),
-    // Everything that happened in a finished game, both hands included. Never for a live one: it would give the hands away
-    replay: protectedProcedure
+    // Everything that happened in a finished game, both hands included. Never for a live one: it would give the hands away.
+    // Like watching, it needs no account
+    replay: publicProcedure
         .input(z.object({ gameId: z.string() }))
         .query(async ({ ctx, input }) => {
             const game = await prisma.game.findFirst({
@@ -121,7 +123,7 @@ export const gameRouter = router({
             if (!packets.length) throw new TRPCError({ code: 'NOT_FOUND', message: 'This game has no replay' });
 
             const settled = packets.map(packet => packet.settled);
-            const me = game.players.find(p => p.userId === ctx.session.user.id);
+            const me = game.players.find(p => p.userId === ctx.session?.user.id);
             return {
                 players: game.players.map(p => ({ ...p.user, side: zFightSide.parse(p.side) })),
                 side: me ? zFightSide.parse(me.side) : null,

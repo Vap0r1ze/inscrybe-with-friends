@@ -31,6 +31,14 @@
     width: calc-size(max-content, round(up, size, 1em / 12));
 }
 
+/* As tall as the avatar: 13em plus the 1em/2em border */
+.nav .signIn {
+    flex: none;
+    height: 13em;
+    padding: 0 4em;
+    margin-top: 1em;
+}
+
 @media (max-width: 600px) {
     .nav {
         gap: 4em;

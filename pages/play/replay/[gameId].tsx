@@ -57,6 +57,8 @@ export default function ReplayPage() {
 
 function ReplayPlayer({ id, data, replay }: { id: string, data: ReplayData, replay: Replay }) {
     const router = useRouter();
+    const session = trpc.user.getSession.useQuery(void 0, { refetchOnWindowFocus: false });
+    const signedOut = !session.data && !session.isPending;
     /** Moves played so far. */
     const [at, setAt] = useState(0);
     const [playing, setPlaying] = useState(false);
@@ -203,7 +205,7 @@ function ReplayPlayer({ id, data, replay }: { id: string, data: ReplayData, repl
                             setPlaying(true);
                         }}><Text size={12}>Watch Again</Text></Button>}
                         <Button className={styles.overButton} onClick={() => setDismissed(true)}><Text size={12}>See Final Board</Text></Button>
-                        <Button className={styles.overButton} onClick={() => router.push('/play')}><Text size={12}>Back to Play</Text></Button>
+                        <Button className={styles.overButton} onClick={() => router.push('/play')}><Text size={12}>{signedOut ? 'Sign In to Play' : 'Back to Play'}</Text></Button>
                     </Box>
                 </div>
             </div>}

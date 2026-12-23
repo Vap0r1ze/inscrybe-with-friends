@@ -2,9 +2,9 @@ import '@/styles/globals.css';
 import Filters from '@/components/Filters';
 import { SiteHead } from '@/components/SiteHead';
 import styles from './app.module.css';
-import { SessionProvider, signIn } from 'next-auth/react';
+import { SessionProvider } from 'next-auth/react';
 import { AppType } from 'next/app';
-import { ReactNode, useEffect } from 'react';
+import { ReactNode } from 'react';
 import { Version } from '@/components/ui/Version';
 import { Rulebook } from '@/components/Rulebook';
 import { Tooltip } from '@/components/ui/Tooltip';
@@ -12,15 +12,15 @@ import * as Tone from 'tone';
 import { trpc } from '@/lib/trpc';
 import { isClient } from '@/lib/utils';
 import { Navbar } from '@/components/nav/Navbar';
-import { pusherClient } from '@/lib/pusher';
-import { isLocalDevelopment } from '@/lib/environment';
-import { isGamePage, isPlayPage } from '@/lib/routes';
+import { signInToPusher } from '@/lib/pusher';
+import { isGamePage, isPlayPage, isPublicPlayPage } from '@/lib/routes';
 import classNames from 'classnames';
 import { MotionConfig } from 'motion/react';
 import type { ChallengePreview } from '@/server/challenge-preview';
 import { useReducedMotion } from '@/hooks/useSettings';
 import { useScreenPixel } from '@/hooks/useScreenPixel';
 import { useClickCursor } from '@/hooks/useClickCursor';
+import { useSignIn } from '@/hooks/useSignIn';
 
 // iOS Safari only applies :active on touch when the page listens for touchstart;
 // HoverBorder shows its highlight on touch only while pressed (:active).
@@ -31,23 +31,14 @@ function PlayScreen({ pathname, children }: { pathname: string, children: ReactN
     const reducedMotion = useReducedMotion();
     const { data: session, isPending } = trpc.user.getSession.useQuery(void 0, {
         refetchOnWindowFocus: false,
-        // Signed-out players go straight to sign-in, without waiting for retries
-        retry: (failures, error) => error.data?.code !== 'UNAUTHORIZED' && failures < 3,
     });
 
-    const signedOut = !session && !isPending;
-    useEffect(() => {
-        if (!signedOut) return;
-        if (isLocalDevelopment) window.location.replace('/auth/signin');
-        else signIn('discord');
-    }, [signedOut]);
+    const mustSignIn = !session && !isPending && !isPublicPlayPage(pathname);
+    useSignIn(mustSignIn);
 
-    if (!session) return <div></div>;
+    if (isPending || mustSignIn) return <div></div>;
 
-    if (isClient) {
-        window.pusherClient = pusherClient;
-        pusherClient.signin();
-    }
+    if (isClient && session) signInToPusher();
 
     // Game pages shrink the pixel unit on phones so the whole board fits the visible height
     const fitsScreen = isGamePage(pathname);

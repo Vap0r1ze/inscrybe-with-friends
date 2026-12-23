@@ -5,9 +5,16 @@ export function isGamePage(pathname: string) {
     return gamePages.includes(pathname);
 }
 
-/** Everything under /play needs a signed-in user. */
+// Watching and replays need no account. A challenge link leads to its game once it starts, and asks for sign-in itself before that
+const publicPlayPages = ['/play/game/[gameId]', '/play/replay/[gameId]', '/play/vs/[code]'];
+
+/** Pages of the game itself, with its top bar. They need a signed-in user, except the ones in `isPublicPlayPage`. */
 export function isPlayPage(pathname: string) {
     return /^\/play(?:\/|$)/.test(pathname);
+}
+
+export function isPublicPlayPage(pathname: string) {
+    return publicPlayPages.includes(pathname);
 }
 
 /** Page names for the browser tab. Pages about one game or challenge replace theirs once the players are known. */
