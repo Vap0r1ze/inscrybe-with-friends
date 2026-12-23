@@ -25,82 +25,7 @@
     opacity: 0.8;
 }
 
-.deckRow {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 3em;
-    padding: 4em;
-    margin: -3em;
-    /* Many decks scroll here, so Challenge a Friend stays on screen */
-    max-height: 120em;
-    overflow-y: auto;
-}
-
-/* Visible tile is 33x24em: content-box plus the 1em/2em border */
-.playMenu .deck {
-    flex-direction: column;
-    gap: 2em;
-    width: 31em;
-    height: 21em;
-    padding: 0 1em;
-}
-
-.playMenu .deck.picked {
-    background: var(--flow);
-    color: var(--ui);
-}
-
-.deckIcon {
-    position: relative;
-    flex: none;
-    width: 8em;
-    height: 11em;
-    box-sizing: border-box;
-    background: var(--ui-dark);
-    border: 1em solid var(--flow);
-}
-
-.picked .deckIcon {
-    border-color: var(--ui);
-}
-
-/* Main deck size, stamped on the deck icon like the in-game pile counts */
-.deckCount {
-    position: absolute;
-    left: 4em;
-    bottom: -3em;
-    min-width: 9em;
-    height: 9em;
-    padding: 0 1em;
-    box-sizing: border-box;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--flow);
-    color: var(--ui);
-    border: 1em solid var(--ui);
-}
-
-.picked .deckCount {
-    background: var(--ui);
-    color: var(--flow);
-    border-color: var(--flow);
-}
-
-.playMenu .deckCount.invalid {
-    background: var(--blood-dark);
-    color: var(--ui);
-}
-
-.deck .deckName {
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
 .playMenu .challenge {
-    align-self: flex-start;
     height: 20em;
     padding: 0 8em;
     background: var(--flow);
@@ -156,19 +81,8 @@
         gap: 4em;
     }
 
-    .deckRow {
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        max-height: none;
-    }
-
-    .playMenu .deck {
-        flex: none;
-    }
-
-    /* Tall actions match the 24em deck tiles: 21em plus the 1em/2em border */
+    /* Tall actions are 24em: 21em plus the 1em/2em border */
     .playMenu .challenge {
-        align-self: stretch;
         height: 21em;
     }
 

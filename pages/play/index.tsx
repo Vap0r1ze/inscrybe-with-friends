@@ -7,13 +7,15 @@ import { Sprite } from '@/components/sprites/Sprite';
 import { Spritesheets } from '@/lib/spritesheets';
 import { trpc } from '@/lib/trpc';
 import { BotRow, ChallengeRow, EndedGameRow, LiveGameRow, useGameActions, useRematchUpdates } from '@/components/play/GameRows';
+import { DeckPicker, DeckProblems } from '@/components/play/DeckPicker';
 import { useRouter } from 'next/router';
 import { useDeckPick } from '@/hooks/useDeckPick';
 
 export default function Play() {
     const router = useRouter();
     const queryOpts = { refetchOnWindowFocus: false } as const;
-    const { decks: deckList, deckId, problems, pick: setPickedDeckId, isFetched: decksFetched } = useDeckPick();
+    const decks = useDeckPick();
+    const { deckId, problems } = decks;
     const home = trpc.challenges.home.useQuery(void 0, queryOpts);
     const games = trpc.game.listOwn.useQuery(void 0, queryOpts);
 
@@ -46,23 +48,7 @@ export default function Play() {
             <Box className={styles.panel}>
                 <Text size={16}>New Game</Text>
                 <Text>Your deck</Text>
-                <div className={styles.deckRow}>
-                    {deckList.map(deck => (
-                        <Button
-                            key={deck.id}
-                            className={classNames(styles.deck, { [styles.picked]: deck.id === deckId })}
-                            onClick={() => setPickedDeckId(deck.id)}
-                        >
-                            <span className={styles.deckIcon}>
-                                <span className={classNames(styles.deckCount, { [styles.invalid]: deck.problems.length })}><Text size={7}>{deck.cards.main.length}</Text></span>
-                            </span>
-                            <Text size={7} className={styles.deckName}>{deck.name}</Text>
-                        </Button>
-                    ))}
-                    {decksFetched && !deckList.length && (
-                        <Text className={styles.muted}>Make a deck in Edit Decks first</Text>
-                    )}
-                </div>
+                <DeckPicker decks={decks} empty="Make a deck in Edit Decks first" />
                 <Button
                     className={styles.challenge}
                     onClick={onChallenge}
@@ -70,12 +56,7 @@ export default function Play() {
                 >
                     <Text size={12}>Challenge a Friend</Text>
                 </Button>
-                {!!problems.length && <div role="status">
-                    <Text>This deck can&apos;t be played yet:</Text>
-                    {problems.map(({ message }) => <div key={message}>
-                        <Text className={styles.error}>{message}</Text>
-                    </div>)}
-                </div>}
+                <DeckProblems problems={problems} />
                 {createChallenge.error && <Text className={styles.error}>{createChallenge.error.message}</Text>}
                 {!!bots.data?.length && <>
                     <Text>Or play a bot</Text>

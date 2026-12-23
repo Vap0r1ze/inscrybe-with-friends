@@ -192,11 +192,13 @@ export const challengesRouter = router({
             const me = await prisma.gamePlayer.findFirst({ where: { gameId: input.gameId, userId: ctx.session.user.id } });
             const code = await kv.getGameRematch(input.gameId);
             const challenge = code ? await kv.getChallenge(code) : null;
+            const deck = challenge && await findDeck(challenge.fromId, challenge.deckId);
             return {
                 yourDeckId: me?.deckId ?? null,
                 offer: challenge && {
                     code: challenge.code,
                     fromId: challenge.fromId,
+                    ruleset: deck?.ruleset,
                 },
             };
         }),

@@ -2,6 +2,7 @@ import styles from './[gameId].module.css';
 import { useRouter } from 'next/router';
 import { trpc } from '@/lib/trpc';
 import { useEffect, useState } from 'react';
+import { useDeckPick } from '@/hooks/useDeckPick';
 import { useGameStore } from '@/hooks/useGameStore';
 import { isCatchingUp, useClientStore } from '@/hooks/useClientStore';
 import { FIGHT_SIDES, createFight } from '@/lib/engine/Fight';
@@ -13,7 +14,7 @@ import type { RematchMessage } from '@/server/pusher';
 import { PageTitle } from '@/components/SiteHead';
 import { Client } from '@/components/client/Client';
 import { Button } from '@/components/inputs/Button';
-import { Select } from '@/components/inputs/Select';
+import { DeckPicker, DeckProblems } from '@/components/play/DeckPicker';
 import { Box } from '@/components/ui/Box';
 
 /** Milliseconds the final board stays up before the result covers it. */
@@ -163,24 +164,18 @@ function ResultPanel({ gameId, message, players, side, onBack }: {
     const isPlayer = !!side;
 
     const rematch = trpc.challenges.getRematch.useQuery({ gameId }, { enabled: isPlayer });
-    const decks = trpc.decks.getOwn.useQuery(void 0, { enabled: isPlayer, refetchOnWindowFocus: false });
-    const [pickedDeckId, setPickedDeckId] = useState<string | null>(null);
 
     const offer = rematch.data?.offer;
     const them = players.find(p => p.id !== myId);
     // Sides swap for a rematch, so whoever went second goes first
     const nextFirst = players.find(p => p.side === 'opposing');
-    const deckId = pickedDeckId ?? rematch.data?.yourDeckId ?? null;
 
     const offerRematch = trpc.challenges.rematch.useMutation({
         // Bots accept right away, people have to answer first
         onSuccess: ({ newGameId }) => { newGameId ? router.push(`/play/game/${newGameId}`) : rematch.refetch(); },
     });
     const cancel = trpc.challenges.cancel.useMutation({ onSuccess: () => rematch.refetch() });
-    const accept = trpc.challenges.accept.useMutation({
-        onSuccess: ({ gameId: newGameId }) => router.push(`/play/game/${newGameId}`),
-    });
-    const error = offerRematch.error ?? cancel.error ?? accept.error;
+    const error = offerRematch.error ?? cancel.error;
 
     return <Box className={styles.panel}>
         <Text size={16}>{message}</Text>
@@ -197,26 +192,34 @@ function ResultPanel({ gameId, message, players, side, onBack }: {
         </>}
         {isPlayer && offer && offer.fromId !== myId && <>
             <Text>{them?.name ?? 'They'} want{them ? 's' : ''} a rematch. {nextFirst?.id === myId ? 'You go' : `${nextFirst?.name ?? 'They'} goes`} first this time.</Text>
-            <div className={styles.row}>
-                <Text>Your deck</Text>
-                <Select
-                    className={styles.grow}
-                    options={(decks.data ?? []).map(d => [d.id, d.name])}
-                    value={deckId ?? ''}
-                    onSelect={setPickedDeckId}
-                />
-            </div>
-            <Button
-                className={styles.primary}
-                onClick={() => deckId && accept.mutate({ code: offer.code, deckId })}
-                disabled={!deckId || accept.isPending}
-            >
-                <Text size={12}>Accept Rematch</Text>
-            </Button>
+            <AcceptRematch code={offer.code} ruleset={offer.ruleset} lastDeckId={rematch.data?.yourDeckId} />
         </>}
         {!isPlayer && <Text>If they play again, you&apos;ll follow them to the next game.</Text>}
         <Button className={styles.button} onClick={() => router.push(`/play/replay/${gameId}`)}><Text>Watch Replay</Text></Button>
         <Button className={styles.button} onClick={onBack}><Text>Back to Play</Text></Button>
         {error && <Text className={styles.error}>{error.message}</Text>}
     </Box>;
+}
+
+function AcceptRematch({ code, ruleset, lastDeckId }: { code: string; ruleset?: string; lastDeckId?: string | null }) {
+    const router = useRouter();
+    const decks = useDeckPick(ruleset, lastDeckId);
+    const { deckId, problems } = decks;
+    const accept = trpc.challenges.accept.useMutation({
+        onSuccess: ({ gameId }) => router.push(`/play/game/${gameId}`),
+    });
+
+    return <>
+        <Text>Your deck</Text>
+        <DeckPicker decks={decks} empty="No decks for these rules" />
+        <DeckProblems problems={problems} />
+        <Button
+            className={styles.primary}
+            onClick={() => deckId && accept.mutate({ code, deckId })}
+            disabled={!deckId || !!problems.length || accept.isPending}
+        >
+            <Text size={12}>Accept Rematch</Text>
+        </Button>
+        {accept.error && <Text className={styles.error}>{accept.error.message}</Text>}
+    </>;
 }

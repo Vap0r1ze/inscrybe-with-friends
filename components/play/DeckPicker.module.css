@@ -1,0 +1,89 @@
+.decks {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3em;
+    padding: 4em;
+    margin: -4em;
+    /* Many decks scroll here, so the button below stays on screen */
+    max-height: 120em;
+    overflow-y: auto;
+}
+
+/* 2em around the icon and its count on the top, left and bottom */
+.decks .deck {
+    justify-content: flex-start;
+    padding: 0 1em 0 2em;
+    /* The count hangs 6em off the icon's right side */
+    gap: 9em;
+    height: 16em;
+    min-width: 0;
+}
+
+.decks .deck.picked {
+    background: var(--flow);
+    color: var(--ui);
+}
+
+.icon {
+    position: relative;
+    flex: none;
+    width: 8em;
+    height: 11em;
+    /* Centers the icon together with the count hanging off its corner */
+    margin-bottom: 1em;
+    box-sizing: border-box;
+    background: var(--ui-dark);
+    border: 1em solid var(--flow);
+}
+
+.picked .icon {
+    border-color: var(--ui);
+}
+
+/* Main deck size, stamped on the deck icon like the in-game pile counts */
+.count {
+    position: absolute;
+    left: 4em;
+    bottom: -3em;
+    min-width: 9em;
+    height: 9em;
+    padding: 0 1em;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--flow);
+    color: var(--ui);
+    border: 1em solid var(--ui);
+}
+
+.picked .count {
+    background: var(--ui);
+    color: var(--flow);
+    border-color: var(--flow);
+}
+
+.decks .count.invalid {
+    background: var(--blood-dark);
+    color: var(--ui);
+}
+
+/* Long names wrap once, then get cut off */
+.deck .name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    min-width: 0;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    /* Text moves up by a tenth of its height, too much for two lines */
+    transform: translateY(-0.1em);
+}
+
+.empty {
+    color: var(--ui-dark);
+}
+
+.problem {
+    color: var(--blood-dark);
+}

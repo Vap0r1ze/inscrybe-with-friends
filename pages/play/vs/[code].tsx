@@ -1,7 +1,7 @@
 import styles from './[code].module.css';
 import { PageTitle } from '@/components/SiteHead';
 import { Button } from '@/components/inputs/Button';
-import { Select } from '@/components/inputs/Select';
+import { DeckPicker, DeckProblems } from '@/components/play/DeckPicker';
 import { Avatar } from '@/components/ui/Avatar';
 import { Box } from '@/components/ui/Box';
 import { Text } from '@/components/ui/Text';
@@ -142,7 +142,8 @@ function Accept({ code, from, me, ruleset, onWatch }: {
     onWatch: () => void;
 }) {
     const router = useRouter();
-    const { decks: usable, deckId, problems, pick: setPickedDeckId, isLoading: decksLoading } = useDeckPick(ruleset);
+    const decks = useDeckPick(ruleset);
+    const { deckId, problems } = decks;
 
     const accept = trpc.challenges.accept.useMutation({
         onSuccess: ({ gameId }) => router.push(`/play/game/${gameId}`),
@@ -151,24 +152,9 @@ function Accept({ code, from, me, ruleset, onWatch }: {
     return <Box className={styles.panel}>
         <Text size={16}>{from.name} challenges you!</Text>
         <Versus left={from} right={me} />
-        <div className={styles.row}>
-            <Text>Your deck</Text>
-            <Select
-                className={styles.grow}
-                options={usable.map(d => [d.id, d.name])}
-                placeholder={decksLoading ? 'Loading...' : 'No decks for these rules'}
-                value={deckId ?? ''}
-                onSelect={setPickedDeckId}
-                disabled={!usable.length}
-            />
-        </div>
-        {!!problems.length && <div role="status">
-            <Text>This deck can&apos;t be played yet:</Text>
-            {problems.map(({ message }) => <div key={message}>
-                <Text className={styles.error}>{message}</Text>
-            </div>)}
-        </div>}
-        <Text>Default rules. A coin flip picks who goes first.</Text>
+        <Text>Your deck</Text>
+        <DeckPicker decks={decks} empty="No decks for these rules" />
+        <DeckProblems problems={problems} />
         <Button
             className={styles.primary}
             onClick={() => deckId && accept.mutate({ code, deckId })}
