@@ -50,8 +50,11 @@ export function Rulebook() {
                     </div>
                     <div className={styles.description}>
                         <Text className={styles.body}>
-                            {entryData.description.map((segment, i) => (
-                                <EntrySeg key={i} ruleset={ruleset} segment={segment} />
+                            {entryData.description.map((segment, i, segments) => (
+                                // A quote already ends its line
+                                segment.type === 'break' && segments[i - 1]?.type === 'quote'
+                                    ? null
+                                    : <EntrySeg key={i} ruleset={ruleset} segment={segment} />
                             ))}
                         </Text>
                     </div>
@@ -70,6 +73,11 @@ function EntrySeg({ segment, ruleset }: { ruleset: RulesetId, segment: EntrySegm
     );
     if (segment.type === 'value') return <span className={styles.value}>{segment.text}</span>;
     if (segment.type === 'break') return <br />;
+    if (segment.type === 'quote') return (
+        <span className={styles.quote}>
+            {segment.content.map((inner, i) => <EntrySeg key={i} ruleset={ruleset} segment={inner} />)}
+        </span>
+    );
     return null;
 }
 

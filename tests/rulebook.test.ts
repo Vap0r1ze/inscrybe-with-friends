@@ -28,7 +28,7 @@ describe('rulebook', () => {
             const open = (tag: string): EntryData | null => getEntryData(parseEntryTag(tag), ruleset);
             const data = open(tag);
             expect(data).not.toBeNull();
-            for (const segment of data!.description)
+            for (const segment of data!.description.flatMap(segment => segment.type === 'quote' ? segment.content : segment))
                 if (segment.type === 'link') expect(open(segment.tag), `link [${segment.tag}]`).not.toBeNull();
         });
     }
