@@ -3,7 +3,7 @@ import { MoxType } from '../engine/constants';
 
 const RULESETS = {
     imfComp: {
-        name: 'IMF Competitive',
+        name: 'Inscrybe',
         prints: {
             starvation: {
                 name: 'Starvation',
