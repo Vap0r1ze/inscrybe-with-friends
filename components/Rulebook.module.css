@@ -11,6 +11,7 @@
 }
 
 .rulebook {
+    position: relative;
     background: var(--ui);
     color: var(--flow-light);
     border: 1em solid var(--flow);
@@ -55,6 +56,21 @@
     align-items: baseline;
     gap: 4em;
     color: var(--flow);
+}
+
+.nav {
+    /* Above the panel's top right corner, so the page keeps its full width */
+    position: absolute;
+    right: -1em;
+    bottom: calc(100% + 4em);
+    display: flex;
+    gap: 3em;
+}
+
+.nav .navButton {
+    width: calc(var(--button-toolbar) - 3em);
+    height: var(--button-toolbar);
+    padding: 0 2em;
 }
 
 .kind {

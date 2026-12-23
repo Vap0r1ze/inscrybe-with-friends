@@ -16,6 +16,8 @@ export const IconSprites: Spritesheet = {
         caret: [65, 21, 5, 5],
 
         eye: [1, 37, 14, 7],
+        back: [17, 37, 7, 7],
+        close: [25, 37, 7, 7],
 
         clipboard: [1, 45, 15, 15],
     },

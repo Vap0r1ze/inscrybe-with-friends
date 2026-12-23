@@ -2,6 +2,7 @@ import styles from './Rulebook.module.css';
 import { Entry, EntrySegment, getEntryTagDisplay, openInRulebook, useEntryData, useRulebook } from '@/hooks/useRulebook';
 import { Text } from './ui/Text';
 import classNames from 'classnames';
+import { Button } from './inputs/Button';
 import { SigilButton } from './inputs/SigilButton';
 import { Sprite } from './sprites/Sprite';
 import { Spritesheets } from '@/lib/spritesheets';
@@ -14,6 +15,7 @@ import { AnimatePresence, motion } from 'motion/react';
 export function Rulebook() {
     const entry = useRulebook(state => state.entry);
     const ruleset = useRulebook(state => state.currentRuleset);
+    const canGoBack = useRulebook(state => state.history.length > 0);
     const entryData = useEntryData();
     const isOpen = !!entry;
 
@@ -47,6 +49,14 @@ export function Rulebook() {
                     <div className={styles.title}>
                         <Text size={12}>{entryData.title}</Text>
                         {entry.type === 'tribe' && <Text className={styles.kind}>(Tribe)</Text>}
+                    </div>
+                    <div className={styles.nav}>
+                        {canGoBack && <Button className={styles.navButton} title="Back" onClick={useRulebook.getState().back}>
+                            <Sprite sheet={Spritesheets.icons} name="back" />
+                        </Button>}
+                        <Button className={styles.navButton} title="Close" onClick={useRulebook.getState().close}>
+                            <Sprite sheet={Spritesheets.icons} name="close" />
+                        </Button>
                     </div>
                     <div className={styles.description}>
                         <Text className={styles.body}>

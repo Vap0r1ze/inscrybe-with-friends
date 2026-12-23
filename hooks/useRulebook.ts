@@ -45,17 +45,31 @@ const PAGES: Partial<Record<Entry['type'], Partial<Record<string, RulebookPage>>
 
 interface RulebookStore {
     entry: Entry | null;
+    /** Pages opened before this one since the rulebook was opened, newest last. */
+    history: Entry[];
     currentRuleset: RulesetId;
     open(entry: Entry): void;
+    back(): void;
     close(): void;
 }
 
 export const useRulebook = create<RulebookStore>(
     (set, get) => ({
         entry: null,
+        history: [],
         currentRuleset: RULESET_IDS[0],
-        open: (entry) => set({ entry }),
-        close: () => set({ entry: null }),
+        open: (entry) => set(({ entry: current, history }) => {
+            if (!current) return { entry };
+            if (current.type === entry.type && current.id === entry.id) return {};
+            return { entry, history: [...history, current] };
+        }),
+        back: () => {
+            const { history } = get();
+            if (!history.length) return;
+            triggerSound('rulebookFlip');
+            set({ entry: history.at(-1), history: history.slice(0, -1) });
+        },
+        close: () => set({ entry: null, history: [] }),
     }),
 );
 
