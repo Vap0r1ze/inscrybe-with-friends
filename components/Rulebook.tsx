@@ -7,6 +7,7 @@ import { Sprite } from './sprites/Sprite';
 import { Spritesheets } from '@/lib/spritesheets';
 import { CardSprite } from './sprites/CardSprite';
 import { RulesetId, rulesets } from '@/lib/defs/prints';
+import { useBattleSheet } from '@/hooks/useBattleTheme';
 import { memo, useEffect } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 
@@ -43,7 +44,10 @@ export function Rulebook() {
             })} onClick={event => event.stopPropagation()}>
                 {entryData ? <>
                     <EntryDisplay entry={entry} ruleset={ruleset} />
-                    <Text className={styles.title} size={12}>{entryData.title}</Text>
+                    <div className={styles.title}>
+                        <Text size={12}>{entryData.title}</Text>
+                        {entry.type === 'tribe' && <Text className={styles.kind}>(Tribe)</Text>}
+                    </div>
                     <div className={styles.description}>
                         <Text>
                             {entryData.description.map((segment, i) => (
@@ -69,7 +73,16 @@ function EntrySeg({ segment, ruleset }: { ruleset: RulesetId, segment: EntrySegm
     return null;
 }
 
+/** Sprites from the board for the pages about resources. */
+const RESOURCE_ICONS: Partial<Record<string, string[]>> = {
+    blood: ['blood'],
+    bones: ['bones'],
+    energy: ['energy'],
+    mox: ['moxG', 'moxO', 'moxB'],
+};
+
 const EntryDisplay = memo(function EntryDisplay({ ruleset, entry }: { ruleset: RulesetId, entry: Entry }) {
+    const battleSheet = useBattleSheet();
     const display = (() => {
         if (entry.type === 'sigil') {
             const sigil = entry.id;
@@ -82,6 +95,11 @@ const EntryDisplay = memo(function EntryDisplay({ ruleset, entry }: { ruleset: R
             if (!print) return null;
             return <CardSprite print={print} />;
         }
+        if (entry.type === 'stat') return <Sprite sheet={Spritesheets.statIcons} name={entry.id} />;
+        const icons = entry.type === 'base' && RESOURCE_ICONS[entry.id];
+        if (icons) return <div className={styles.icons}>
+            {icons.map(name => <Sprite key={name} sheet={battleSheet} name={name} />)}
+        </div>;
     })();
 
     return display ? <div className={styles.display}>{display}</div> : null;

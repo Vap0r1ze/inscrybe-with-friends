@@ -41,7 +41,7 @@ export const combatSigils = {
     }),
     waterborneTentacle: defineSigil({
         name: 'Kraken Waterborne',
-        description: 'Same as [sigil:waterborne|Waterborne], except that this card becomes a [tribe:Tentacle|Tentacle] card when it emerges.',
+        description: 'Same as [sigil:waterborne|Waterborne], except that this card becomes a [tribe:tentacle|Tentacle] card when it emerges.',
         runAt: 'field',
         postSettle: {
             phase(event) {

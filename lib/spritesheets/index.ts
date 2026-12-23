@@ -6,7 +6,7 @@ import { ActivatedSigilSprites } from './activatedSigils';
 import { CostSprites } from './costs';
 import { CharSprites } from './text';
 import { BorderCharSprites } from './textBorder';
-import { StatSprites } from './stats';
+import { StatIconSprites, StatSprites } from './stats';
 import { IconSprites } from './icons';
 
 export interface Spritesheet {
@@ -29,5 +29,6 @@ export const Spritesheets = {
     chars: CharSprites,
     borderChars: BorderCharSprites,
     stats: StatSprites,
+    statIcons: StatIconSprites,
     icons: IconSprites,
 };

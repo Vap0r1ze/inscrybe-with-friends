@@ -1,6 +1,7 @@
 import { RULESET_IDS, RulesetId, rulesets } from '@/lib/defs/prints';
 import { isSigil, sigilInfos } from '@/lib/defs/sigils';
-import { join } from '@/lib/utils';
+import { RulebookPage, basePages, statPages, tribePages } from '@/lib/defs/rulebook';
+import { entries, join } from '@/lib/utils';
 import { useMemo } from 'react';
 import { create } from 'zustand';
 import { triggerSound } from './useAudio';
@@ -30,9 +31,13 @@ export type EntryData = {
     title: string;
     description: EntrySegment[];
 };
-const ENTRY_TYPES = ['base', 'sigil', 'print'] as const;
+const ENTRY_TYPES = ['base', 'sigil', 'print', 'tribe', 'stat'] as const;
 const ENTRY_PATTERN = /(?:(?<type>\w+):)?(?<id>\w+)(?:\|(?<text>[\w ]+))?/;
-const BASE_ENTRIES = 'power health blood bones energy mox activate'.split(' ');
+const PAGES: Partial<Record<Entry['type'], Partial<Record<string, RulebookPage>>>> = {
+    base: basePages,
+    tribe: tribePages,
+    stat: statPages,
+};
 
 interface RulebookStore {
     entry: Entry | null;
@@ -109,24 +114,34 @@ export function useEntryData(): EntryData | null {
     }, [entry, ruleset]);
 }
 
+function getPage({ type, id }: Entry): RulebookPage | null {
+    const pages = PAGES[type];
+    return pages && Object.hasOwn(pages, id) ? pages[id]! : null;
+}
+
+/** Splits text into plain segments and `[tag|text]` links. */
+function parseText(text: string): EntrySegment[] {
+    return text.split(/(\[.+?\])/).filter(s => s).map((frag): EntrySegment => (
+        frag.startsWith('[') ? { type: 'link', tag: frag.slice(1, -1) } : { type: 'text', text: frag }
+    ));
+}
+
 export function getEntryData(entry: Entry | null, ruleset: RulesetId): EntryData | null {
     if (!entry) return null;
     if (entry.type === 'sigil') {
         const sigil = entry.id;
         if (!isSigil(sigil)) return console.warn('Missing sigil entry: %o', sigil), null;
         const info = sigilInfos[sigil];
-        const segments = info.description.split(/(\{.+?\}|\[.+?\])/).filter(s => s).map((frag): EntrySegment => {
+        const segments = info.description.split(/(\{.+?\})/).filter(s => s).flatMap((frag): EntrySegment[] => {
             format: if (frag.startsWith('{')) {
                 const paramIdx = +frag.slice(1, -1);
                 const paramType = info.params?.[paramIdx];
                 if (!paramType) break format;
                 const paramValues = rulesets[ruleset].sigilParams[sigil as never];
-                if (paramType === 'number') return { type: 'value', text: `${paramValues[paramIdx]}` };
-                if (paramType === 'print') return { type: 'link', tag: `print:${paramValues[paramIdx]}` };
-            } else if (frag.startsWith('[')) {
-                return { type: 'link', tag: frag.slice(1, -1) };
+                if (paramType === 'number') return [{ type: 'value', text: `${paramValues[paramIdx]}` }];
+                if (paramType === 'print') return [{ type: 'link', tag: `print:${paramValues[paramIdx]}` }];
             }
-            return { type: 'text', text: frag };
+            return parseText(frag);
         });
         return {
             title: info.name,
@@ -168,13 +183,24 @@ export function getEntryData(entry: Entry | null, ruleset: RulesetId): EntryData
             description: join<EntrySegment>(segmentParts, { type: 'break' }),
         };
     }
-    return null;
+
+    const page = getPage(entry);
+    if (!page) return null;
+    const description = parseText(page.description);
+    if (entry.type === 'tribe') {
+        const members = entries(rulesets[ruleset].prints).filter(([, print]) => print.tribes?.some(tribe => tribe === entry.id));
+        members.forEach(([id], i) => description.push(
+            i ? { type: 'text', text: ', ' } : { type: 'break' },
+            { type: 'link', tag: `print:${id}` },
+        ));
+    }
+    return { title: page.title, description };
 }
 
 export function isEntryValid(entry: Entry) {
-    if (entry.type === 'base') return BASE_ENTRIES.includes(entry.id);
     if (entry.type === 'sigil') return isSigil(entry.id);
     if (entry.type === 'print') return Object.values(rulesets).some(({ prints }) => !!prints[entry.id]);
+    return !!getPage(entry);
 }
 
 export function getEntryTagDisplay(ruleset: RulesetId, entryTag: string) {

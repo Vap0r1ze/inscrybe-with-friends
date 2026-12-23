@@ -36,11 +36,29 @@
     justify-content: center;
     align-items: center;
     padding: 0 8em 0 4em;
+    /* As wide as a sigil, so text starts in the same place next to smaller icons */
+    min-width: 29em;
+}
+
+/* Wraps after two icons */
+.icons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1em;
+    max-width: 25em;
 }
 
 .title {
     grid-area: title;
+    display: flex;
+    align-items: baseline;
+    gap: 4em;
     color: var(--flow);
+}
+
+.kind {
+    color: var(--flow-light);
 }
 
 .description {

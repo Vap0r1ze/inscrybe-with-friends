@@ -164,7 +164,7 @@ export const resourceSigils = {
     }),
     activatedSacrificeDraw: defineSigil({
         name: 'True Scholar',
-        description: '[activate|Activate]: If you have a Blue [mox|gem], destroy this card to draw 3 cards.',
+        description: '[activate|Activate]: If you have a Blue [mox|gem], destroy this card to draw {0} cards.',
         params: ['number'],
         runAs: 'played',
         canActivate: (fight, [side]) => hasBlueGem(fight, side),
