@@ -8,11 +8,14 @@ import { Sprite } from '../sprites/Sprite';
 import { useBattleSheet } from '@/hooks/useBattleTheme';
 
 import { useReplay } from './ReplayContext';
+import { useWatching } from './WatchContext';
+import { PlayerPlates } from './ui/PlayerPlates';
 import { Text } from '../ui/Text';
 import classNames from 'classnames';
 
 export const LeftInfo = memo(function LeftInfo() {
     const replay = useReplay();
+    const watching = useWatching();
     const turnSide = useFight(fight => fight.turn.side);
     const battleTheme = useBattleSheet();
     const { enabled, hammering, ringBell, toggleHammer } = useTurnButtons();
@@ -26,7 +29,7 @@ export const LeftInfo = memo(function LeftInfo() {
                     <Text size={12} className={styles.nameText}>{replay.names[side]}</Text>
                     {turnSide === side && <Text>Their turn</Text>}
                 </div>)}
-            </div> : <>
+            </div> : watching ? <PlayerPlates className={styles.plates} /> : <>
                 <SpriteButton className={styles.button} sheet={battleTheme} name="bell" disabled={!enabled} onClick={ringBell} />
                 <SpriteButton className={styles.button} sheet={battleTheme} name="hammer" disabled={!enabled} selected={hammering} onClick={toggleHammer} />
             </>}

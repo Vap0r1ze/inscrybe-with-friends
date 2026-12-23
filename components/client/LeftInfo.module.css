@@ -68,3 +68,8 @@
 .name > :last-child:not(:first-child) {
     flex: none;
 }
+
+.plates {
+    width: 110em;
+    height: 60em;
+}

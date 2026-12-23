@@ -36,19 +36,6 @@
     inset: 0;
 }
 
-.watching {
-    position: absolute;
-    top: 2em;
-    left: 50%;
-    transform: translateX(-50%);
-    padding: 2em 4em;
-    background: var(--flow);
-    color: var(--ui);
-    border: 1em solid var(--ui-dark);
-    pointer-events: none;
-    white-space: nowrap;
-}
-
 .claim {
     display: flex;
     align-items: center;
