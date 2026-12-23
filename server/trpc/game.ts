@@ -15,7 +15,7 @@ import { logger } from '../logger';
 import { SPECTATOR_SIDE, endGame, playMove, withGameLock } from '../games';
 import { startBotTurn } from '../bots';
 
-const publicUser = { select: { id: true, name: true, image: true } } as const;
+const publicUser = { select: { id: true, name: true } } as const;
 
 const HISTORY_PAGE = 20;
 

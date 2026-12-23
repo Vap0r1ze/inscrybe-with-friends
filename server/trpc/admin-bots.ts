@@ -3,7 +3,9 @@ import { upperFirst } from 'lodash';
 import { TRPCError } from '@trpc/server';
 import { adminProcedure, router } from '.';
 import { prisma } from '../db';
+import { saveAvatar } from '../avatar';
 import { shareDeck } from '../decks';
+import { isUploadedAvatar } from '@/lib/avatars';
 import { DECK_THEMES, DeckTheme, draftDeck, randomDeck } from '@/lib/bot/decks';
 import { getDraftNoise } from '@/lib/bot/levels';
 import { zBotSettings } from '@/lib/bot/settings';
@@ -26,12 +28,13 @@ export const adminBotRouter = router({
     list: adminProcedure
         .query(async () => {
             const bots = await prisma.bot.findMany({
-                include: { user: { select: { name: true, decks: { orderBy: { createdAt: 'asc' } } } } },
+                include: { user: { select: { name: true, image: true, decks: { orderBy: { createdAt: 'asc' } } } } },
                 orderBy: { user: { createdAt: 'asc' } },
             });
             return bots.map(({ userId, enabled, ruleset, settings, user }) => ({
                 id: userId,
                 name: user.name,
+                image: user.image,
                 enabled,
                 ruleset,
                 settings,
@@ -46,18 +49,21 @@ export const adminBotRouter = router({
             enabled: z.boolean(),
             ruleset: z.enum(RULESET_IDS),
             settings: zBotSettings,
+            /** A newly picked avatar. Left out, the bot keeps the one it has. */
+            avatar: z.string().refine(isUploadedAvatar, 'That picture can\'t be used').optional(),
         }))
-        .mutation(async ({ input: { id, name, ...bot } }) => {
+        .mutation(async ({ input: { id, name, avatar, ...bot } }) => {
             if (id) {
                 // Goes through the bot, so this can never rename a person
                 await prisma.bot.update({ where: { userId: id }, data: { ...bot, user: { update: { name } } } });
+                if (avatar) await saveAvatar(id, avatar);
                 return { id };
             }
             const count = await prisma.bot.count();
             const user = await prisma.user.create({
                 data: {
                     name,
-                    image: `https://cdn.discordapp.com/embed/avatars/${count % AVATARS}.png`,
+                    image: avatar ?? `https://cdn.discordapp.com/embed/avatars/${count % AVATARS}.png`,
                     bot: { create: bot },
                 },
             });

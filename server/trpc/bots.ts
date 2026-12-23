@@ -15,7 +15,7 @@ export const botRouter = router({
         .query(async () => {
             const bots = await prisma.bot.findMany({
                 where: { enabled: true },
-                select: { ruleset: true, settings: true, user: { select: { id: true, name: true, image: true } } },
+                select: { ruleset: true, settings: true, user: { select: { id: true, name: true } } },
                 orderBy: { user: { name: 'asc' } },
             });
             return sortBy(bots, ({ settings }) => getLevelRank(settings))

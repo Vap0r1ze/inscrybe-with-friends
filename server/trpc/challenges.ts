@@ -18,7 +18,7 @@ const MAX_OPEN = 3;
 const CODE_LENGTH = 5;
 
 const zCode = z.string().regex(/^[A-Z0-9]{1,16}$/);
-const publicUser = { id: true, name: true, image: true } as const;
+const publicUser = { id: true, name: true } as const;
 
 async function newCode() {
     for (;;) {

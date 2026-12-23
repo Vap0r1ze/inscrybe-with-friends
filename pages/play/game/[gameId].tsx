@@ -148,7 +148,7 @@ function GameView({ gameId }: { gameId: string }) {
     </div>;
 }
 
-type Player = { id: string; name: string; image: string; side: 'player' | 'opposing' };
+type Player = { id: string; name: string; side: 'player' | 'opposing' };
 
 function ResultPanel({ gameId, message, players, side, onBack }: {
     gameId: string;

@@ -80,7 +80,7 @@ export default function ChallengePage() {
     </div>;
 }
 
-type User = { id: string; name: string; image: string };
+type User = { id: string; name: string };
 
 function Versus({ left, right }: { left?: User | null; right?: User | null }) {
     return <div className={styles.versus}>

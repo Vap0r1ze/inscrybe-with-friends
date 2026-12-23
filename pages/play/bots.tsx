@@ -1,6 +1,6 @@
 import styles from './bots.module.css';
 import classNames from 'classnames';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { upperFirst, xor } from 'lodash';
 import { Button } from '@/components/inputs/Button';
 import { rangeSheet } from '@/components/inputs/Range';
@@ -9,6 +9,7 @@ import { Sprite } from '@/components/sprites/Sprite';
 import { Avatar } from '@/components/ui/Avatar';
 import { Box } from '@/components/ui/Box';
 import { Text } from '@/components/ui/Text';
+import { readAvatar } from '@/lib/avatars';
 import { DECK_THEMES, DeckTheme } from '@/lib/bot/decks';
 import { BOT_LEVELS, BotLevel, getLevelName } from '@/lib/bot/levels';
 import type { BotSettings } from '@/lib/bot/search';
@@ -17,7 +18,12 @@ import { Spritesheets } from '@/lib/spritesheets';
 import { RouterOutputs, trpc } from '@/lib/trpc';
 
 type Bot = RouterOutputs['adminBots']['list'][number];
-type Draft = Pick<Bot, 'name' | 'enabled' | 'settings' | 'ruleset'> & { id?: string };
+type Draft = Pick<Bot, 'name' | 'enabled' | 'settings' | 'ruleset'> & {
+    id?: string;
+    image?: string;
+    /** A newly picked avatar that isn't saved yet. */
+    avatar?: string;
+};
 
 const NEW_BOT: Draft = { name: '', enabled: false, settings: BOT_LEVELS.normal, ruleset: RULESET_IDS[0] };
 
@@ -39,7 +45,7 @@ export default function Bots() {
             <Text size={16}>Bots</Text>
             {bots.data.map(bot => (
                 <Button key={bot.id} className={classNames(styles.bot, { [styles.picked]: bot.id === current?.id })} onClick={() => setSelected(bot.id)}>
-                    <Avatar name={bot.name} userId={bot.id} size={18} />
+                    <Avatar name={bot.name} src={bot.image} size={18} />
                     <span className={styles.botText}>
                         <Text fit>{bot.name}</Text>
                         <Text size={8}>{getLevelName(bot.settings)}, {bot.enabled ? 'on' : 'off'}</Text>
@@ -71,19 +77,26 @@ function BotEditor({ bot, onSaved, onDecksChanged }: {
     const change = (changes: Partial<Draft>) => setDraft(draft => ({ ...draft, ...changes }));
     const setting = <K extends keyof BotSettings>(key: K) => (value: BotSettings[K]) => change({ settings: { ...draft.settings, [key]: value } });
 
-    const save = trpc.adminBots.save.useMutation({ onSuccess: ({ id }) => onSaved(id) });
+    const save = trpc.adminBots.save.useMutation({
+        onSuccess: ({ id }, { avatar }) => {
+            change({ avatar: undefined });
+            // The browser would keep showing the old picture on other pages for a while
+            if (avatar) fetch(`/api/avatar/${id}`, { cache: 'reload' }).catch(() => {});
+            onSaved(id);
+        },
+    });
     const draftDeck = trpc.adminBots.draftDeck.useMutation({ onSuccess: onDecksChanged });
     const deleteDeck = trpc.adminBots.deleteDeck.useMutation({ onSuccess: onDecksChanged });
     const error = save.error ?? draftDeck.error ?? deleteDeck.error;
 
-    const { name, enabled, settings, ruleset } = draft;
-    const isDirty = !bot || (['name', 'enabled', 'settings', 'ruleset'] as const)
+    const { name, enabled, settings, ruleset, avatar } = draft;
+    const isDirty = !bot || !!avatar || (['name', 'enabled', 'settings', 'ruleset'] as const)
         .some(key => JSON.stringify(draft[key]) !== JSON.stringify(saved[key]));
     const level = getLevelName(settings);
     const levels = Object.keys(BOT_LEVELS).map((id): [string, string] => [id, upperFirst(id)]);
 
     const onSave = () => {
-        if (isRulesetId(ruleset)) save.mutate({ id: bot?.id, name, enabled, settings, ruleset });
+        if (isRulesetId(ruleset)) save.mutate({ id: bot?.id, name, enabled, settings, ruleset, avatar });
     };
 
     return <Box className={classNames(styles.panel, styles.editor)}>
@@ -97,6 +110,7 @@ function BotEditor({ bot, onSaved, onDecksChanged }: {
             <Text>Name</Text>
             <input className={styles.name} value={name} maxLength={32} onChange={event => change({ name: event.target.value })} />
         </label>
+        <AvatarPicker name={name} image={avatar ?? saved.image} onPick={avatar => change({ avatar })} />
         <div className={styles.row}>
             <Text>Can be played against</Text>
             <Button className={classNames(styles.button, { [styles.dark]: enabled })} onClick={() => change({ enabled: !enabled })}>
@@ -149,6 +163,48 @@ function BotEditor({ bot, onSaved, onDecksChanged }: {
         </Button></>}
         {error && <Text className={styles.error}>{error.message}</Text>}
     </Box>;
+}
+
+function AvatarPicker({ name, image, onPick }: {
+    name: string;
+    image?: string;
+    onPick: (avatar: string) => void;
+}) {
+    const input = useRef<HTMLInputElement>(null);
+    const [failed, setFailed] = useState(false);
+
+    const onFile = async (file?: File) => {
+        if (!file) return;
+        try {
+            onPick(await readAvatar(file));
+            setFailed(false);
+        } catch {
+            setFailed(true);
+        }
+    };
+
+    return <>
+        <div className={styles.row}>
+            <Text>Avatar</Text>
+            <span className={styles.group}>
+                <Avatar name={name} src={image} size={28} />
+                <Button className={styles.button} onClick={() => input.current?.click()}><Text>Upload</Text></Button>
+            </span>
+            <input
+                ref={input}
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                aria-label="Avatar"
+                hidden
+                onChange={event => {
+                    onFile(event.target.files?.[0]);
+                    // So picking the same file again still counts as a change
+                    event.target.value = '';
+                }}
+            />
+        </div>
+        {failed && <Text className={styles.error}>Couldn&apos;t read that file as a picture</Text>}
+    </>;
 }
 
 /** Copies a deck's share code, and shows it in case the browser won't let it. */
