@@ -5,6 +5,7 @@ import { trpc } from '@/lib/trpc';
 import { Avatar } from '../ui/Avatar';
 import { Text } from '../ui/Text';
 import { Settings } from './Settings';
+import { RulebookButton } from './RulebookButton';
 import { Breadcrumbs } from './Breadcrumbs';
 import { DiscordPopup } from './popups/DiscordPopup';
 import { Fullscreen } from './Fullscreen';
@@ -32,6 +33,7 @@ export function Navbar({ className }: NavbarProps) {
             <Text size={12} className={styles.userName}>{user.name}</Text>
         </div>}
         {isGamePage(router.pathname) && <Fullscreen />}
+        <RulebookButton />
         <Settings />
         <DiscordPopup />
     </div>;

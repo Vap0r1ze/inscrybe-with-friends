@@ -45,3 +45,10 @@
     color: var(--ui-dark);
     text-align: center;
 }
+
+/* Phones: no room for it next to the opponent's name in a game, where holding a card opens the rulebook */
+@media (max-width: 600px) {
+    .modalButton.wideOnly {
+        display: none;
+    }
+}

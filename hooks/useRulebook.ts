@@ -35,7 +35,10 @@ export type EntryData = {
     title: string;
     description: EntrySegment[];
 };
-const ENTRY_TYPES = ['base', 'sigil', 'print', 'tribe', 'stat'] as const;
+const ENTRY_TYPES = ['base', 'sigil', 'print', 'tribe', 'stat', 'index'] as const;
+/** Tabs of the list of every page, opened as `index:rules`. */
+export const INDEX_TABS = ['rules', 'sigils', 'cards'] as const;
+export type IndexTab = typeof INDEX_TABS[number];
 const ENTRY_PATTERN = /(?:(?<type>\w+):)?(?<id>\w+)(?:\|(?<text>[\w ]+))?/;
 const PAGES: Partial<Record<Entry['type'], Partial<Record<string, RulebookPage>>>> = {
     base: basePages,
@@ -47,8 +50,11 @@ interface RulebookStore {
     entry: Entry | null;
     /** Pages opened before this one since the rulebook was opened, newest last. */
     history: Entry[];
+    /** How far down each tab of the list was scrolled. */
+    indexScroll: Partial<Record<IndexTab, number>>;
     currentRuleset: RulesetId;
     open(entry: Entry): void;
+    showTab(tab: IndexTab): void;
     back(): void;
     close(): void;
 }
@@ -57,19 +63,21 @@ export const useRulebook = create<RulebookStore>(
     (set, get) => ({
         entry: null,
         history: [],
+        indexScroll: {},
         currentRuleset: RULESET_IDS[0],
         open: (entry) => set(({ entry: current, history }) => {
             if (!current) return { entry };
             if (current.type === entry.type && current.id === entry.id) return {};
             return { entry, history: [...history, current] };
         }),
+        showTab: (tab) => set({ entry: { type: 'index', id: tab } }),
         back: () => {
             const { history } = get();
             if (!history.length) return;
             triggerSound('rulebookFlip');
             set({ entry: history.at(-1), history: history.slice(0, -1) });
         },
-        close: () => set({ entry: null, history: [] }),
+        close: () => set({ entry: null, history: [], indexScroll: {} }),
     }),
 );
 
@@ -211,6 +219,8 @@ export function getEntryData(entry: Entry | null, ruleset: RulesetId): EntryData
         };
     }
 
+    if (entry.type === 'index') return { title: 'Rulebook', description: [] };
+
     const page = getPage(entry);
     if (!page) return null;
     const description = parseText(page.description);
@@ -227,6 +237,7 @@ export function getEntryData(entry: Entry | null, ruleset: RulesetId): EntryData
 export function isEntryValid(entry: Entry) {
     if (entry.type === 'sigil') return isSigil(entry.id);
     if (entry.type === 'print') return Object.values(rulesets).some(({ prints }) => !!prints[entry.id]);
+    if (entry.type === 'index') return INDEX_TABS.includes(entry.id as IndexTab);
     return !!getPage(entry);
 }
 

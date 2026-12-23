@@ -1,5 +1,5 @@
 import styles from './Rulebook.module.css';
-import { Entry, EntrySegment, getEntryTagDisplay, openInRulebook, useEntryData, useRulebook } from '@/hooks/useRulebook';
+import { Entry, EntrySegment, IndexTab, getEntryTagDisplay, openInRulebook, parseEntryTag, useEntryData, useRulebook } from '@/hooks/useRulebook';
 import { Text } from './ui/Text';
 import classNames from 'classnames';
 import { Button } from './inputs/Button';
@@ -7,6 +7,7 @@ import { SigilButton } from './inputs/SigilButton';
 import { Sprite } from './sprites/Sprite';
 import { Spritesheets } from '@/lib/spritesheets';
 import { CardSprite } from './sprites/CardSprite';
+import { RulebookIndex } from './RulebookIndex';
 import { RulesetId, rulesets } from '@/lib/defs/prints';
 import { useBattleSheet } from '@/hooks/useBattleTheme';
 import { memo, useEffect } from 'react';
@@ -54,11 +55,14 @@ export function Rulebook() {
                         {canGoBack && <Button className={styles.navButton} title="Back" onClick={useRulebook.getState().back}>
                             <Sprite sheet={Spritesheets.icons} name="back" />
                         </Button>}
+                        {entry.type !== 'index' && <Button className={styles.navButton} title="All pages" onClick={() => openInRulebook(`index:${indexTabOf(entry)}`)}>
+                            <Sprite sheet={Spritesheets.icons} name="list" />
+                        </Button>}
                         <Button className={styles.navButton} title="Close" onClick={useRulebook.getState().close}>
                             <Sprite sheet={Spritesheets.icons} name="close" />
                         </Button>
                     </div>
-                    <div className={styles.description}>
+                    {entry.type === 'index' ? <RulebookIndex tab={entry.id as IndexTab} ruleset={ruleset} /> : <div className={styles.description}>
                         <Text className={styles.body}>
                             {entryData.description.map((segment, i, segments) => (
                                 // A quote already ends its line
@@ -67,13 +71,20 @@ export function Rulebook() {
                                     : <EntrySeg key={i} ruleset={ruleset} segment={segment} />
                             ))}
                         </Text>
-                    </div>
+                    </div>}
                 </> : (
                     <Text>Missing Entry ({ entry.id })</Text>
                 )}
             </div>
         </motion.div>}
     </AnimatePresence>;
+}
+
+/** The tab of the list that a page is in. */
+function indexTabOf(entry: Entry): IndexTab {
+    if (entry.type === 'sigil') return 'sigils';
+    if (entry.type === 'print') return 'cards';
+    return 'rules';
 }
 
 function EntrySeg({ segment, ruleset }: { ruleset: RulesetId, segment: EntrySegment }) {
@@ -100,25 +111,33 @@ const RESOURCE_ICONS: Partial<Record<string, string[]>> = {
 };
 
 const EntryDisplay = memo(function EntryDisplay({ ruleset, entry }: { ruleset: RulesetId, entry: Entry }) {
-    const battleSheet = useBattleSheet();
-    const display = (() => {
-        if (entry.type === 'sigil') {
-            const sigil = entry.id;
-            return sigil.startsWith('activated')
-                ? <SigilButton sigil={sigil} />
-                : <Sprite sheet={Spritesheets.sigils} name={sigil} />;
-        }
-        if (entry.type === 'print') {
-            const print = rulesets[ruleset].prints[entry.id];
-            if (!print) return null;
-            return <CardSprite print={print} />;
-        }
-        if (entry.type === 'stat') return <Sprite sheet={Spritesheets.statIcons} name={entry.id} />;
-        const icons = entry.type === 'base' && RESOURCE_ICONS[entry.id];
-        if (icons) return <div className={styles.icons}>
-            {icons.map(name => <Sprite key={name} sheet={battleSheet} name={name} />)}
-        </div>;
-    })();
-
+    const display = useEntryIcon(entry, ruleset);
     return display ? <div className={styles.display}>{display}</div> : null;
 });
+
+/** A page's picture on its own, for the list of pages. */
+export const EntryIcon = memo(function EntryIcon({ ruleset, tag }: { ruleset: RulesetId, tag: string }) {
+    return useEntryIcon(parseEntryTag(tag), ruleset);
+});
+
+function useEntryIcon(entry: Entry | null, ruleset: RulesetId) {
+    const battleSheet = useBattleSheet();
+    if (!entry) return null;
+    if (entry.type === 'sigil') {
+        const sigil = entry.id;
+        return sigil.startsWith('activated')
+            ? <SigilButton sigil={sigil} />
+            : <Sprite sheet={Spritesheets.sigils} name={sigil} />;
+    }
+    if (entry.type === 'print') {
+        const print = rulesets[ruleset].prints[entry.id];
+        if (!print) return null;
+        return <CardSprite print={print} />;
+    }
+    if (entry.type === 'stat') return <Sprite sheet={Spritesheets.statIcons} name={entry.id} />;
+    const icons = entry.type === 'base' && RESOURCE_ICONS[entry.id];
+    if (icons) return <div className={styles.icons}>
+        {icons.map(name => <Sprite key={name} sheet={battleSheet} name={name} />)}
+    </div>;
+    return null;
+}
