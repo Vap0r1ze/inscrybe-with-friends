@@ -6,7 +6,7 @@ import { TRPCError } from '@trpc/server';
 import { prisma } from '../db';
 
 const privateChannels = entries({
-    lobby: 'lobby@{id}',
+    game: 'game@{id}',
 }).map(([name, pattern]) => ({
     name,
     pattern: new RegExp(`^private-${pattern
@@ -27,14 +27,11 @@ export const pusherRouter = router({
 
             // Auth checks
             switch (channel.name) {
-                case 'lobby': {
-                    const [, lobbyId] = match;
-                    const lobby = await prisma.lobby.findFirst({ where: {
-                        id: lobbyId,
-                        // TODO: !invite_only || playership.some
-                        // playerships: { some: { userId: ctx.session.user.id } },
-                    } });
-                    if (!lobby) throw new TRPCError({ code: 'BAD_REQUEST', message: 'Lobby not found' });
+                // Anyone signed in can watch a game
+                case 'game': {
+                    const [, gameId] = match;
+                    const game = await prisma.game.findFirst({ where: { id: gameId } });
+                    if (!game) throw new TRPCError({ code: 'BAD_REQUEST', message: 'Game not found' });
                 }
             }
 

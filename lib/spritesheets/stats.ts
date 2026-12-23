@@ -15,3 +15,16 @@ export const StatSprites: Spritesheet = {
         moxes: [4, 0],
     },
 };
+
+/** The same symbols cut to their edges: on cards they line up with the numbers, which leaves the short ones low in their tile. */
+export const StatIconSprites: Spritesheet = {
+    path: StatSprites.path,
+    size: StatSprites.size,
+    sprites: {
+        hand: [1, 8, 8, 6],
+        mirror: [12, 1, 6, 13],
+        bells: [23, 8, 7, 6],
+        ants: [34, 2, 6, 12],
+        moxes: [45, 8, 7, 6],
+    },
+};

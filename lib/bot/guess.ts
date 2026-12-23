@@ -1,0 +1,84 @@
+import { memoize } from 'lodash';
+import { RulesetId, rulesets } from '../defs/prints';
+import { Card, getSideDeckPrintIds, initCardFromPrint } from '../engine/Card';
+import { DeckCards } from '../engine/Deck';
+import { FIGHT_SIDES, Fight, FightSide } from '../engine/Fight';
+import { FightHost, copyFight } from '../engine/Host';
+import { oppositeSide } from '../engine/utils';
+import { clone, shuffle } from '../utils';
+import { SeatView } from './view';
+
+/** Returns numbers from 0 up to 1, like Math.random. */
+export type Rand = () => number;
+
+export const pickOne = <T>(list: readonly T[], rand: Rand): T => list[Math.floor(rand() * list.length)];
+
+// What the opponent's piles are assumed to hold. Players can't see each other's pile sizes.
+const GUESSED_PILES = { main: 10, side: 5 };
+/** How often a card in the opponent's hand is assumed to come from their side deck. */
+const SIDE_CARD_CHANCE = 0.35;
+
+// Remembered, since bots guess before every move
+const getSideCards = memoize((ruleset: RulesetId) => (
+    Object.values(rulesets[ruleset].sideDecks).map(sideDeck => getSideDeckPrintIds(sideDeck)[0])
+));
+/** Cards that are free or have one of these costs, or every card without any. `costs` is a list like "blood,bone". */
+const getPool = memoize((ruleset: RulesetId, costs: string) => {
+    const { prints } = rulesets[ruleset];
+    const types: string[] = costs ? costs.split(',') : [];
+    return Object.keys(prints).filter(id => {
+        const { banned, cost } = prints[id];
+        return !banned && (!cost || !types.length || types.includes(cost.type));
+    });
+}, (ruleset, costs) => `${ruleset}:${costs}`);
+
+/**
+ * A whole game that fits what this seat can see: the opponent's cards, both pile orders and all future dice are
+ * made up. Bots plan on these instead of the real game.
+ */
+export function guessHost<Side extends FightSide>({ side, fight: seen, left, pending }: SeatView<Side>, rand: Rand): FightHost {
+    const { prints } = rulesets[seen.opts.ruleset];
+    // The opponent's half is missing until it's filled in below
+    const fight = copyFight(seen) as Fight<FightSide>;
+    const them = oppositeSide(side);
+
+    const theirCards = fight.field[them].flatMap(card => card ? [card.print] : []);
+    const sideCards = getSideCards(seen.opts.ruleset);
+    const theirSideCard = theirCards.find(id => sideCards.includes(id)) ?? pickOne(sideCards, rand);
+    // Most decks stick to a cost or two, so cards like the ones on their board are likelier
+    const costs = new Set(theirCards.flatMap(id => prints[id].cost?.type ?? []));
+    const pool = getPool(seen.opts.ruleset, [...costs].sort().join());
+    // Starvation is only dealt to a player whose opponent has run out of cards
+    const ranOut = (fight.players[side].starvations ?? 0) > 0;
+    const theirDeck: DeckCards = ranOut ? { main: [], side: [] } : {
+        main: Array.from({ length: GUESSED_PILES.main }, () => pickOne(pool, rand)),
+        side: Array(GUESSED_PILES.side).fill(theirSideCard),
+    };
+
+    fight.decks[them] = theirDeck;
+    fight.players[them].deckSizes = { main: theirDeck.main.length, side: theirDeck.side.length };
+    fight.hands[them] = Array.from({ length: fight.players[them].handSize }, () => (
+        initCardFromPrint(prints, rand() < SIDE_CARD_CHANCE ? theirSideCard : pickOne(pool, rand))
+    ));
+    // Known to be mid-play, but not with which card
+    fight.mustPlay[them] = null;
+
+    const order = (idxs: number[]) => shuffle(idxs.slice(), `${rand()}`);
+    const cards: (Card | null)[] = FIGHT_SIDES.flatMap(s => [...fight.field[s], ...fight.hands[s]]);
+    return {
+        fight,
+        decks: {
+            [side]: { main: order(left.main), side: order(left.side) },
+            [them]: { main: theirDeck.main.map((_, i) => i), side: theirDeck.side.map((_, i) => i) },
+        } as FightHost['decks'],
+        backlog: pending ? clone(pending.backlog) : [],
+        nextUid: Math.max(-1, ...cards.map(card => card?.uid ?? -1)) + 1,
+        waitingFor: pending && {
+            ...clone({ event: pending.event, sigil: pending.sigil }),
+            side,
+            req: clone(seen.waitingFor!.req),
+        },
+        seed: `guess:${rand()}`,
+        rolls: 0,
+    };
+}

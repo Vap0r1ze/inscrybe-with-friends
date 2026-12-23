@@ -18,6 +18,7 @@ yarn-debug.log*
 yarn-error.log*
 
 # local dev files
+.env
 .env*.local
 dump.rdb
 prisma/dev.db
@@ -32,3 +33,4 @@ screenshots/
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+

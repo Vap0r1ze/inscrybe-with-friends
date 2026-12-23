@@ -1,6 +1,8 @@
 import { NextAuthConfig } from 'next-auth';
 import { adapter } from './adapter';
-import { provider } from './provider';
+import { getDiscordImage, provider } from './provider';
+import { DiscordProfile } from './types';
+import { saveAvatar } from '@/server/avatar';
 
 export const authConfig: NextAuthConfig = {
     providers: [
@@ -17,11 +19,20 @@ export const authConfig: NextAuthConfig = {
             }
             return true;
         },
+        // Auth.js passes the stored session here, sessionToken included. Return only
+        // what the client needs, so the token never reaches the browser.
         session({ session, user }: any) {
-            if (session.user) {
-                session.user.id = user.id;
-            }
-            return session;
+            return {
+                user: { id: user.id, name: user.name, image: user.image },
+                expires: session.expires,
+            };
+        },
+    },
+    events: {
+        // Auth.js only saves the profile when the account is created, so keep the avatar current here
+        signIn: async ({ user, account, profile }) => {
+            if (account?.provider !== 'discord' || !profile || !user.id) return;
+            await saveAvatar(user.id, getDiscordImage(profile as unknown as DiscordProfile));
         },
     },
     pages: {

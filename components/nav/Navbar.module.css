@@ -3,18 +3,41 @@
     align-items: center;
     gap: 8em;
     padding: 0 8em;
+    /* The right side starts on a whole game pixel */
+    padding-right: calc(8em + mod(100%, 1em));
     border-bottom: 1em solid var(--ui-dark);
 }
 
 .logo {
+    composes: clickable from '../../styles/cursors.module.css';
+    flex: none;
     width: 16em;
     height: 16em;
     background: url(/icon.png) no-repeat center / 100% 100%;
     image-rendering: pixelated;
+    /* An even height centered in the odd bar lands on a half game pixel: this makes it whole */
+    margin-top: 1em;
 }
 
 .user {
     display: flex;
     align-items: center;
     gap: 4em;
+    margin-top: 1em;
+}
+
+.user .userName {
+    /* A whole number of game pixels (the text is 12em) */
+    width: calc-size(max-content, round(up, size, 1em / 12));
+}
+
+@media (max-width: 600px) {
+    .nav {
+        gap: 4em;
+    }
+
+    /* Phones show only the avatar (doubled class to beat Text's own display rule) */
+    .user .userName {
+        display: none;
+    }
 }

@@ -1,10 +1,12 @@
 import { isLocalDevelopment } from '@/lib/environment';
 import { localUsers } from '@/lib/local-users';
 import { signIn } from 'next-auth/react';
+import { useRouter } from 'next/router';
 import { useEffect, useState } from 'react';
 import styles from './signin.module.css';
 import { Button } from '@/components/inputs/Button';
 import { Avatar } from '@/components/ui/Avatar';
+import { SignInError } from '@/components/SignInError';
 import { Box } from '@/components/ui/Box';
 import { Text } from '@/components/ui/Text';
 
@@ -12,10 +14,16 @@ export default function SignIn() {
     const [pendingUser, setPendingUser] = useState<string>();
     const [error, setError] = useState<string>();
 
-    useEffect(() => {
-        if (!isLocalDevelopment) signIn('discord', { callbackUrl: '/auth/success' });
-    }, []);
+    const router = useRouter();
+    // Auth.js comes back here when Discord sign-in fails. Starting over right away would trap players who cancelled
+    const errorCode = typeof router.query.error === 'string' ? router.query.error : null;
 
+    useEffect(() => {
+        if (isLocalDevelopment || !router.isReady || errorCode) return;
+        signIn('discord', { callbackUrl: '/auth/success' });
+    }, [router.isReady, errorCode]);
+
+    if (errorCode) return <SignInError code={errorCode} />;
     if (!isLocalDevelopment) return null;
 
     const selectUser = async (userId: string) => {

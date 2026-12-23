@@ -1,0 +1,117 @@
+.page {
+    display: flex;
+    align-items: flex-start;
+    gap: 8em;
+    width: 344em;
+    max-width: calc(100% - 16em);
+    margin: 16em auto;
+}
+
+.page .panel {
+    margin: 0;
+    padding: 8em;
+    gap: 5em;
+}
+
+.page .list {
+    flex: none;
+    width: 100em;
+}
+
+.page .editor {
+    flex: 1;
+    min-width: 0;
+}
+
+.row,
+.group {
+    display: flex;
+    align-items: center;
+    gap: 4em;
+}
+
+.row {
+    justify-content: space-between;
+}
+
+.page .bot {
+    justify-content: flex-start;
+    gap: 4em;
+    padding: 2em;
+}
+
+.page .bot.picked,
+.page .dark {
+    background: var(--flow);
+    color: var(--ui);
+}
+
+.botText {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1em;
+    text-align: left;
+}
+
+.page .button {
+    height: 15em;
+    padding: 0 5em;
+}
+
+.page .step {
+    width: 14em;
+    height: 13em;
+    padding: 0;
+}
+
+.page .icon {
+    width: 17em;
+    height: 15em;
+    padding: 0;
+}
+
+.stepIcon {
+    margin-top: 1em;
+}
+
+.value {
+    width: 28em;
+    display: flex;
+    justify-content: center;
+}
+
+/* Like Select's text box */
+.name {
+    all: unset;
+    composes: typing from '../../styles/cursors.module.css';
+    box-sizing: border-box;
+    width: 8.5em;
+    padding: 0 0.25em;
+    font-size: 12em;
+    border: calc(1em / 12) solid var(--flow);
+}
+
+.muted {
+    color: var(--ui-dark);
+}
+
+.error {
+    color: var(--blood-dark);
+}
+
+@media (max-width: 600px) {
+    .page {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4em;
+        width: auto;
+        max-width: calc(100% - 8em);
+        margin: 4em auto;
+    }
+
+    .page .list {
+        width: auto;
+    }
+}

@@ -1,7 +1,9 @@
 import styles from './Client.module.css';
 import { ErrorBoundary, FallbackProps } from 'react-error-boundary';
 import { ClientContext, animationDurations, useClientStore } from '@/hooks/useClientStore';
-import { CSSProperties, memo, useEffect } from 'react';
+import { useReducedMotion, useSettingsStore } from '@/hooks/useSettings';
+import { MotionConfig } from 'motion/react';
+import { CSSProperties, ReactNode, memo, useEffect, useMemo } from 'react';
 import { Box } from '../ui/Box';
 import { Text } from '../ui/Text';
 import { Board } from './Board';
@@ -12,56 +14,103 @@ import { DebugEvents, DebugInfo } from './Debug';
 import { NSlice } from '../ui/NSlice';
 import { useBattleSheet } from '@/hooks/useBattleTheme';
 import classNames from 'classnames';
+import { OpponentStrip, PlayerStrip } from './mobile/Strips';
+import { useReplay } from './ReplayContext';
+import { Piles } from './ui/Piles';
+import { HiddenHand } from './ui/HiddenHand';
+import { DeckNameContext } from './DeckNameContext';
 
 export interface ClientProps {
     id: string
     className?: string
     debug?: boolean
+    /** Name of the viewing player's deck, if known (shown over Hoarder's deck on phones). */
+    deckName?: string | null
+    /** Treat the player as asking for reduced motion, whatever their settings say. */
+    forceReducedMotion?: boolean
+    /** The game is over: stop asking the player to draw. */
+    ended?: boolean
+    /** Shown along the top of the hand. */
+    notice?: ReactNode
 }
-export const Client = memo(function Client({ id, className, debug }: ClientProps) {
+export const Client = memo(function Client({ id, className, debug, deckName = null, forceReducedMotion = false, ended = false, notice }: ClientProps) {
+    const replay = useReplay();
     const battleTheme = useBattleSheet();
-    const client = useClientStore(state => state.clients[id]);
+    // Only what this component draws: children subscribe to their own parts of the client
+    const hasClient = useClientStore(state => !!state.clients[id]);
+    const lanes = useClientStore(state => state.clients[id]?.fight.opts.lanes);
+    const error = useClientStore(state => state.clients[id]?.errors[0]);
 
     const onDismissError = () => {
         useClientStore.getState().setClient(id, client => ({ ...client, errors: client.errors.slice(1) }));
     };
 
-    const animationVars: Record<string, string> = {};
-    for (const [key, value] of Object.entries(animationDurations)) {
-        animationVars[`--event-${key}-duration`] = `${value}s`;
-    }
+    const settingsSpeed = useSettingsStore(state => state.animationSpeed);
+    const speed = useClientStore(state => state.clients[id]?.speed) ?? settingsSpeed;
+    const reducedMotion = useReducedMotion() || forceReducedMotion;
+    const animationVars = useMemo(() => {
+        const vars: Record<string, string> = {};
+        const safeSpeed = Number.isFinite(speed) && speed > 0 ? speed : 1;
+        for (const [key, value] of Object.entries(animationDurations)) {
+            // CSS transitions only move things, so reduced motion snaps them.
+            vars[`--event-${key}-duration`] = reducedMotion ? '0s' : `${value / safeSpeed}s`;
+        }
+        return vars;
+    }, [speed, reducedMotion]);
 
     useEffect(() => {
         return useClientStore.getState().onUIOpen(id);
     }, [id]);
 
+    useEffect(() => {
+        const onVisibilityChange = () => {
+            if (document.hidden) useClientStore.getState().flush(id);
+        };
+        document.addEventListener('visibilitychange', onVisibilityChange);
+        return () => document.removeEventListener('visibilitychange', onVisibilityChange);
+    }, [id]);
+
     return <div className={classNames(styles.root, className)}>
         <ErrorBoundary fallbackRender={ClientError}>
-            {client ? <div className={styles.client} style={{
-                '--lane-count': client.fight.opts.lanes,
+            {hasClient ? <div className={classNames(styles.client, { [styles.replay]: replay })} style={{
+                '--lane-count': lanes,
                 ...animationVars,
             } as CSSProperties}>
-                <ClientContext.Provider value={id}>
-                    <LeftInfo />
-                    <Board />
-                    <RightInfo />
-                    <NSlice
-                        className={styles.middle}
-                        sheet={battleTheme}
-                        name="middle"
-                        cols={[0]}
-                        rows={[4]}
-                    />
-                    <Hand />
-                    {debug && <><DebugEvents /><DebugInfo /></>}
-                    {client.errors[0] != null && <div className={styles.errorBackdrop} onClick={onDismissError}>
-                        <div className={styles.error} onClick={e => e.stopPropagation()}>
-                            <Box>
-                                <Text size={12}>{client.errors[0]}</Text>
-                            </Box>
-                        </div>
-                    </div>}
-                </ClientContext.Provider>
+                <MotionConfig reducedMotion={reducedMotion ? 'always' : 'never'}>
+                    <ClientContext.Provider value={id}>
+                        <DeckNameContext.Provider value={deckName}>
+                            <LeftInfo />
+                            {replay && <div className={styles.replayTop}>
+                                <div className={styles.replayHand}><HiddenHand side="opposing" /></div>
+                                <Piles side="opposing" />
+                            </div>}
+                            <div className={classNames(styles.gap, styles.stripGap)} />
+                            <OpponentStrip />
+                            <div className={classNames(styles.gap, styles.boardGap)} />
+                            <Board />
+                            <div className={classNames(styles.gap, styles.boardGap)} />
+                            <PlayerStrip />
+                            <div className={classNames(styles.gap, styles.stripGap)} />
+                            <RightInfo />
+                            <NSlice
+                                className={styles.middle}
+                                sheet={battleTheme}
+                                name="middle"
+                                cols={[0]}
+                                rows={[4]}
+                            />
+                            <Hand ended={ended} notice={notice} />
+                            {debug && <><DebugEvents /><DebugInfo /></>}
+                            {error != null && <div className={styles.errorBackdrop} onClick={onDismissError}>
+                                <div className={styles.error} onClick={e => e.stopPropagation()}>
+                                    <Box>
+                                        <Text size={12}>{error}</Text>
+                                    </Box>
+                                </div>
+                            </div>}
+                        </DeckNameContext.Provider>
+                    </ClientContext.Provider>
+                </MotionConfig>
             </div> : <Box className={styles.missing}>
                 <Text size={20}>CLIENT MISSING</Text>
             </Box>}

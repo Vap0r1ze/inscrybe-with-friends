@@ -1,17 +1,17 @@
 import styles from './Card.module.css';
 import classNames from 'classnames';
-import { memo } from 'react';
-import { CardPrint, CardState, FieldPos, getCardPower } from '@/lib/engine/Card';
+import { memo, useContext } from 'react';
+import { useShallow } from 'zustand/shallow';
+import { CardPrint, CardState, FieldPos, getCardPower, getMaxHealth } from '@/lib/engine/Card';
 import { CircuitSlot, getCircuit } from '@/lib/engine/field';
 import { CostSprite } from './CostSprite';
-import { Asset } from './Asset';
 import { StatSprite } from './StatSprite';
 import { Sprite } from './Sprite';
 import { Spritesheets } from '@/lib/spritesheets';
 import { Sigil } from '@/lib/defs/sigils';
-import { openInRulebook } from '@/hooks/useRulebook';
 import { SigilButton } from '../inputs/SigilButton';
-import { useClient } from '@/hooks/useClientStore';
+import { RulebookSpot } from '../ui/RulebookSpot';
+import { ClientContext, useClientStore } from '@/hooks/useClientStore';
 import { rulesets } from '@/lib/defs/prints';
 
 const horizonalSigils: Sigil[] = [
@@ -43,9 +43,20 @@ export const CardSprite = memo(function CardSprite({
     fieldPos,
     onActivate,
 }: CardSpriteProps) {
-    const client = useClient();
+    const clientId = useContext(ClientContext);
+    const [side, lane] = fieldPos ?? [];
+    // Only the field card's power and circuit, so other fight changes don't re-render every card
+    const [fieldPower, circuitSlot] = useClientStore(useShallow((state): [number | null, CircuitSlot] => {
+        const fight = clientId ? state.clients[clientId]?.fight : null;
+        if (!fight || side == null || lane == null) return [null, null];
+        const { prints } = rulesets[fight.opts.ruleset];
+        const power = getCardPower(prints, fight, [side, lane]) ?? null;
+        return [power, getCircuit(prints, fight.field[side])[lane]];
+    }));
     const portrait = print.portrait ?? 'empty';
     const face = print.face ?? 'common';
+
+    const { rowSigils, stampedSigils } = splitSigils(print.sigils ?? [], state?.sigils);
 
     let back = 'common_back';
     if ((state?.sigils ?? print.sigils)?.some(sigil => waterborneSigils.includes(sigil))) back = 'submerged_back';
@@ -56,19 +67,12 @@ export const CardSprite = memo(function CardSprite({
     const staticPower = power;
     const isDynamicPower = typeof staticPower !== 'number';
 
-    let circuitSlot: CircuitSlot = null;
-    if (fieldPos && client) {
-        const { prints } = rulesets[client.fight.opts.ruleset];
-        const calcPower = getCardPower(prints, client.fight, fieldPos);
-        if (calcPower != null) power = calcPower;
+    if (fieldPower != null) power = fieldPower;
 
-        const circuit = getCircuit(prints, client.fight.field[fieldPos[0]]);
-        circuitSlot = circuit[fieldPos[1]];
-    }
-
-    const onPowerContextMenu = () => {
-        if (isDynamicPower) openInRulebook(`stat:${staticPower}`);
-    };
+    const powerClassName = classNames(styles.stat, {
+        [styles.dynamicStat]: power !== staticPower,
+        [styles.isDynamicStat]: isDynamicPower,
+    });
 
     return <div className={classNames(styles.card, className)} onContextMenu={e => e.preventDefault()}>
         <div className={classNames({
@@ -79,9 +83,9 @@ export const CardSprite = memo(function CardSprite({
                 <div className={styles.face}>
                     <Sprite sheet={Spritesheets.cards} name={face} />
                 </div>
-                <div className={styles.portrait} onContextMenu={() => openInRulebook(`print:${portrait}`)}>
+                <RulebookSpot className={styles.portrait} tag={`print:${portrait}`}>
                     <Sprite sheet={Spritesheets.portraits} name={portrait} />
-                </div>
+                </RulebookSpot>
                 {print.frame && <div className={styles.face}>
                     <Sprite sheet={Spritesheets.cards} name={print.frame} />
                 </div>}
@@ -98,30 +102,41 @@ export const CardSprite = memo(function CardSprite({
                     <Sprite sheet={Spritesheets.cards} name="conduitRight" />
                 </div>}
                 {print.noSac && <div className={styles.noSac}>
-                    <Asset path="/assets/no-sac.png" />
+                    <Sprite sheet={Spritesheets.cardMarks} name="noSac" />
                 </div>}
                 <div className={styles.sigils}>
-                    {print.sigils?.map((sigil, i) => <div key={i} className={classNames(styles.sigil, {
+                    {rowSigils.map(({ sigil, added }, i) => <RulebookSpot key={i} className={classNames(styles.sigil, {
                         [styles.backward]: state?.backward && horizonalSigils.includes(sigil),
                         [styles.upsideDown]: isOpposing && verticalSigils.includes(sigil),
                     })} style={{
-                        marginLeft: `${(print.sigils!.length % 2) ? 0 : 1}em`,
-                    }} onContextMenu={() => openInRulebook(`sigil:${sigil}`)}>
-                        {sigil.startsWith('activated')
-                            ? <SigilButton sigil={sigil} onClick={() => onActivate?.(sigil)} />
-                            : <Sprite sheet={Spritesheets.sigils} name={sigil} />}
-                    </div>)}
+                        marginLeft: `${(rowSigils.length % 2) ? 0 : 1}em`,
+                        // Keeps an odd row on whole game pixels in the even card
+                        marginRight: `${(rowSigils.length % 2) && i === rowSigils.length - 1 ? 1 : 0}em`,
+                    }} tag={`sigil:${sigil}`}>
+                        {added
+                            ? <SigilStamp sigil={sigil} onActivate={onActivate} />
+                            : <SigilIcon sigil={sigil} onActivate={onActivate} />}
+                    </RulebookSpot>)}
                 </div>
+                {stampedSigils.length > 0 && <div className={styles.stamps}>
+                    {stampedSigils.map((sigil, i) => <RulebookSpot key={i} className={classNames(styles.sigil, {
+                        [styles.backward]: state?.backward && horizonalSigils.includes(sigil),
+                        [styles.upsideDown]: isOpposing && verticalSigils.includes(sigil),
+                    })} tag={`sigil:${sigil}`}>
+                        <SigilStamp sigil={sigil} onActivate={onActivate} />
+                    </RulebookSpot>)}
+                </div>}
                 {!noCost && print.cost && <div className={styles.cost}>
                     <CostSprite cost={print.cost} />
                 </div>}
                 <div className={styles.stats}>
+                    {isDynamicPower
+                        ? <RulebookSpot className={powerClassName} tag={`stat:${staticPower}`}>
+                            <StatSprite stat={power} />
+                        </RulebookSpot>
+                        : <StatSprite className={powerClassName} stat={power} />}
                     <StatSprite className={classNames(styles.stat, {
-                        [styles.dynamicStat]: power !== staticPower,
-                        [styles.isDynamicStat]: isDynamicPower,
-                    })} stat={power} onContextMenu={onPowerContextMenu} />
-                    <StatSprite className={classNames(styles.stat, {
-                        [styles.warningStat]: health < print.health,
+                        [styles.warningStat]: health < getMaxHealth(print, state),
                     })} stat={health} />
                 </div>
             </div>
@@ -131,3 +146,46 @@ export const CardSprite = memo(function CardSprite({
         </div>
     </div>;
 });
+
+/**
+ * Printed sigils stay in the sigil row. Sigils the card gained during the game are stamped: in the
+ * portrait's corner, or in the row when the card has no printed sigil left to show there.
+ */
+function splitSigils(printed: Sigil[], current?: Sigil[]) {
+    if (!current) return { rowSigils: printed.map(sigil => ({ sigil, added: false })), stampedSigils: [] };
+
+    const unclaimed = [...printed];
+    const rowSigils: { sigil: Sigil; added: boolean }[] = [];
+    const added: Sigil[] = [];
+    for (const sigil of current) {
+        const idx = unclaimed.indexOf(sigil);
+        if (idx === -1) {
+            added.push(sigil);
+        } else {
+            unclaimed.splice(idx, 1);
+            rowSigils.push({ sigil, added: false });
+        }
+    }
+    if (rowSigils.length === 0 && added.length) rowSigils.push({ sigil: added.shift()!, added: true });
+    return { rowSigils, stampedSigils: added };
+}
+
+interface SigilIconProps {
+    sigil: Sigil;
+    scale?: number;
+    onActivate?: (sigil: Sigil) => void;
+}
+function SigilIcon({ sigil, scale, onActivate }: SigilIconProps) {
+    return sigil.startsWith('activated')
+        ? <SigilButton sigil={sigil} onClick={() => onActivate?.(sigil)} />
+        : <Sprite sheet={Spritesheets.sigils} name={sigil} scale={scale} />;
+}
+
+function SigilStamp({ sigil, onActivate }: SigilIconProps) {
+    return <div className={styles.stamp}>
+        <Sprite className={styles.stampFrame} sheet={Spritesheets.cardMarks} name="stamp" />
+        <div className={styles.stampGlyph}>
+            <SigilIcon sigil={sigil} scale={0.9} onActivate={onActivate} />
+        </div>
+    </div>;
+}

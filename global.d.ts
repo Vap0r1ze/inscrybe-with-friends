@@ -16,7 +16,9 @@ declare namespace NodeJS {
         APP_MODE?: string;
         NEXT_PUBLIC_APP_MODE?: string;
 
-        LOGTAIL_TOKEN?: string;
+        AXIOM_TOKEN?: string;
+        AXIOM_DATASET?: string;
+        AXIOM_DOMAIN?: string;
 
         CRON_SECRET: string;
         VERCEL_AUTOMATION_BYPASS_SECRET?: string;

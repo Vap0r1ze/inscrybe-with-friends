@@ -1,5 +1,6 @@
 declare global {
     namespace PrismaJson {
+        type BotSettings = import('@/lib/bot/search').BotSettings;
         type DeckCards = import('@/lib/engine/Deck').DeckCards;
 
         interface ConnectionToken {

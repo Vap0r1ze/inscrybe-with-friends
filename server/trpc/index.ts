@@ -1,7 +1,6 @@
 import { TRPCError, initTRPC } from '@trpc/server';
 import { CreateNextContextOptions } from '@trpc/server/adapters/next';
-import { redis } from '../kv';
-import decrOrDel from '../redis/decrOrDel.lua';
+import { prisma } from '../db';
 import { auth } from '../auth';
 
 type Session = {
@@ -46,15 +45,16 @@ export const middleware = t.middleware;
 export const publicProcedure = t.procedure;
 export const protectedProcedure = t.procedure.use(isAuthed);
 
-export async function upConcurrency(key: string, max: number, onMax: () => void) {
-    const wholeKey = `concurrency:${key}`;
-    const count = +(await redis.get(wholeKey) ?? 0);
-    if (count > max) onMax();
+/** Set on `User.permissions`, one bit each. */
+export const PERMISSIONS = { admin: 1 << 0 } as const;
 
-    await redis.incr(wholeKey);
-};
-
-export async function downConcurrency(key: string) {
-    const wholeKey = `concurrency:${key}`;
-    await redis.eval(decrOrDel, { keys: [wholeKey] });
+export async function isAdmin(userId: string) {
+    const user = await prisma.user.findFirst({ where: { id: userId }, select: { permissions: true } });
+    return !!user && !!(user.permissions & PERMISSIONS.admin);
 }
+
+export const adminProcedure = protectedProcedure.use(async ({ next, ctx }) => {
+    if (!await isAdmin(ctx.session.user.id))
+        throw new TRPCError({ code: 'FORBIDDEN', message: 'Only admins can do this' });
+    return next();
+});

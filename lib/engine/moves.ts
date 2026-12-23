@@ -1,0 +1,97 @@
+import { rulesets } from '../defs/prints';
+import { Sigil, sigils } from '../defs/sigils';
+import { Action, PlayerMessage } from './Actions';
+import type { Card } from './Card';
+import { DECK_TYPES } from './Deck';
+import type { Fight, FightSide } from './Fight';
+import { getBloods, getMoxes, getRoomOnSac } from './field';
+
+/** Whether a card has an ability its owner can use now. Using a card runs all of its activated sigils at once. */
+function canActivate(fight: Fight, side: FightSide, lane: number, card: Card): boolean {
+    const { sigilParams } = rulesets[fight.opts.ruleset];
+    const activated = card.state.sigils.filter(sigil => sigils[sigil].canActivate);
+    return activated.length > 0 && activated.every(sigil => sigils[sigil].canActivate!(fight, [side, lane], sigilParams[sigil]));
+}
+
+/**
+ * Every set of lanes that pays for a blood card and leaves room to play it, skipping sets that would still
+ * do so with one card fewer.
+ */
+function getSacrifices(fight: Fight, side: FightSide, amount: number): number[][] {
+    const { prints } = rulesets[fight.opts.ruleset];
+    const field = fight.field[side];
+    const lanes = field.flatMap((card, lane) => card && !prints[card.print].noSac ? [lane] : []);
+    const isEnough = (sacs: number[]) => {
+        const cards = sacs.map(lane => field[lane]);
+        return getBloods(prints, cards) >= amount && getRoomOnSac(field, cards) > 0;
+    };
+
+    const sets: number[][] = [];
+    for (let mask = 1; mask < 1 << lanes.length; mask++) {
+        const sacs = lanes.filter((_, i) => mask & 1 << i);
+        if (isEnough(sacs) && !sacs.some(lane => isEnough(sacs.filter(other => other !== lane)))) sets.push(sacs);
+    }
+    return sets;
+}
+
+/**
+ * Everything `side` can do now, or nothing if it isn't their move. Works on the host's fight and on what one
+ * player can see of it. Sacrificing for a blood card is its own move: it leaves the card as `mustPlay`, and
+ * the lane is picked in the next move.
+ */
+export function getLegalMoves<Side extends FightSide>(fight: Fight<Side>, side: Side): PlayerMessage[] {
+    const lanes = [...Array(fight.opts.lanes).keys()];
+
+    if (fight.waitingFor) {
+        if (fight.waitingFor.side !== side) return [];
+        const { req } = fight.waitingFor;
+        switch (req.type) {
+            case 'snipe': return lanes.map(lane => ({ type: 'response', res: { type: 'snipe', lane } }));
+            case 'chooseDraw': return req.choices.map(idx => ({ type: 'response', res: { type: 'chooseDraw', idx } }));
+            default: return [];
+        }
+    }
+    if (fight.turn.side !== side) return [];
+
+    const player = fight.players[side];
+    const actions: Action[] = [];
+    if (fight.turn.phase === 'draw') {
+        for (const deck of DECK_TYPES) if (player.deckSizes[deck] > 0) actions.push({ type: 'draw', deck });
+    } else if (fight.turn.phase === 'play') {
+        const { prints } = rulesets[fight.opts.ruleset];
+        const field = fight.field[side];
+        const empty = lanes.filter(lane => !field[lane]);
+        const mustPlay = fight.mustPlay[side];
+
+        if (mustPlay != null) {
+            for (const lane of empty) actions.push({ type: 'play', card: mustPlay, lane });
+            // The room can be gone by now, like when a sacrificed card left a Ruby Mox behind
+            if (!empty.length) actions.push({ type: 'bellRing' });
+        } else {
+            for (const [card, { print }] of fight.hands[side].entries()) {
+                const { cost } = prints[print];
+                if (cost?.type === 'blood') {
+                    // The engine ignores the lane until the sacrifice is made
+                    for (const sacs of getSacrifices(fight, side, cost.amount)) actions.push({ type: 'play', card, lane: sacs[0], sacs });
+                    continue;
+                }
+                if (cost?.type === 'bone' && player.bones < cost.amount) continue;
+                if (cost?.type === 'energy' && player.energy[0] < cost.amount) continue;
+                if (cost?.type === 'mox' && (getMoxes(field) & cost.needs) !== cost.needs) continue;
+                for (const lane of empty) actions.push({ type: 'play', card, lane });
+            }
+            for (const lane of lanes) {
+                const card = field[lane];
+                if (!card) continue;
+                const { hammersPerTurn } = fight.opts;
+                if (canActivate(fight, side, lane, card)) {
+                    const sigil: Sigil = card.state.sigils.find(sigil => sigils[sigil].canActivate)!;
+                    actions.push({ type: 'activate', lane, sigil });
+                }
+                if (hammersPerTurn === -1 || player.turnHammers < hammersPerTurn) actions.push({ type: 'hammer', lane });
+            }
+            actions.push({ type: 'bellRing' });
+        }
+    }
+    return actions.map(action => ({ type: 'action', action }));
+}

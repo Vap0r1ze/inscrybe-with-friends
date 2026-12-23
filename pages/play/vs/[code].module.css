@@ -1,0 +1,94 @@
+.page {
+    display: flex;
+    justify-content: center;
+    padding: 16em 8em;
+}
+
+.page .panel {
+    width: 200em;
+    max-width: 100%;
+    margin: 0;
+    padding: 8em;
+    gap: 6em;
+}
+
+.versus {
+    display: grid;
+    /* Both sides are as wide as the longer name, so "vs" stays midway between the avatars */
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 8em;
+    width: max-content;
+    max-width: 100%;
+    margin: 0 auto;
+}
+
+/* As tall as the avatars, to center on them and not on the names below */
+.vs {
+    display: flex;
+    align-items: center;
+    height: 28em;
+}
+
+.side {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2em;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    gap: 4em;
+}
+
+.page .grow {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+}
+
+.page .primary,
+.page .wide,
+.page .grow {
+    height: var(--button-main);
+}
+
+.row > .primary {
+    flex: 1;
+}
+
+.page .primary {
+    background: var(--flow);
+    color: var(--ui);
+}
+
+.link {
+    all: unset;
+    composes: typing from '../../../styles/cursors.module.css';
+    box-sizing: border-box;
+    font-family: inherit;
+    font-size: 8em;
+    height: 2em;
+    padding: 0 0.375em;
+    background: #faffe4;
+    color: var(--flow);
+    border: 0.125em solid var(--flow);
+    user-select: all;
+}
+
+.error {
+    color: var(--blood-dark);
+}
+
+@media (max-width: 600px) {
+    .page {
+        padding: 4em;
+    }
+
+    .page .panel {
+        width: 100%;
+    }
+}

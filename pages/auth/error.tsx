@@ -1,20 +1,21 @@
-import { AuthErrors } from '@/lib/constants';
+import { SignInError } from '@/components/SignInError';
 import { useRouter } from 'next/router';
 import { useEffect, useState } from 'react';
 
 export default function AuthError() {
     const router = useRouter();
-    const [message, setMessage] = useState<string | null>(null);
+    const [ready, setReady] = useState(false);
+    const errorCode = typeof router.query.error === 'string' ? router.query.error : null;
 
     useEffect(() => {
-        const errorCode = typeof router.query.error === 'string' ? router.query.error : null;
-        if (!errorCode) return setMessage('Unknown error (this is bad)');
-        if (window.opener) {
+        if (!router.isReady) return;
+        if (errorCode && window.opener) {
             window.opener.postMessage({ type: 'signinResult', error: errorCode }, window.location.origin);
             return window.close();
         }
-        setMessage(`An internal error occured: ${AuthErrors[errorCode]}`);
-    }, [router.query.error]);
+        setReady(true);
+    }, [router.isReady, errorCode]);
 
-    return <p>{message}</p>;
+    if (!ready) return null;
+    return <SignInError code={errorCode} />;
 }

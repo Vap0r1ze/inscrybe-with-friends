@@ -1,0 +1,28 @@
+// Pages that show a game board: on phones they fit the board to the screen and offer fullscreen
+const gamePages = ['/play/game/[gameId]', '/play/playtest', '/play/replay/[gameId]'];
+
+export function isGamePage(pathname: string) {
+    return gamePages.includes(pathname);
+}
+
+/** Everything under /play needs a signed-in user. */
+export function isPlayPage(pathname: string) {
+    return /^\/play(?:\/|$)/.test(pathname);
+}
+
+/** Page names for the browser tab. Pages about one game or challenge replace theirs once the players are known. */
+export const pageNames: Partial<Record<string, string>> = {
+    '/play': 'Play',
+    '/play/edit-decks': 'Edit Decks',
+    '/play/games': 'Games',
+    '/play/bots': 'Bots',
+    '/play/playtest': 'Playtest',
+    '/play/vs/[code]': 'Challenge',
+    '/play/game/[gameId]': 'Game',
+    '/play/replay/[gameId]': 'Replay',
+    '/play/animations': 'Animations',
+    '/auth/signin': 'Sign In',
+    '/auth/error': 'Sign-In Failed',
+    '/auth/internal-error': 'Sign-In Failed',
+    '/404': 'Page Not Found',
+};

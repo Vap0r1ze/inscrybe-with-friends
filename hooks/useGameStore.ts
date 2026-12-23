@@ -4,11 +4,15 @@ import { FightPacket, FightTick, handleAction, handleEvents, handleResponse, sta
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { useClientStore } from './useClientStore';
-import { clone, shuffle } from '@/lib/utils';
+import { clone } from '@/lib/utils';
 import { FightSide } from '@/lib/engine/Fight';
+import { shuffleDecks } from '@/lib/engine/random';
 import { Event, translateEvent } from '@/lib/engine/Events';
 import { pick } from 'lodash';
 import { trpcProxy } from '@/lib/trpc';
+
+/** Seconds between moves in an online game at 1x, so each one can be read. */
+const MOVE_PAUSE = 0.25;
 
 interface LocalGame {
     host: FightHost,
@@ -16,6 +20,8 @@ interface LocalGame {
 }
 interface CloudGame {
     playedInit: boolean,
+    // Watchers can't act
+    spectating?: boolean,
 }
 interface GameStore {
     localGames: Partial<Record<string, LocalGame>>,
@@ -25,6 +31,8 @@ interface GameStore {
     deleteLocalGame(gameId: string): void,
 
     createTick(gameId: string): FightTick,
+    /** Runs one engine step on a local game's host as its current side, saves it, and sends the packet to the client. */
+    runLocal(gameId: string, run: (tick: FightTick, side: FightSide) => FightPacket | Promise<FightPacket>): Promise<void>,
     startHost(gameId: string): Promise<void>,
     sendLocalAction(gameId: string, action: Action): Promise<void>,
     sendLocalResponse(gameId: string, res: ActionRes): Promise<void>,
@@ -67,12 +75,7 @@ export const useGameStore = create(
                 const host = get().localGames[gameId]?.host;
                 if (!host) throw new Error('Missing local game!');
                 return createTick(host, {
-                    adapter: {
-                        async initDeck(side, deck) {
-                            const idxs = this.fight.decks[side][deck].map((_, idx) => idx);
-                            return shuffle(idxs);
-                        },
-                    },
+                    adapter: shuffleDecks,
                     logger: {
                         error: (message) => console.error(`[${gameId}] ${message}`),
                         debug: (message) => console.debug(`[${gameId}] ${message}`),
@@ -81,42 +84,19 @@ export const useGameStore = create(
                     },
                 });
             },
-            startHost: async (gameId) => {
+            runLocal: async (gameId, run) => {
                 const game = get().localGames[gameId]!;
                 const tick = get().createTick(gameId);
                 if (!tick) throw new Error('Missing server!');
                 const side = game.forceTranslate ?? 'player';
-                const packet = translatePacket(await startGame(tick), side);
+                const packet = translatePacket(await run(tick, side), side);
                 get().saveHost(gameId);
                 useClientStore.getState().addPacket(gameId, packet);
             },
-            sendLocalAction: async (gameId, action) => {
-                const game = get().localGames[gameId]!;
-                const tick = get().createTick(gameId);
-                if (!tick) throw new Error('Missing server!');
-                const side = game.forceTranslate ?? 'player';
-                const packet = translatePacket(await handleAction(tick, side, action), side);
-                get().saveHost(gameId);
-                useClientStore.getState().addPacket(gameId, packet);
-            },
-            sendLocalResponse: async (gameId, res) => {
-                const game = get().localGames[gameId]!;
-                const tick = get().createTick(gameId);
-                if (!tick) throw new Error('Missing server!');
-                const side = game.forceTranslate ?? 'player';
-                const packet = translatePacket(await handleResponse(tick, side, res), side);
-                get().saveHost(gameId);
-                useClientStore.getState().addPacket(gameId, packet);
-            },
-            createEvent: async (gameId, event) => {
-                const game = get().localGames[gameId]!;
-                const tick = get().createTick(gameId);
-                if (!tick) throw new Error('Missing server!');
-                const side = game.forceTranslate ?? 'player';
-                const packet = translatePacket(await handleEvents(tick, [translateEvent(event, side, false)]), side);
-                get().saveHost(gameId);
-                useClientStore.getState().addPacket(gameId, packet);
-            },
+            startHost: (gameId) => get().runLocal(gameId, tick => startGame(tick)),
+            sendLocalAction: (gameId, action) => get().runLocal(gameId, (tick, side) => handleAction(tick, side, action)),
+            sendLocalResponse: (gameId, res) => get().runLocal(gameId, (tick, side) => handleResponse(tick, side, res)),
+            createEvent: (gameId, event) => get().runLocal(gameId, (tick, side) => handleEvents(tick, [translateEvent(event, side, false)])),
 
             // Cloud Game
             cloudGames: {},
@@ -149,7 +129,7 @@ export const useGameStore = create(
                 // TODO: use packet id as nonce
                 if (!game) return;
                 if (!game.playedInit) get().setCloudGame(gameId, oldGame => ({ ...oldGame, playedInit: true }));
-                useClientStore.getState().addPacket(gameId, packet);
+                useClientStore.getState().addPacket(gameId, packet, { pause: MOVE_PAUSE, skipOnYourTurn: !game.spectating });
             },
 
             // All
@@ -159,6 +139,8 @@ export const useGameStore = create(
                     return message.type === 'action'
                         ? state.sendLocalAction(gameId, message.action)
                         : state.sendLocalResponse(gameId, message.res);
+                } else if (state.cloudGames[gameId]?.spectating) {
+                    return Promise.resolve();
                 } else if (state.cloudGames[gameId]) {
                     return trpcProxy.game.actionMessage.mutate({
                         gameId,

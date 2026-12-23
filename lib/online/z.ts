@@ -13,6 +13,8 @@ export const zFightOptions = z.object({
         z.literal(FightFeatures.Anticipated),
         z.literal(FightFeatures.EarlyPlay),
         z.literal(FightFeatures.Rotary),
+        z.literal(FightFeatures.Starvation),
+        z.literal(FightFeatures.FairHand),
     ])),
     startingHand: z.number(),
     lives: z.number(),
@@ -21,7 +23,7 @@ export const zFightOptions = z.object({
 }) satisfies z.ZodType<FightOptions>;
 
 export const defaultFightOptions = (ruleset: RulesetId = 'imfComp'): FightOptions => ({
-    features: [],
+    features: [FightFeatures.Starvation, FightFeatures.FairHand],
     lanes: 4,
     lives: 2,
     startingHand: 3,
@@ -40,8 +42,6 @@ export const zFightSides = z.object({
     player: z.string(),
     opposing: z.string(),
 }) satisfies z.ZodType<Record<FightSide, string>>;
-
-export const zPlayerDecks = z.record(z.string(), z.string().optional()) satisfies z.ZodType<Partial<Record<string, string>>>;
 
 // export const zShuffledDecks = z.object({
 //     main: z.array(z.number()),

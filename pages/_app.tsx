@@ -1,32 +1,84 @@
 import '@/styles/globals.css';
 import Filters from '@/components/Filters';
+import { SiteHead } from '@/components/SiteHead';
 import styles from './app.module.css';
 import { SessionProvider, signIn } from 'next-auth/react';
 import { AppType } from 'next/app';
-import { Text } from '@/components/ui/Text';
+import { ReactNode, useEffect } from 'react';
+import { Version } from '@/components/ui/Version';
 import { Rulebook } from '@/components/Rulebook';
+import { Tooltip } from '@/components/ui/Tooltip';
 import * as Tone from 'tone';
 import { trpc } from '@/lib/trpc';
 import { isClient } from '@/lib/utils';
 import { Navbar } from '@/components/nav/Navbar';
 import { pusherClient } from '@/lib/pusher';
 import { isLocalDevelopment } from '@/lib/environment';
+import { isGamePage, isPlayPage } from '@/lib/routes';
+import classNames from 'classnames';
+import { MotionConfig } from 'motion/react';
+import type { ChallengePreview } from '@/server/challenge-preview';
+import { useReducedMotion } from '@/hooks/useSettings';
+import { useScreenPixel } from '@/hooks/useScreenPixel';
+import { useClickCursor } from '@/hooks/useClickCursor';
 
-const App: AppType<{ session: any }> = ({ Component, pageProps, ...appProps }) => {
-    const version = process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) || 'dev';
+// iOS Safari only applies :active on touch when the page listens for touchstart;
+// HoverBorder shows its highlight on touch only while pressed (:active).
+if (isClient) document.addEventListener('touchstart', () => {}, { passive: true });
 
-    const versionTag = <div className={styles.version}>
-        <Text>Alpha ({ version })</Text>
+/** Its own component, so its hooks come and go with it when moving between play pages and the rest of the site. */
+function PlayScreen({ pathname, children }: { pathname: string, children: ReactNode }) {
+    const reducedMotion = useReducedMotion();
+    const { data: session, isPending } = trpc.user.getSession.useQuery(void 0, {
+        refetchOnWindowFocus: false,
+        // Signed-out players go straight to sign-in, without waiting for retries
+        retry: (failures, error) => error.data?.code !== 'UNAUTHORIZED' && failures < 3,
+    });
+
+    const signedOut = !session && !isPending;
+    useEffect(() => {
+        if (!signedOut) return;
+        if (isLocalDevelopment) window.location.replace('/auth/signin');
+        else signIn('discord');
+    }, [signedOut]);
+
+    if (!session) return <div></div>;
+
+    if (isClient) {
+        window.pusherClient = pusherClient;
+        pusherClient.signin();
+    }
+
+    // Game pages shrink the pixel unit on phones so the whole board fits the visible height
+    const fitsScreen = isGamePage(pathname);
+    const isReplay = pathname.startsWith('/play/replay/');
+
+    return <div className={classNames(styles.play, fitsScreen && styles.fit, isReplay && styles.replay)} onClick={() => Tone.start()}>
+        <SessionProvider>
+            <MotionConfig reducedMotion={reducedMotion ? 'always' : 'never'}>
+                <div className={styles.main}>
+                    {children}
+                </div>
+                <Navbar className={styles.nav} />
+                <Rulebook />
+            </MotionConfig>
+        </SessionProvider>
+        <Filters />
     </div>;
+}
+
+const Screen: AppType<{ session: any }> = ({ Component, pageProps, ...appProps }) => {
+    useScreenPixel();
+    useClickCursor();
 
     // Standalone screens get the same pixel scale and screen effects as the game
-    if (appProps.router.pathname === '/' || appProps.router.pathname === '/auth/signin') {
+    if (['/', '/404', '/auth/signin', '/auth/error', '/auth/internal-error'].includes(appProps.router.pathname)) {
         return <div className={styles.screen} onClick={() => Tone.start()}>
             <SessionProvider>
                 <Component {...pageProps} />
             </SessionProvider>
             <Filters />
-            {versionTag}
+            <div className={styles.version}><Version /></div>
         </div>;
     }
 
@@ -36,35 +88,10 @@ const App: AppType<{ session: any }> = ({ Component, pageProps, ...appProps }) =
         </SessionProvider>;
     }
 
-    if (/^\/play(?:\/|$)/.test(appProps.router.pathname)) {
-        const { data: session } = trpc.user.getSession.useQuery(void 0, {
-            refetchOnWindowFocus: false,
-        });
-
-        if (!session) {
-            if (isClient) {
-                if (isLocalDevelopment) window.location.replace('/auth/signin');
-                else signIn('discord');
-            }
-            return <div></div>;
-        }
-
-        if (isClient) {
-            window.pusherClient = pusherClient;
-            pusherClient.signin();
-        };
-
-        return <div className={styles.play} onClick={() => Tone.start()}>
-            <SessionProvider>
-                <div className={styles.main}>
-                    <Component {...pageProps} />
-                </div>
-                <Navbar className={styles.nav} />
-                <Rulebook />
-            </SessionProvider>
-            <Filters />
-            {versionTag}
-        </div>;
+    if (isPlayPage(appProps.router.pathname)) {
+        return <PlayScreen pathname={appProps.router.pathname}>
+            <Component {...pageProps} />
+        </PlayScreen>;
     }
 
     return <div className={styles.app} onClick={() => Tone.start()}>
@@ -73,5 +100,13 @@ const App: AppType<{ session: any }> = ({ Component, pageProps, ...appProps }) =
         </SessionProvider>
     </div>;
 };
+
+// Outside Screen so the tags are in the server HTML even when signed out
+// Tooltip is outside Screen's effects: they redraw the whole screen when anything inside them moves
+const App: AppType<{ session: any, challengePreview?: ChallengePreview | null }> = props => <>
+    <SiteHead pathname={props.router.pathname} challenge={props.pageProps.challengePreview} />
+    <Screen {...props} />
+    <Tooltip />
+</>;
 
 export default trpc.withTRPC(App);

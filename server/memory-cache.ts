@@ -1,6 +1,8 @@
 type SetOptions = {
     PXAT?: number;
     PX?: number;
+    // Only set the key if it doesn't exist
+    NX?: true;
 };
 
 type CacheMulti = {
@@ -22,7 +24,6 @@ export type Cache = {
     hSet(key: string, values: Record<string, string>): Promise<number>;
     hDel(key: string, field: string): Promise<number>;
     multi(): CacheMulti;
-    eval(script: string, options: { keys: string[] }): Promise<number | null>;
 };
 
 type CacheValue =
@@ -48,6 +49,7 @@ class MemoryCache implements Cache {
     }
 
     async set(key: string, value: string | number, options: SetOptions = {}) {
+        if (options.NX && this.read(key)) return null;
         const expiresAt = options.PXAT ?? (options.PX ? Date.now() + options.PX : undefined);
         this.values.set(key, { kind: 'string', value: String(value), expiresAt });
         return 'OK';
@@ -119,18 +121,6 @@ class MemoryCache implements Cache {
             exec: async () => Promise.all(operations.map(operation => operation())),
         };
         return multi;
-    }
-
-    async eval(_script: string, { keys }: { keys: string[] }) {
-        const key = keys[0];
-        if (!key) return null;
-        const value = +(await this.get(key) ?? 0) - 1;
-        if (value <= 0) {
-            await this.del(key);
-            return 0;
-        }
-        await this.set(key, String(value));
-        return value;
     }
 }
 

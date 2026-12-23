@@ -8,12 +8,22 @@
 }
 
 .hand.canDraw {
-    box-shadow: 0 0 0 2em var(--ui) inset;
+    /* .client is a little bigger than .root, which cuts off its right and bottom edges (see Client.module.css).
+       Those sides are thicker by what's cut off, so the same 2em shows all around. */
+    --cut-right: (round(up, 100cqw, 4em) - 100cqw);
+    --cut-bottom: (round(up, 100cqh - 4em, 6em) + 4em - 100cqh);
+    box-shadow:
+        inset 2em 2em var(--ui),
+        inset calc(-2em - var(--cut-right)) calc(-2em - var(--cut-bottom)) var(--ui);
 }
 
 .cardsArea {
     flex: 1;
     max-width: calc(100% - 100em);
+}
+
+.dock {
+    display: contents;
 }
 
 .decks {
@@ -25,10 +35,47 @@
     z-index: 4;
 }
 
+.deck {
+    composes: clickable from '../../styles/cursors.module.css';
+    position: relative;
+}
+
+/* The card back sprite has a 1px transparent margin: sit flush with the visible card. */
+.deckLabel {
+    position: absolute;
+    left: 1em;
+    right: 1em;
+    bottom: 1em;
+    height: 12em;
+    padding: 0 2em;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--flow);
+    color: var(--ui);
+    border: 1em solid var(--ui);
+}
+
 .noDraw {
     pointer-events: none;
     /* opacity: 0.5; */
     filter: brightness(0.7);
+}
+
+.buttons,
+.choicesHeader {
+    display: none;
+}
+
+/* Just under the separator, above the cards */
+.notice {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
 }
 
 .choices {
@@ -37,4 +84,139 @@
     right: 44em;
     top: -15em;
     z-index: 5;
+}
+
+/* Phones: one column. The hand fills the space, the piles, bell and hammer sit in a dock below it,
+   and Hoarder's deck opens as a sheet over both. */
+@media (max-width: 600px) {
+    .hand {
+        flex: 1 0 auto;
+        flex-direction: column;
+        align-items: stretch;
+        min-height: 124em;
+    }
+
+    .hand.canDraw {
+        box-shadow: none;
+    }
+
+    .hand.canDraw .cardsArea {
+        box-shadow: 0 0 0 1em var(--ui) inset;
+    }
+
+    .cardsArea {
+        flex: 1;
+        max-width: none;
+        min-height: 62em;
+        display: flex;
+        align-items: center;
+        /* Adds up to an odd height, so the cards center on whole game pixels */
+        padding: 5em 6em 2em;
+        touch-action: none;
+    }
+
+    .cardsArea > * {
+        width: 100%;
+    }
+
+    /* No room above the cards here, so it sits over the separator */
+    .notice {
+        top: -8em;
+        z-index: 3;
+    }
+
+    .dock {
+        flex: none;
+        display: flex;
+        gap: 3em;
+        padding: 2em 4em;
+        background: var(--client-bg);
+        border-top: 1em solid var(--ui-dark);
+    }
+
+    .decks {
+        width: auto;
+        padding: 0;
+        gap: 3em;
+    }
+
+    .buttons {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 1em;
+    }
+
+    .hammer {
+        width: 91em;
+    }
+
+    .choosing .cardsArea,
+    .choosing .dock {
+        filter: brightness(0.7);
+    }
+
+    .choices {
+        inset: 0;
+        top: 0;
+        left: 0;
+        right: 0;
+        display: flex;
+        flex-direction: column;
+        background: var(--client-bg);
+    }
+
+    .choicesHeader {
+        flex: none;
+        display: flex;
+        justify-content: space-between;
+        padding: 4em 6em 3em;
+        color: var(--ui);
+    }
+
+    .choiceCards {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        align-content: start;
+        padding: 0 0 12em;
+        scrollbar-width: none;
+    }
+}
+
+/* Replays: nothing to click, so no dock */
+.replayPiles {
+    width: 100em;
+    padding: 0 6em;
+    justify-content: space-between;
+}
+
+@media (max-width: 600px) {
+    .hand.replay {
+        flex: 1 0 38em;
+        flex-direction: row;
+        align-items: flex-start;
+        min-height: 38em;
+        height: auto;
+        padding: 1em 3em 0;
+        gap: 4em;
+        /* Crops the cards at the bottom edge only, so a raised one can cover the board */
+        clip-path: inset(-100em 0 0);
+        z-index: 2;
+        /* How far a raised card has to come up to be whole */
+        --hand-peek: -22em;
+    }
+
+    .replay .cardsArea {
+        min-width: 0;
+        min-height: 0;
+        padding: 0;
+        align-items: flex-start;
+    }
+
+    .replayPiles {
+        width: auto;
+        padding: 0;
+    }
 }

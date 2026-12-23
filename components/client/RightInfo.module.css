@@ -14,7 +14,8 @@
     padding: 4em 2em;
     max-height: 150em;
     height: 100%;
-    max-width: 124em;
+    /* Odd, like the scale and the space beside the board */
+    max-width: 123em;
     width: 100%;
 }
 
@@ -23,4 +24,10 @@
     bottom: 2em;
     left: 0;
     z-index: -1;
+}
+
+@media (max-width: 600px) {
+    .right {
+        display: none;
+    }
 }

@@ -1,4 +1,4 @@
-import { protectedProcedure, router } from '@/server/trpc';
+import { isAdmin, protectedProcedure, router } from '@/server/trpc';
 import { prisma } from '../db';
 import { TRPCError } from '@trpc/server';
 
@@ -15,4 +15,6 @@ export const userRouter = router({
             if (!user) throw new TRPCError({ code: 'UNAUTHORIZED' });
             return user;
         }),
+    isAdmin: protectedProcedure
+        .query(({ ctx }) => isAdmin(ctx.session.user.id)),
 });

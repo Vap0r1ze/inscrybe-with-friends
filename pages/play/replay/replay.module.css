@@ -1,0 +1,144 @@
+.page {
+    /* Whole game pixels, like the client in it */
+    height: round(down, 100%, 1em);
+    background: var(--flow);
+    display: flex;
+    flex-direction: column;
+}
+
+.center {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.stage {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+}
+
+.client {
+    height: 100%;
+}
+
+/* Covers the board only, so the timeline still works */
+.backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.6);
+}
+
+.over {
+    width: 160em;
+    margin: 0;
+    padding: 8em;
+    gap: 6em;
+    text-align: center;
+}
+
+.over .overButton {
+    height: var(--button-main);
+}
+
+.over .primary {
+    background: var(--flow);
+    color: var(--ui);
+}
+
+.bar {
+    flex: none;
+    display: grid;
+    grid-template: "move timeline turn" auto "controls timeline options" auto / 150em minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 3em 8em;
+    padding: 3em calc(8em + mod(100%, 1em)) 3em 8em;
+    background: var(--flow);
+    border-top: 1em solid var(--ui-dark);
+}
+
+.controls {
+    grid-area: controls;
+    display: flex;
+    gap: 3em;
+}
+
+.controls.options {
+    grid-area: options;
+    justify-content: flex-end;
+}
+
+.controls > button {
+    width: 16em;
+    height: var(--button-toolbar);
+    padding: 0;
+}
+
+.controls > .play { width: 26em; }
+.controls > .speed { width: 22em; }
+
+.move {
+    grid-area: move;
+    line-height: calc(8em / 9);
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.turn {
+    grid-area: turn;
+    line-height: calc(8em / 9);
+    text-align: right;
+    color: var(--ui-dark);
+}
+
+.timeline {
+    grid-area: timeline;
+    min-width: 0;
+    display: flex;
+    gap: 5em;
+}
+
+.names {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+    width: calc-size(max-content, round(up, size, 1em));
+    max-width: 60em;
+    text-align: right;
+}
+
+.names > * {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.names > :first-child { color: var(--ruby); }
+
+.track {
+    flex: 1;
+    min-width: 0;
+}
+
+@media (max-width: 600px) {
+    .bar {
+        grid-template: "move turn" auto "timeline timeline" auto "controls options" auto / minmax(0, 1fr) auto;
+        gap: 3em 4em;
+        padding: 2em calc(4em + mod(100%, 1em)) 3em 4em;
+    }
+
+    .controls {
+        gap: 2em;
+    }
+
+    .controls > button { width: 20em; }
+    .controls > .play { width: 30em; }
+}

@@ -77,12 +77,12 @@ export const cardSigils = {
     }),
     drawCopy: defineSigil({
         name: 'Fecundity',
-        description: 'When this card is played, a copy of it enters your hand.',
+        description: 'When this card is played, a copy of it without Fecundity enters your hand.',
         runAs: 'played',
         postSettle: {
             play() {
-                const card = this.initCard(this.card.print);
-                card.state.sigils = lists.subtract(this.card.state.sigils, ['drawCopy']);
+                const card = this.copyCard(this.card);
+                card.state.sigils = lists.subtract(card.state.sigils, ['drawCopy']);
                 this.createEvent('draw', {
                     side: this.side,
                     card,
@@ -118,7 +118,7 @@ export const cardSigils = {
                         choices: this.tick.host.decks[this.side].main.slice().sort((a, b) => a - b),
                     }];
                 },
-                async onResponse(event, res: ActionRes<'chooseDraw'>, req: ActionReq<'chooseDraw'>) {
+                onResponse(event, res: ActionRes<'chooseDraw'>, req: ActionReq<'chooseDraw'>) {
                     if (!req.choices.includes(res.idx)) throw FightError.create(ErrorType.InvalidAction, 'Cannot draw card that is not in deck');
                     const side = event.pos[0];
                     this.createEvent('draw', {
@@ -170,29 +170,25 @@ export const cardSigils = {
         description: 'When this card perishes, a copy of it enters your hand.',
         runAs: 'played',
         preSettleRead: {
-            perish() {
-                const card = this.initCard(this.card.print);
-                card.state.sigils = this.card.state.sigils;
-                // TODO - Redo this using a card print effect system
-                if (this.card.print === 'ouroboros' && typeof card.state.power === 'number') {
-                    card.state.power += 1;
-                    card.state.health += 1;
-                }
+            perish(event) {
+                // Double Death's second death doesn't give another copy
+                if (event.cause === 'transient') return;
                 this.createEvent('draw', {
                     side: this.side,
-                    card,
+                    card: this.copyCard(this.card),
                 });
             },
         },
     }),
     corpseEater: defineSigil({
         name: 'Corpse Eater',
-        description: 'If a card that you own dies by combat, this card is played from your hand on its space.',
+        description: 'If a card that you own dies, except by sacrifice or hammer, this card is played from your hand on its space.',
         runAt: 'hand',
         runAs: 'global',
         postSettle: {
             perish(event) {
-                if (event.cause === 'sac' || event.cause === 'hammer') return;
+                // Double Death's second death isn't by combat, even when the first one was
+                if (event.cause === 'sac' || event.cause === 'hammer' || event.cause === 'transient') return;
                 if (!this.tryMark('corpseEater')) return;
                 const [side, idx] = this.handPos;
                 if (side !== event.pos[0]) return;
@@ -206,7 +202,8 @@ export const cardSigils = {
     }),
     evolve: defineSigil({
         name: 'Fledgling',
-        description: 'A card bearing this sigil will grow into it\'s evolution after 1 turn on the board.',
+        description: 'A card bearing this sigil will grow into its evolution after 1 turn on the board.',
+        evolutionLabel: 'Evolves into',
         runAt: 'field',
         postSettle: {
             phase(event) {

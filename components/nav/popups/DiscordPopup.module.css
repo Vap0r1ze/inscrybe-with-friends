@@ -1,16 +1,9 @@
-.backdrop {
-    position: absolute;
-    inset: 0;
-    background: rgb(0, 0, 0, .5);
-}
-
-.backdrop .modal {
-    margin: 16em auto;
-    width: 240em;
-    color: var(--flow);
+.button.button {
+    height: var(--button-main);
 }
 
 .discordLink {
+    composes: clickable from '../../../styles/cursors.module.css';
     color: var(--discord-darker);
     text-decoration: underline;
 }

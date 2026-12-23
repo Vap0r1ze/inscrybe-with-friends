@@ -9,13 +9,24 @@ interface FitProps {
 function Fit({ children, size }: FitProps) {
     const [scaledSize, setSize] = useState<number>();
     const containerRef = (ref: HTMLElement | null) => {
-        if (!ref?.parentElement || scaledSize != null) return;
+        const parent = ref?.parentElement;
+        if (!ref || !parent || scaledSize != null) return;
 
-        const parentStyle = getComputedStyle(ref.parentElement);
-        const parentWidth = ref.parentElement.clientWidth - parseFloat(parentStyle.paddingLeft) - parseFloat(parentStyle.paddingRight);
+        const measure = () => {
+            // Not laid out yet (e.g. inside a hidden tab): wait until it is.
+            if (!ref.clientWidth || !parent.clientWidth) return false;
+            const parentStyle = getComputedStyle(parent);
+            const parentWidth = parent.clientWidth - parseFloat(parentStyle.paddingLeft) - parseFloat(parentStyle.paddingRight);
+            setSize(size * Math.min(1, parentWidth / ref.clientWidth));
+            return true;
+        };
+        if (measure()) return;
 
-        const ratio = parentWidth / ref.clientWidth;
-        setSize(size * Math.min(1, ratio));
+        const observer = new ResizeObserver(() => {
+            if (measure()) observer.disconnect();
+        });
+        observer.observe(parent);
+        return () => observer.disconnect();
     };
 
     return <span ref={containerRef} style={{
@@ -29,8 +40,10 @@ interface TextProps {
     className?: string;
     fit?: boolean;
     size?: number;
+    /** Draws a 1 game pixel outline in this color around each glyph. */
+    outline?: string;
 }
-export function Text({ className, children = null, fit, size = 9 }: TextProps) {
+export function Text({ className, children = null, fit, size = 9, outline }: TextProps) {
     const innerSize = fit ? 1 : size;
     const wrapper = (content: JSX.Element) => {
         if (fit) return <Fit size={size}>{content}</Fit>;
@@ -39,5 +52,18 @@ export function Text({ className, children = null, fit, size = 9 }: TextProps) {
 
     return wrapper(<span className={classNames(styles.text, className, {
         [styles.fit]: fit,
-    })} style={{ fontSize: `${innerSize}em` }}>{children}</span>);
+    })} style={{
+        fontSize: `${innerSize}em`,
+        textShadow: outline && outlineShadow(outline, 1 / size),
+    }}>{children}</span>);
+}
+
+/**
+ * A solid outline one game pixel thick, from hard shadows (px is a game pixel in the text's em).
+ * Font strokes are thinner than a game pixel, so shadows only a full pixel out leave gaps: half steps fill them.
+ */
+function outlineShadow(color: string, px: number) {
+    const steps = [-1, -0.5, 0, 0.5, 1];
+    const offsets = steps.flatMap(x => steps.map(y => [x, y])).filter(([x, y]) => Math.max(Math.abs(x), Math.abs(y)) === 1);
+    return offsets.map(([x, y]) => `${x * px}em ${y * px}em 0 ${color}`).join(', ');
 }

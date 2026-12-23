@@ -1,8 +1,8 @@
 .editor {
     display: grid;
-    grid-template-columns: 1fr 194em;
-    grid-template-rows: auto 1fr auto;
-    grid-template-areas: "controls prints" "deck prints" "side prints";
+    grid-template-columns: minmax(0, 1fr) 194em;
+    grid-template-rows: auto 1fr;
+    grid-template-areas: "controls prints" "deck prints";
 
     width: 100%;
     height: 100%;
@@ -12,25 +12,183 @@
 .editor.infoOpen {
     grid-template-columns: 132em 1fr 194em;
     grid-template-rows: auto 1fr;
-    grid-template-areas: "info controls prints" "info deck prints" "info side prints";
+    grid-template-areas: "info controls prints" "info deck prints";
 }
 
-.controls {
+.editor .controls {
     grid-area: controls;
+    margin: 2em 4em 0;
 }
 
 .controlsRow {
     display: flex;
     align-items: center;
+    gap: 4em;
 }
 
-.select {
-    margin-right: 4em;
+/* Fixed size on wide screens, shrinking only when the bar runs out of room */
+.controls .deckSelect {
+    flex: 0 1 160em;
+    min-width: 0;
+    width: auto;
+    height: 16em;
 }
 
-.actions {
+.controls .deckSelect input {
+    font-size: 10em;
+}
+
+/* Fills the space between the name and the actions. When the text doesn't fit,
+   it wraps past the zero-width ::before onto a hidden second line, instead of being cut off. */
+.summary {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 12em;
+    padding-left: 2em;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    color: var(--flow);
+    opacity: .7;
+    overflow: hidden;
+}
+
+.summary::before {
+    content: '';
+    height: 100%;
+}
+
+.summary > span {
+    white-space: pre;
+}
+
+/* Under the deck bar: valid or not, then each deck rule, wrapping when there's a lot wrong */
+.status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2em 8em;
+    margin-top: 3em;
+    color: var(--flow);
+}
+
+.verdict {
+    display: flex;
+    align-items: center;
+    height: 11em;
+    padding: 0 4em;
+    background: var(--flow);
+    color: var(--ui);
+}
+
+.verdict.invalid {
+    background: var(--blood-dark);
+}
+
+.failed {
+    color: var(--blood-dark);
+}
+
+/* Button heights are content-box (16em tall with the 1em + 2em border), so the press doesn't change the bar's height */
+.controls .action {
+    flex: none;
+    height: var(--button-toolbar);
+    padding: 0 3em;
+    gap: 2em;
+}
+
+/* Square, borders included (the sides are 1em thinner than top + lip) */
+.controls .menuToggle {
+    width: 14em;
+    min-width: 0;
+    padding: 0;
+}
+
+/* 2px per icon pixel, to match the label */
+.actionIcon {
+    font-size: 0.6667em;
+}
+
+/* A dot on the corner of Save while there are unsaved changes */
+.controls .unsaved::after {
+    content: '';
+    box-sizing: border-box;
+    position: absolute;
+    top: -3em;
+    right: -3em;
+    width: 6em;
+    height: 6em;
+    background: var(--ruby);
+    border: 1em solid var(--flow);
+    pointer-events: none;
+}
+
+.menuAnchor {
+    position: relative;
+    flex: none;
+}
+
+/* Catches clicks outside the menu, so closing it doesn't also remove a card */
+.menuBackdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 14;
+}
+
+/* Hangs from the bar's right edge, over the cards */
+.menuAnchor .menu {
+    position: absolute;
+    top: calc(100% + 9em);
+    right: -5em;
+    z-index: 15;
+    width: 120em;
+    margin: 0;
+}
+
+.menuRow {
     display: flex;
     gap: 4em;
+}
+
+.menu .menuSelect {
+    width: 100%;
+    height: 16em;
+}
+
+.menuRow .menuSelect {
+    flex: 1;
+    min-width: 0;
+}
+
+.menuRow .menuButton {
+    flex: 1;
+}
+
+.menu .menuButton {
+    height: var(--button-toolbar);
+    padding: 0 4em;
+}
+
+/* Square, as tall as the side deck dropdown beside it (the sides are 1em thinner than top + lip).
+   the eye icon is 14px wide so it centres on whole pixels. */
+.menu .previewButton {
+    flex: none;
+    width: 14em;
+    height: 13em;
+    padding: 0;
+}
+
+/* The hand's spread in a black box; hovering parts the cards past its sides, so clip those.
+   A card raised by a touch scrub may still rise above the box. */
+.sideSpread {
+    padding: 8em;
+    background: var(--flow);
+    overflow-x: clip;
+    touch-action: none;
+}
+
+.sidePreview .previewClose {
+    height: var(--button-main);
 }
 
 .deck {
@@ -44,10 +202,6 @@
     border: 1em dashed var(--ui-dark);
     margin: 4em 8em;
     overflow: auto;
-}
-
-.deck .print {
-    cursor: pointer;
 }
 
 .deck .print:hover {
@@ -67,14 +221,195 @@
     padding: 12em;
 }
 
-.sideDeck {
-    grid-area: side;
-    flex-direction: row;
-    justify-content: space-between;
-}
-
 .prints {
     grid-area: prints;
     padding: 4em;
     overflow: auto;
+}
+
+/* Narrow desktops: a 3-wide card list and icon-only actions, so the name box keeps room */
+@media (min-width: 1024px) and (max-width: 1359px) {
+    .editor {
+        grid-template-columns: minmax(0, 1fr) 150em;
+    }
+
+    .editor .action .wideOnly {
+        display: none;
+    }
+
+    .controls .action {
+        min-width: 11em;
+        padding: 0 2em;
+    }
+
+    .controls .menuToggle {
+        min-width: 0;
+        padding: 0;
+    }
+}
+
+/* Phone-only pieces, hidden on wider screens */
+.editor .narrowOnly,
+.tabs,
+.added {
+    display: none;
+}
+
+/* Phones and tablets: Deck / Add Cards tabs */
+@media (max-width: 1023px) {
+    .editor {
+        grid-template-columns: 100%;
+        grid-template-rows: auto 1fr auto;
+        grid-template-areas: "controls" "deck" "tabs";
+    }
+
+    .editor.cardsTab {
+        grid-template-rows: 1fr auto;
+        grid-template-areas: "prints" "tabs";
+    }
+
+    .editor.deckTab .prints,
+    .editor.cardsTab .controls,
+    .editor.cardsTab .deck {
+        display: none;
+    }
+
+    .editor .wideOnly {
+        display: none;
+    }
+
+    .editor span.narrowOnly {
+        display: inline-block;
+    }
+
+    .editor div.narrowOnly {
+        display: block;
+    }
+
+    .editor button.narrowOnly {
+        display: flex;
+    }
+
+    .editor .controls {
+        margin: 2em 4em 0;
+    }
+
+    .controls .deckSelect {
+        flex: 1;
+    }
+
+    .summary {
+        display: none;
+    }
+
+    .controls .deckSelect {
+        height: 19em;
+    }
+
+    .controls .action {
+        height: 16em;
+        min-width: 18em;
+        padding: 0 1em;
+    }
+
+    .controls .menuToggle {
+        width: 17em;
+        min-width: 0;
+        padding: 0;
+    }
+
+    .controls .deckSelect input {
+        font-size: 12em;
+    }
+
+    .actionIcon {
+        font-size: 1em;
+    }
+
+    .menuAnchor .menu {
+        width: 140em;
+    }
+
+    .menu .menuSelect {
+        height: 24em;
+    }
+
+    .menu .menuButton {
+        height: 21em;
+    }
+
+    .menu .previewButton {
+        width: 22em;
+        height: 21em;
+    }
+
+    .deck {
+        margin: 4em;
+    }
+
+    .emptyDeck {
+        flex-direction: column;
+        gap: 8em;
+    }
+
+    .editor .emptyAdd {
+        height: 21em;
+        padding: 0 8em;
+        color: var(--flow);
+    }
+
+    .printsHint {
+        padding: 2em 2em 6em;
+    }
+
+    .prints {
+        padding-bottom: 32em;
+    }
+
+    .added {
+        display: block;
+        position: fixed;
+        left: 50%;
+        bottom: 38em;
+        transform: translateX(-50%);
+        padding: 4em 8em;
+        background: var(--flow);
+        color: var(--ui);
+        border: 1em solid var(--ui);
+        white-space: nowrap;
+        pointer-events: none;
+        z-index: 5;
+    }
+
+    .tabs {
+        grid-area: tabs;
+        display: flex;
+        gap: 4em;
+        padding: 4em;
+        border-top: 1em solid var(--ui-dark);
+    }
+
+    .editor .tab {
+        flex: 1;
+        height: 21em;
+        gap: 4em;
+    }
+
+    .editor .tab:not(.activeTab) {
+        background: var(--flow);
+        color: var(--ui);
+        border-color: var(--ui-dark);
+    }
+
+    .tabCount {
+        min-width: 12em;
+        height: 12em;
+        padding: 0 1em;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--flow);
+        color: var(--ui);
+        border: 1em solid var(--ui);
+    }
 }

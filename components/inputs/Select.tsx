@@ -1,7 +1,9 @@
 import { MouseEventHandler, useEffect, useRef, useState } from 'react';
 import styles from './Select.module.css';
-import { Asset } from '../sprites/Asset';
+import { Sprite } from '../sprites/Sprite';
+import { Spritesheets } from '@/lib/spritesheets';
 import classNames from 'classnames';
+import cursors from '@/styles/cursors.module.css';
 
 export interface SelectProps {
     options: [string, string][];
@@ -61,6 +63,8 @@ export function Select({
             [styles.disabled]: disabled,
             [styles.editable]: editable,
             [styles.readonly]: readonly,
+            [cursors.clickable]: !disabled && !editable && !readonly,
+            [cursors.notAllowed]: disabled,
         })} onClick={onSelectClick} onBlur={() => setOpen(false)}>
             <input
                 type="text"
@@ -73,7 +77,7 @@ export function Select({
             {!readonly && <div className={styles.button} style={{
                 transform: `rotate(${open ? 0 : 180}deg)`,
             }} onClick={onDropdownClick}>
-                <Asset path="/assets/caret.png" />
+                <Sprite sheet={Spritesheets.icons} name="caret" />
             </div>}
             <div ref={optionsRef} className={classNames(styles.options, {
                 // [styles.overflows]: overflows,

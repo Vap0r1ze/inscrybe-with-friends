@@ -22,12 +22,6 @@ export const BattleSprites = (id: string): Spritesheet => ({
         moxOEmpty: [116, 16, 12, 13],
         moxO: [116, 30, 12, 13],
 
-        scaleBase: [0, 103, 24, 63],
-        scaleBowl: [102, 60, 26, 40],
-        scaleMarker: [90, 77, 9, 7],
-        scaleBeam: [129, 170, 51, 5],
-        scale: [0, 93, 95, 8],
-
         bellDisabled: [25, 214, 91, 36],
         bell: [25, 177, 91, 36],
         bellHover: [25, 140, 91, 36],

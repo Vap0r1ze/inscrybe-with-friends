@@ -1,0 +1,35 @@
+.tooltip {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 100;
+    visibility: hidden;
+    pointer-events: none;
+    contain: layout style;
+    /* Letters can be wider than the box while they scramble */
+    overflow: hidden;
+
+    /* The game pixel, like .play in app.module.css */
+    font-size: 0.1875em;
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: 14em;
+    padding: 0 3em;
+    background: var(--flow);
+    color: var(--ui);
+    border: 1em solid var(--ui);
+    box-shadow: 0 0 0 1em var(--flow);
+}
+
+.tooltip.shown {
+    visibility: visible;
+}
+
+.label {
+    font-size: 9em;
+    line-height: 1;
+    white-space: pre;
+    flex: none;
+    transform: translateY(-4%);
+}

@@ -1,8 +1,7 @@
 :global([data-hover-target])>.hover {
     position: absolute;
-    inset: -2em;
-    width: calc(100% + 4em);
-    height: calc(100% + 5em);
+    /* Read by HoverBorder to size the canvas at one pixel per em */
+    text-indent: 1em;
     pointer-events: none;
     image-rendering: pixelated;
 }
@@ -11,10 +10,20 @@
     visibility: hidden;
 }
 
-:global([data-hover-target]):hover>.hover.hoverControls {
-    visibility: visible;
+/* Mouse: shown while hovered, hidden while pressed */
+@media (hover: hover) {
+    :global([data-hover-target]):hover>.hover.hoverControls {
+        visibility: visible;
+    }
+
+    :global([data-hover-target]):active>.hover.hoverControls {
+        visibility: hidden;
+    }
 }
 
-:global([data-hover-target]):active>.hover.hoverControls {
-    visibility: hidden;
+/* Touch: shown only while the finger is down, so it doesn't linger after a tap */
+@media (hover: none) {
+    :global([data-hover-target]):active>.hover.hoverControls {
+        visibility: visible;
+    }
 }

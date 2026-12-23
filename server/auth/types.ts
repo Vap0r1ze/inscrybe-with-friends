@@ -3,6 +3,6 @@ export interface DiscordProfile {
     username: string
     display_name: string
     discriminator: string
-    avatar: string
+    avatar: string | null
     verified: boolean
 }

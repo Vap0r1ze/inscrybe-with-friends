@@ -2,6 +2,7 @@ import styles from './Board.module.css';
 import { Spritesheets } from '@/lib/spritesheets';
 import { Sprite } from '../sprites/Sprite';
 import classNames from 'classnames';
+import cursors from '@/styles/cursors.module.css';
 import { useClientActions, useClientProp, useFight, useHolding } from '@/hooks/useClientStore';
 import { memo, useCallback, useEffect, useMemo } from 'react';
 import { HoverBorder } from '../ui/HoverBorder';
@@ -15,27 +16,32 @@ import { PlayedCard } from './animations/PlayedCard';
 import { AnimatePresence } from 'motion/react';
 import { FIGHT_SIDES } from '@/lib/engine/Fight';
 import { entries, fromEntries } from '@/lib/utils';
+import { SpriteBorder } from '../ui/SpriteBorder';
 import { NSlice } from '../ui/NSlice';
 import { useBattleSheet } from '@/hooks/useBattleTheme';
 import { Projectiles } from './animations/Projectiles';
 import { triggerSound } from '@/hooks/useAudio';
 import { HiddenHand } from './ui/HiddenHand';
-import { useElementSize } from '@mantine/hooks';
+import { useElementSize, useMediaQuery } from '@mantine/hooks';
 import { useEm } from '@/hooks/dom/useEm';
+import { useReplay } from './ReplayContext';
 
 export const Board = memo(function Board() {
     const battleTheme = useBattleSheet();
     const prints = useFight(fight => rulesets[fight.opts.ruleset].prints);
     const field = useFight(fight => fight.field);
     const hand = useFight(fight => fight.hands.player);
-    const isPlayTurn = useFight(fight => fight.turn.side === 'player' && fight.turn.phase === 'play');
+    const replay = useReplay();
+    const isPlayTurn = useFight(fight => !replay && fight.turn.side === 'player' && fight.turn.phase === 'play');
     const mustPlay = useFight(fight => fight.mustPlay.player);
     const [hammering, setHammering] = useClientProp('hammering');
     const [holdingIdx, setHolding] = useHolding();
     const [pending] = useClientProp('pending');
     const { sendAction, sendResponse } = useClientActions();
     const [sacs, { clear: clearSacs, toggle: toggleSac }] = useSet<number>();
-    const wantsTarget = useFight(fight => fight.waitingFor?.req.type === 'snipe' && fight.waitingFor.side === 'player') && !pending;
+    // No hover on touch screens: show the marching-ants border on everything you can tap right now.
+    const isTouch = useMediaQuery('(hover: none)') ?? false;
+    const wantsTarget = useFight(fight => !replay && fight.waitingFor?.req.type === 'snipe' && fight.waitingFor.side === 'player') && !pending;
 
     const holding = holdingIdx == null ? null : hand[holdingIdx];
     const holdingPrint = holding && prints[holding.print];
@@ -57,20 +63,17 @@ export const Board = memo(function Board() {
     if (holdingPrint?.cost?.type === 'blood') needsSac = laneBloods.reduce((a, b) => a + b) >= holdingPrint.cost.amount;
     if (mustPlay != null) needsSac = false;
 
-    const onTryPlay = useCallback((lane: number) => {
-        if (holdingIdx == null || pending || !canPlay) return;
-        sendAction('play', { lane, card: holdingIdx, sacs });
-        clearSacs();
-        setHolding(null);
-        setHammering(false);
-    }, [clearSacs, holdingIdx, pending, sacs, sendAction, setHolding, setHammering, canPlay]);
-    const onTrySac = useCallback((lane: number) => {
+    // Sends the held card; sacrifice picks go through here too once they cover a blood cost
+    const sendPlay = useCallback((lane: number) => {
         if (holdingIdx == null || pending) return;
         sendAction('play', { lane, card: holdingIdx, sacs });
         clearSacs();
         setHolding(null);
         setHammering(false);
     }, [clearSacs, holdingIdx, pending, sacs, sendAction, setHolding, setHammering]);
+    const onTryPlay = useCallback((lane: number) => {
+        if (canPlay) sendPlay(lane);
+    }, [canPlay, sendPlay]);
 
     const onTarget = (lane: number) => {
         if (!wantsTarget) return;
@@ -100,10 +103,10 @@ export const Board = memo(function Board() {
         if (holdingPrint?.cost?.type === 'blood') {
             const bloods = getBloods(prints, sacs.map(i => field.player[i]));
             if (bloods >= holdingPrint.cost.amount) {
-                onTrySac(holdingIdx!);
+                sendPlay(holdingIdx!);
             };
         }
-    }, [field.player, holdingIdx, sacs, onTrySac, holdingPrint?.cost, prints]);
+    }, [field.player, holdingIdx, sacs, sendPlay, holdingPrint?.cost, prints]);
 
     useEffect(() => {
         clearSacs();
@@ -119,36 +122,38 @@ export const Board = memo(function Board() {
 
     const { ref: boardRef, height: boardHeight } = useElementSize<HTMLDivElement>();
     const em = useEm(boardRef);
-    const canOpposingHandExceedBoard = boardHeight / em >= 186;
+    const canOpposingHandExceedBoard = !!replay || boardHeight / em >= 186;
     const opposingHand = (
         <div key="opposing-hand" className={classNames(styles.opposingHand, {
-            [styles.canExceedBoard]: canOpposingHandExceedBoard,
+            [styles.canExceedBoard]: canOpposingHandExceedBoard && !replay,
         })}>
-            <HiddenHand side="opposing" />
+            <HiddenHand side="opposing" fill={!!replay} />
         </div>
     );
 
     return <div className={styles.board} ref={boardRef}>
         <Sprite className={styles.boardBg} sheet={battleTheme} name="board" />
+        <SpriteBorder className={styles.boardTiles} sheet={battleTheme} name="board" slice={[60, 0, 60, 0]} />
         <div data-z-plane className={classNames(styles.boardRow, styles.playerRow)}>
             {field.player.map((card, i) => (
-                <div key={i} data-hover-target className={styles.cardSlot} onClick={() => onTryPlay(i)}>
+                <div key={i} data-hover-target className={classNames(styles.cardSlot, { [cursors.clickable]: canPlay })} onClick={() => onTryPlay(i)}>
                     <Sprite className={styles.cardSlotBase} sheet={battleTheme} name="slot" />
                     <Sprite className={styles.cardSlotHover} sheet={battleTheme} name="slotHover" />
-                    {canPlay && <HoverBorder color="--ui" />}
+                    {canPlay && !isTouch && <HoverBorder color="--ui" />}
                 </div>
             ))}
             <div className={styles.played} data-can-activate={(isPlayTurn && !pending) || null}>
                 {field.player.map((card, i) => (
                     <div key={i} data-z-plane data-hover-target className={classNames(styles.card, {
                         [styles.empty]: !card,
+                        [cursors.hammer]: card && hammering,
                     })} onClick={() => hammering && onHammer(i)}>
                         {circuits.player[i] === 'circuit' && (
                             <Sprite className={styles.circuit} sheet={Spritesheets.cards} name="circuit" />
                         )}
                         <AnimatePresence initial={false}>
                             {card && (
-                                <PlayedCard lane={i} key="player">
+                                <PlayedCard lane={i} uid={card.uid} key={card.uid ?? 'player'}>
                                     <CardSprite
                                         print={prints[card.print]}
                                         state={card.state}
@@ -157,7 +162,7 @@ export const Board = memo(function Board() {
                                 </PlayedCard>
                             )}
                         </AnimatePresence>
-                        {card && hammering && <HoverBorder color={circuits.player[i] === 'circuit' ? '--flow' : '--ui'} />}
+                        {card && hammering && <HoverBorder color={circuits.player[i] === 'circuit' ? '--flow' : '--ui'} alwaysPlay={isTouch} />}
                     </div>
                 ))}
             </div>
@@ -168,13 +173,14 @@ export const Board = memo(function Board() {
                         data-hover-target
                         className={classNames(styles.slot, {
                             [styles.canSac]: laneCanSac[i],
+                            [cursors.sacrifice]: laneCanSac[i],
                             [styles.selected]: sacs.includes(i),
                             [styles.empty]: !card,
                         })}
                         onClick={() => toggleSac(i)}
                     >
                         <Sprite className={styles.sac} sheet={Spritesheets.cards} name="sac" />
-                        {laneCanSac[i] && <HoverBorder color="--ui" />}
+                        {laneCanSac[i] && <HoverBorder color="--ui" alwaysPlay={isTouch} />}
                     </div>
                 ))}
             </div>}
@@ -191,7 +197,7 @@ export const Board = memo(function Board() {
                     })}>
                         <AnimatePresence initial={false}>
                             {card && (
-                                <PlayedCard lane={i} opposing key="opposing">
+                                <PlayedCard lane={i} uid={card.uid} opposing key={card.uid ?? 'opposing'}>
                                     {card && <CardSprite
                                         print={prints[card.print]}
                                         state={card.state}
@@ -209,7 +215,7 @@ export const Board = memo(function Board() {
             </div>
             {wantsTarget && <div className={styles.targets}>
                 {field.player.map((card, i) => (
-                    <div key={i} className={styles.slot} onClick={() => onTarget(i)}>
+                    <div key={i} className={classNames(styles.slot, cursors.clickable)} onClick={() => onTarget(i)}>
                         <Sprite className={styles.target} sheet={Spritesheets.cards} name="target" />
                         <Sprite className={styles.targetHover} sheet={Spritesheets.cards} name="targetHover" />
                     </div>

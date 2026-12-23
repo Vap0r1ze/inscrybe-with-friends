@@ -1,6 +1,6 @@
 export const localUsers = [
-    { id: 'local-alice', name: 'Alice', image: '/assets/no-sac.png' },
-    { id: 'local-bob', name: 'Bob', image: '/assets/no-sac.png' },
-    { id: 'local-charlie', name: 'Charlie', image: '/assets/no-sac.png' },
-    { id: 'local-dana', name: 'Dana', image: '/assets/no-sac.png' },
+    { id: 'local-alice', name: 'Alice', image: '/icon.png' },
+    { id: 'local-bob', name: 'Bob', image: '/icon.png' },
+    { id: 'local-charlie', name: 'Charlie', image: '/icon.png' },
+    { id: 'local-dana', name: 'Dana', image: '/icon.png' },
 ] as const;

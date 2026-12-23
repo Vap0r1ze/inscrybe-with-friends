@@ -1,8 +1,12 @@
 import styles from './Projectiles.module.css';
 import { useAnimate } from 'motion/react';
-import { animationDurations, useClientProp } from '@/hooks/useClientStore';
+import { useClientProp } from '@/hooks/useClientStore';
 import { useEffect } from 'react';
 import { FightSide } from '@/lib/engine/Fight';
+import { ROW_PITCH_EM, eventSeconds, rowIndex } from './timing';
+
+/** The projectile's slot sits on your row; rows above it are further up. */
+const rowY = (side: FightSide) => `${(rowIndex(side) - rowIndex('player')) * ROW_PITCH_EM}em`;
 
 export function Projectiles() {
     const [animation] = useClientProp('animating');
@@ -12,21 +16,16 @@ export function Projectiles() {
         const el = scope.current;
         if (!el) return;
 
-        const yMap: Record<FightSide, number> = { player: 0, opposing: 1 };
-
         if (animation?.event.type === 'shoot') {
             const [fromSide, fromLane] = animation.event.from;
             const [toSide, toLane] = animation.event.to;
-            const fromY = `${yMap[fromSide] * -64}em`;
-            const toY = `${yMap[toSide] * -64}em`;
-            const fromX = `${fromLane * 100}%`;
-            const toX = `${toLane * 100}%`;
 
-            animate(scope.current, {
+            const controls = animate(el, {
                 opacity: [0, 1, 1, 1, 1, 1, 0],
-                x: [fromX, toX],
-                y: [fromY, toY],
-            }, { duration: animationDurations.shoot, ease: 'linear' });
+                x: [`${fromLane * 100}%`, `${toLane * 100}%`],
+                y: [rowY(fromSide), rowY(toSide)],
+            }, { duration: eventSeconds('shoot'), ease: 'linear' });
+            return () => controls.complete();
         } else {
             el.style.opacity = '0';
         }

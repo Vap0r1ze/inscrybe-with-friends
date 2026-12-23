@@ -1,0 +1,54 @@
+import { getSideDeckPrintIds } from '../engine/Card';
+import { DeckCards } from '../engine/Deck';
+import { isRulesetId, rulesets } from './prints';
+
+export type DeckProblem = {
+    type: 'ruleset' | 'side' | 'cards' | 'rares';
+    message: string;
+} | {
+    /** A card that can't be in decks at all, or that the deck has too many copies of. */
+    type: 'banned' | 'copies';
+    printId: string;
+    message: string;
+};
+
+export function countRares(ruleset: string, cards: DeckCards) {
+    if (!isRulesetId(ruleset)) return 0;
+    const { prints } = rulesets[ruleset];
+    return cards.main.filter(id => Object.hasOwn(prints, id) && prints[id].rare).length;
+}
+
+/** Everything that stops a deck from being played under its ruleset. Empty when the deck is valid. */
+export function getDeckProblems(ruleset: string, cards: DeckCards): DeckProblem[] {
+    if (!isRulesetId(ruleset)) return [{ type: 'ruleset', message: 'This deck\'s ruleset doesn\'t exist anymore' }];
+
+    const { name, prints, sideDecks, deckRules } = rulesets[ruleset];
+    const { minCards, maxCards, maxRares, maxRareCopies } = deckRules;
+    const problems: DeckProblem[] = [];
+
+    const missing = minCards - cards.main.length;
+    if (missing > 0)
+        problems.push({ type: 'cards', message: `Needs ${missing} more card${missing === 1 ? '' : 's'} (min ${minCards})` });
+    if (cards.main.length > maxCards)
+        problems.push({ type: 'cards', message: `Has ${cards.main.length} cards (max ${maxCards})` });
+
+    const rares = countRares(ruleset, cards);
+    if (rares > maxRares)
+        problems.push({ type: 'rares', message: `Has ${rares} rare cards (max ${maxRares})` });
+
+    const copies = new Map<string, number>();
+    for (const id of cards.main) copies.set(id, (copies.get(id) ?? 0) + 1);
+    for (const [printId, count] of copies) {
+        const print = Object.hasOwn(prints, printId) ? prints[printId] : null;
+        if (!print || print.banned)
+            problems.push({ type: 'banned', printId, message: `${print?.name ?? 'An unknown card'} can't be in decks` });
+        else if (print.rare && count > maxRareCopies)
+            problems.push({ type: 'copies', printId, message: `Has ${count} copies of ${print.name} (max ${maxRareCopies})` });
+    }
+
+    const sideKey = JSON.stringify(cards.side);
+    if (!Object.values(sideDecks).some(sideDeck => JSON.stringify(getSideDeckPrintIds(sideDeck)) === sideKey))
+        problems.push({ type: 'side', message: `Side deck isn't part of ${name}` });
+
+    return problems;
+}

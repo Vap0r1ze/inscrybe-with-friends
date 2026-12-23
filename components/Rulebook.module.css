@@ -1,6 +1,8 @@
 .backdrop {
     position: absolute;
     inset: 0;
+    /* Above modals (20), so cards inside them can be looked up */
+    z-index: 30;
     background: rgb(0, 0, 0, .5);
     display: flex;
     flex-direction: column;
@@ -9,6 +11,7 @@
 }
 
 .rulebook {
+    position: relative;
     background: var(--ui);
     color: var(--flow-light);
     border: 1em solid var(--flow);
@@ -34,24 +37,75 @@
     justify-content: center;
     align-items: center;
     padding: 0 8em 0 4em;
+    /* As wide as a sigil, so text starts in the same place next to smaller icons */
+    min-width: 29em;
+}
+
+/* Wraps after two icons */
+.icons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1em;
+    max-width: 25em;
 }
 
 .title {
     grid-area: title;
+    display: flex;
+    align-items: baseline;
+    gap: 4em;
     color: var(--flow);
+}
+
+.nav {
+    /* Above the panel's top right corner, so the page keeps its full width */
+    position: absolute;
+    right: -1em;
+    bottom: calc(100% + 4em);
+    display: flex;
+    gap: 3em;
+}
+
+.nav .navButton {
+    width: calc(var(--button-toolbar) - 3em);
+    height: var(--button-toolbar);
+    padding: 0 2em;
+}
+
+.kind {
+    color: var(--flow-light);
 }
 
 .description {
     grid-area: description;
 }
 
+/* Text moves up by a tenth of its height, which is too much for a long page: move up by a tenth of a line */
+.description .body {
+    transform: translateY(-0.12em);
+}
+
 .link {
     text-decoration: underline;
-    cursor: pointer;
+    composes: clickable from '../styles/cursors.module.css';
 }
 
 .link:hover {
     text-decoration: none;
+}
+
+/* Text is 9 game pixels tall, so 1em / 9 is one of them */
+.quote {
+    display: block;
+    margin: calc(1em / 9) 0 calc(3em / 9) calc(1em / 9);
+    padding-left: calc(4em / 9);
+    border-left: calc(2em / 9) solid var(--ui-dark);
+    font-style: italic;
+}
+
+.quote:last-child {
+    margin-bottom: 0;
 }
 
 .value {
@@ -60,4 +114,12 @@
 
 .missing {
     color: var(--blood-dark);
+}
+
+/* Phones: the same panel, as wide as the screen allows */
+@media (max-width: 600px) {
+    .rulebook {
+        width: calc(100% - 12em);
+        box-sizing: border-box;
+    }
 }

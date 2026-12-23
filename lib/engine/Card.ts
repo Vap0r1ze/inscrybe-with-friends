@@ -1,10 +1,11 @@
 import { FIGHT_SIDES, Fight, FightSide } from './Fight';
 import { positions } from './utils';
 import { Sigil, SigilParamMap, sigilInfos } from '../defs/sigils';
-import { buffs } from '../defs/buffs';
+import { Buff, buffs } from '../defs/buffs';
+import { entries } from '../utils';
 import { MoxType } from './constants';
 import { getMoxes } from './field';
-import { Trait } from '../defs/traits';
+import type { Trait } from '../defs/traits';
 
 export type SpecialStat =
     | 'ants'
@@ -33,6 +34,16 @@ export interface Ruleset<Strict = false> {
     prints: Record<string, Readonly<CardPrint>>;
     sideDecks: Record<string, Readonly<SideDeck>>;
     sigilParams: Strict extends true ? OmitNever<SigilParamMap> : Record<string, SigilParamMap[keyof SigilParamMap][number][]>;
+    deckRules: Readonly<DeckRules>;
+}
+/** What a main deck needs to be playable, checked by getDeckProblems. */
+export interface DeckRules {
+    minCards: number;
+    maxCards: number;
+    /** Rare cards in total. */
+    maxRares: number;
+    /** Copies of the same rare card. */
+    maxRareCopies: number;
 }
 export interface SideDeck {
     name: string;
@@ -76,11 +87,22 @@ export interface CardState {
     flipped?: boolean;
     backward?: boolean;
     evolved?: boolean;
+    /** Permanent stat gains, already included in health and power. Kept apart so copies don't pick up damage or buffs. */
+    growth?: [health: number, power: number];
+    /** Health gained on the board, on top of growth. Already included in health, and not kept by copies. */
+    bonusHealth?: number;
 }
 
 export type Card = {
     print: string;
     state: CardState;
+    /**
+     * Stays the same while the card moves around the board, so the client can animate it between
+     * lanes. The host assigns it when the card shows up in an event (see `assignCardUids`), and a new
+     * one when it is played from a hand.
+     * Missing on cards from games saved before uids existed, until the host's next tick.
+     */
+    uid?: number;
 };
 export type CardOrPrint = {
     print: string;
@@ -107,7 +129,39 @@ export function initCardFromPrint(prints: Record<string, CardPrint>, printId: st
     };
 }
 
-export function getCardPower(prints: Record<string, CardPrint>, fight: Fight<'player'>, pos: FieldPos): number | null {
+/** A copy of the card with some of its state changed. Cards are never changed in place, so copies of a fight can share them. */
+export function withState(card: Card, changes: Partial<CardState>): Card {
+    return { ...card, state: { ...card.state, ...changes } };
+}
+
+/** The most health a card can have without healing past it, so less than this means it's damaged. */
+export function getMaxHealth(print: CardPrint, state?: CardState) {
+    return print.health + (state?.growth?.[0] ?? 0) + (state?.bonusHealth ?? 0);
+}
+
+// Filled in on first use, since the sigils may not have loaded yet when this file does
+let buffsBySigil: Map<string, readonly Buff[]> | null = null;
+
+export type BuffSource = [Buff, FieldPos];
+
+/** Every buff on the board, with the card it comes from. */
+export function getBuffSources(fight: Fight<'player'>): BuffSource[] {
+    buffsBySigil ??= new Map(entries(sigilInfos).flatMap(([id, { buffs }]) => buffs ? [[id, buffs] as const] : []));
+    const sources: BuffSource[] = [];
+    for (const side of FIGHT_SIDES) {
+        const cards = fight.field[side];
+        for (let lane = 0; lane < cards.length; lane++) {
+            const card = cards[lane];
+            if (!card) continue;
+            for (const sigil of card.state.sigils)
+                for (const buff of buffsBySigil.get(sigil) ?? []) sources.push([buff, [side, lane]]);
+        }
+    }
+    return sources;
+}
+
+/** Pass `buffSources` when asking about many cards on the same board, so they are only looked up once. */
+export function getCardPower(prints: Record<string, CardPrint>, fight: Fight<'player'>, pos: FieldPos, buffSources?: BuffSource[]): number | null {
     const [side, lane] = pos;
     const card = fight.field[side][lane];
     if (card == null) return null;
@@ -130,7 +184,7 @@ export function getCardPower(prints: Record<string, CardPrint>, fight: Fight<'pl
         const opposing = fight.field[opposingPos[0]][opposingPos[1]];
         // NOTE: https://youtu.be/lbeG5LjqCT4?t=521
         if (opposing != null && opposing.state.power !== 'mirror')
-            power += getCardPower(prints, fight, opposingPos) ?? 0;
+            power += getCardPower(prints, fight, opposingPos, buffSources) ?? 0;
     } else if (card.state.power === 'moxes') {
         power += fight.field[side].map<number>(card => getMoxes([card]) & MoxType.Green ? 1 : 0).reduce((a, b) => a + b, 0);
     } else {
@@ -138,18 +192,8 @@ export function getCardPower(prints: Record<string, CardPrint>, fight: Fight<'pl
     }
 
     // (De)buffs
-    for (const side of FIGHT_SIDES) {
-        for (let lane = 0; lane < fight.opts.lanes; lane++) {
-            const card = fight.field[side][lane];
-            if (card == null) continue;
-            for (const sigil of card.state.sigils) {
-                const sigilInfo = sigilInfos[sigil];
-                if (!sigilInfo.buffs) continue;
-                for (const buff of sigilInfo.buffs)
-                    power += buffs[buff].check(fight, [side, lane], pos)?.power ?? 0;
-            }
-        }
-    }
+    for (const [buff, source] of buffSources ?? getBuffSources(fight))
+        power += buffs[buff].check(fight, source, pos)?.power ?? 0;
 
     return Math.max(0, power);
 }

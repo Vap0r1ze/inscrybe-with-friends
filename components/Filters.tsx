@@ -1,7 +1,28 @@
-import { useFrame } from '@/hooks/useFrames';
+import { useEffect, useRef } from 'react';
+import { useFrameCallback } from '@/hooks/useFrames';
+import { useReducedMotion, useScreenEffects } from '@/hooks/useSettings';
 
 export default function Filters() {
-    const [frame] = useFrame(10);
+    const wobbleRef = useRef<SVGFETurbulenceElement>(null);
+    const grainRef = useRef<SVGFETurbulenceElement>(null);
+    const reducedMotion = useReducedMotion();
+    // New noise seeds 10 times a second, set on the elements directly so the svg never re-renders
+    useFrameCallback(10, frame => {
+        if (reducedMotion) return;
+        wobbleRef.current?.setAttribute('seed', String(Math.floor(frame / 2) * 10));
+        grainRef.current?.setAttribute('seed', String(frame * 10));
+    });
+    const screenEffects = useScreenEffects();
+
+    // app.module.css and Client.module.css pick the screen filters from this attribute
+    useEffect(() => {
+        document.documentElement.dataset.screenEffects = screenEffects;
+    }, [screenEffects]);
+
+    // globals.css turns off CSS transitions from this attribute
+    useEffect(() => {
+        document.documentElement.toggleAttribute('data-reduced-motion', reducedMotion);
+    }, [reducedMotion]);
 
     // The svg must stay rendered (not display: none) or Firefox drops the filters,
     // and every filter pins sRGB because Chrome falls back to it for display: none svgs.
@@ -68,6 +89,14 @@ export default function Filters() {
                     in2="final" />
             </filter>
 
+            {/* Light screen effects: a colour grade fitted to the abberation filter's average tint, at a fraction of its cost */}
+            <filter colorInterpolationFilters="sRGB" id="grade">
+                <feColorMatrix
+                    values="1.022 -0.062 0.061 0 0.012
+                            -0.029 1.132 -0.136 0 0.012
+                            -0.078 0.106 0.984 0 0.012
+                            0 0 0 1 0" />
+            </filter>
             <filter colorInterpolationFilters="sRGB" id="bloom">
                 <feGaussianBlur in="SourceGraphic" stdDeviation="40" />
                 <feColorMatrix type="saturate" values="3"/>
@@ -92,10 +121,11 @@ export default function Filters() {
 
             <filter colorInterpolationFilters="sRGB" id="wobble">
                 <feTurbulence
+                    ref={wobbleRef}
                     type="fractalNoise"
                     baseFrequency={0.1}
                     numOctaves={1}
-                    seed={Math.floor(frame/2)*10}
+                    seed={0}
                     stitchTiles="stitch"
                     result="noise"
                 />
@@ -109,10 +139,11 @@ export default function Filters() {
             </filter>
             <filter colorInterpolationFilters="sRGB" id="grain">
                 <feTurbulence
+                    ref={grainRef}
                     type="fractalNoise"
                     baseFrequency={0.4}
                     numOctaves={4}
-                    seed={frame*10}
+                    seed={0}
                     stitchTiles="stitch"
                 />
                 <feColorMatrix
@@ -132,6 +163,26 @@ export default function Filters() {
                     in="SourceGraphic"
                 />
             </filter>
+            {/* Sigils a card gained during the game: the ink turns mint and every other colour stays */}
+            <filter colorInterpolationFilters="sRGB" id="addedSigil">
+                <feColorMatrix
+                    values="0 0 0 0 0
+                            0 0 0 0 0
+                            0 0 0 0 0
+                            -3 -3 -3 1 0"
+                    in="SourceGraphic"
+                    result="ink"
+                />
+                <feComponentTransfer in="ink" result="ink">
+                    <feFuncA type="discrete" tableValues="0 1" />
+                </feComponentTransfer>
+                <feFlood floodColor="#74ffdc" result="mint" />
+                <feComposite in="mint" in2="ink" operator="in" result="mintInk" />
+                <feMerge>
+                    <feMergeNode in="SourceGraphic" />
+                    <feMergeNode in="mintInk" />
+                </feMerge>
+            </filter>
             <filter colorInterpolationFilters="sRGB" id="warningValue">
                 <feColorMatrix
                     values="0 0 0 0.68 0
@@ -146,7 +197,7 @@ export default function Filters() {
             pointerEvents: 'none',
             position: 'absolute',
             inset: 0,
-            backgroundImage: 'linear-gradient(to bottom, rgba(0, 0, 0, .1) 50%, transparent 60%)',
+            backgroundImage: 'linear-gradient(to bottom, rgba(0, 0, 0, .1) 50%, transparent 50%)',
             backgroundSize: '100% 2em',
             zIndex: 100,
         }}/>

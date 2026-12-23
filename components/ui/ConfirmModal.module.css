@@ -1,0 +1,14 @@
+.actions {
+    display: flex;
+    gap: 4em;
+}
+
+.actions .button {
+    flex: 1;
+    height: var(--button-main);
+}
+
+.actions .confirm {
+    background: var(--flow);
+    color: var(--ui);
+}

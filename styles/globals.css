@@ -28,6 +28,18 @@
     --discord: #5865f2;
     --discord-dark: #4752c4;
     --discord-darker: #3c45a5;
+
+    /* Button heights, without the 1em + 2em border: 23, 19 and 16 game pixels tall. Phones use two sizes, 24 and 19 */
+    --button-main: 20em;
+    --button-row: 16em;
+    --button-toolbar: 13em;
+}
+
+@media (max-width: 600px) {
+    :root {
+        --button-main: 21em;
+        --button-toolbar: 16em;
+    }
 }
 
 @media (prefers-color-scheme: dark) {
@@ -40,6 +52,15 @@
     box-sizing: border-box;
     padding: 0;
     margin: 0;
+}
+
+/* The plain arrow. Every other cursor is in cursors.module.css */
+html {
+    cursor: default;
+}
+
+html:not([data-reduced-motion]) {
+    cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='18' height='26' viewBox='0 0 9 13' shape-rendering='crispEdges'><path fill='%23020a11' d='M0 0h1v1h-1zM0 1h2v1h-2zM0 2h1v1h-1zM2 2h1v1h-1zM0 3h1v1h-1zM3 3h1v1h-1zM0 4h1v1h-1zM4 4h1v1h-1zM0 5h1v1h-1zM5 5h1v1h-1zM0 6h1v1h-1zM6 6h1v1h-1zM0 7h1v1h-1zM7 7h1v1h-1zM0 8h1v1h-1zM5 8h4v1h-4zM0 9h1v1h-1zM2 9h2v1h-2zM5 9h1v1h-1zM0 10h2v1h-2zM3 10h1v1h-1zM6 10h1v1h-1zM4 11h1v1h-1zM6 11h1v1h-1zM4 12h3v1h-3z'/><path fill='%23d7e2a3' d='M1 2h1v1h-1zM1 3h2v1h-2zM1 4h3v1h-3zM1 5h4v1h-4zM1 6h5v1h-5zM1 7h6v1h-6zM1 8h4v1h-4zM1 9h1v1h-1zM4 9h1v1h-1zM4 10h2v1h-2zM5 11h1v1h-1z'/></svg>") 1 1, default;
 }
 
 html,
@@ -59,4 +80,9 @@ a {
 
 [data-hover-target] {
     position: relative;
+}
+
+/* Reduced motion (Settings): every transition only moves things, so snap them all */
+html[data-reduced-motion] * {
+    transition: none !important;
 }

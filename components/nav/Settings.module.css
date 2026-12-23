@@ -1,18 +1,7 @@
 .modalButton {
+    composes: clickable from '../../styles/cursors.module.css';
     background: var(--ui);
     border: 1em solid var(--flow);
-}
-
-.backdrop {
-    position: absolute;
-    inset: 0;
-    background: rgb(0, 0, 0, .5);
-}
-
-.backdrop .modal {
-    margin: 16em auto;
-    width: 240em;
-    color: var(--flow);
 }
 
 .group {
@@ -21,7 +10,24 @@
     width: 100%;
 }
 
+.options {
+    display: flex;
+    gap: 4em;
+    margin-top: 2em;
+}
+
+.option.option {
+    flex: 1;
+    height: var(--button-toolbar);
+}
+
+.option.picked {
+    background: var(--flow);
+    color: var(--ui);
+}
+
 .discordLink {
+    composes: clickable from '../../styles/cursors.module.css';
     display: flex;
     flex-direction: column;
 }
@@ -29,9 +35,20 @@
 .discordButton.discordButton {
     background: var(--discord);
     border: 1em solid var(--discord-darker);
-    border-bottom-width: 2em;
+    border-bottom-width: var(--lip);
     color: #fff;
-    padding: 1em;
+    height: var(--button-main);
 
-    cursor: pointer;
+}
+
+.version {
+    color: var(--ui-dark);
+    text-align: center;
+}
+
+/* Phones: no room for it next to the opponent's name in a game, where holding a card opens the rulebook */
+@media (max-width: 600px) {
+    .modalButton.wideOnly {
+        display: none;
+    }
 }

@@ -16,11 +16,8 @@
     width: 8em;
 }
 
-.prints.editable .print {
-    cursor: pointer;
-}
-
 .printName {
+    overflow: hidden;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -32,5 +29,33 @@
     margin: 0 auto;
     background: var(--ui);
     border: 1em solid var(--flow);
-    cursor: help;
+    /* Holding the name opens the rulebook on phones, as on the card itself */
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    composes: rulebook from '../../styles/cursors.module.css';
+}
+
+.count {
+    position: absolute;
+    top: 2em;
+    left: 0;
+    min-width: 12em;
+    height: 12em;
+    padding: 0 1em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--flow);
+    color: var(--ui);
+    border: 1em solid var(--ui);
+    pointer-events: none;
+}
+
+.count.countNamed {
+    top: 10em;
+}
+
+.count.countInvalid {
+    background: var(--blood-dark);
 }

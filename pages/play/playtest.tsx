@@ -1,3 +1,4 @@
+import { defaultFightOptions } from '@/lib/online/z';
 import { DevMenu } from '@/components/DevMenu';
 import styles from './playtest.module.css';
 import { Text } from '@/components/ui/Text';
@@ -61,7 +62,7 @@ function PlayTestPage() {
 
     const decks = useMemo(() => {
         if (!ruleset) return [];
-        return entries(deckStore).map(([id, { local, name }]) => ({ id, name, deck: local }));
+        return entries(deckStore).map(([id, { cards, name }]) => ({ id, name, deck: cards }));
     }, [deckStore, ruleset]);
 
     const noDecks = !decks.length;
@@ -93,10 +94,10 @@ function PlayTestPage() {
 
         if (game.forceTranslate !== currentSide) {
             useGameStore.getState().setLocalGame('playtest', game => ({ ...game, forceTranslate: currentSide }));
-            const fight = translateFight(clone(game.host.fight), currentSide);
+            const fight = translateFight(clone(game.host.fight), currentSide, game.host.decks);
             useClientStore.getState().newClient('playtest', fight);
         } else if (!useClientStore.getState().clients.playtest) {
-            const fight = translateFight(clone(game.host.fight), currentSide);
+            const fight = translateFight(clone(game.host.fight), currentSide, game.host.decks);
             useClientStore.getState().newClient('playtest', fight);
         }
     }, [game, currentSide]);
@@ -104,16 +105,9 @@ function PlayTestPage() {
     const onFightStart = () => {
         if (game || !ruleset || !deckStore || Object.values(selectedDecks).some(deck => !deck)) return;
 
-        const decks = fromEntries(entries(selectedDecks).map(([side, deckId]) => [side, deckStore[deckId!].local]));
+        const decks = fromEntries(entries(selectedDecks).map(([side, deckId]) => [side, deckStore[deckId!].cards]));
 
-        const fight = createFight({
-            features: [],
-            hammersPerTurn: 1,
-            lanes: 4,
-            lives: 2,
-            startingHand: 3,
-            ruleset: 'imfComp',
-        }, FIGHT_SIDES, decks);
+        const fight = createFight(defaultFightOptions(), FIGHT_SIDES, decks);
         const host = createFightHost(fight);
 
         useGameStore.getState().newLocalGame('playtest', host);
@@ -183,7 +177,7 @@ function PlayTestPage() {
                     <Text>Playing as <span style={{ textTransform: 'uppercase' }}>{currentSide}</span></Text>
                 </div>
             </Box>
-            <Client className={styles.client} key={clientNonce} id="playtest" debug={!fullscreen} />
+            <Client className={styles.client} key={clientNonce} id="playtest" debug={!fullscreen} deckName={deckStore?.[selectedDecks[currentSide] ?? '']?.name} />
             {devMode && <DevMenu id="playtest" onClose={() => setDevMode(false)} />}
         </div>}
     </div>;

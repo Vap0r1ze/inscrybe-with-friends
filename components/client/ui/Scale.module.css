@@ -27,8 +27,8 @@
     transform: translateY(calc(var(--points) * 2em));
 }
 
-.beam {
-    transform: rotateZ(calc(var(--points) * 3deg));
+.base {
+    margin-right: 1em;
 }
 
 .points {

@@ -1,6 +1,19 @@
 import { ActionRes } from '../../engine/Actions';
-import { positions } from '../../engine/utils';
+import type { Card } from '../../engine/Card';
+import type { ReaderCardContext } from '../../engine/Effects';
+import { cardCanPush, positions } from '../../engine/utils';
 import { defineSigil } from './define';
+
+/** Whether a push from `fromLane` puts a card in `lane`: the pusher moves one space, with every card in a row ahead of it. */
+function cardMovesInto(lanes: readonly (Card | null)[], fromLane: number, dx: number, lane: number) {
+    if (!cardCanPush(fromLane, dx, [...lanes])) return false;
+    for (let i = fromLane; lanes[i]; i += dx) if (i + dx === lane) return true;
+    return false;
+}
+
+function sentryAttack(ctx: ReaderCardContext) {
+    ctx.createEvent('attack', { from: ctx.fieldPos, to: positions.opposing(ctx.fieldPos), damage: 1 });
+}
 
 // Attacking, blocking and stat changes.
 export const combatSigils = {
@@ -41,7 +54,7 @@ export const combatSigils = {
     }),
     waterborneTentacle: defineSigil({
         name: 'Kraken Waterborne',
-        description: 'Same as [sigil:waterborne|Waterborne], except that this card becomes a [tribe:Tentacle|Tentacle] card when it emerges.',
+        description: 'Same as [sigil:waterborne|Waterborne], except that this card becomes a [tribe:tentacle|Tentacle] card when it emerges.',
         runAt: 'field',
         postSettle: {
             phase(event) {
@@ -56,7 +69,7 @@ export const combatSigils = {
                     const otherTentacleCards = tentacleCards.filter(([id]) => id !== this.card.print);
                     if (!otherTentacleCards.length) break transform;
 
-                    const [tentacleCard] = otherTentacleCards[Math.floor(Math.random() * otherTentacleCards.length)];
+                    const [tentacleCard] = this.pickRandom(otherTentacleCards);
                     const card = this.initCard(tentacleCard);
                     card.state.flipped = true;
                     this.createEvent('transform', {
@@ -134,7 +147,7 @@ export const combatSigils = {
         requests: {
             triggerAttack: {
                 callFor: (event) => [event.pos[0], { type: 'snipe' }],
-                async onResponse(event, res: ActionRes<'snipe'>) {
+                onResponse(event, res: ActionRes<'snipe'>) {
                     const target = positions.opposing(event.pos, res.lane);
                     this.createEvent('attack', {
                         from: event.pos,
@@ -164,7 +177,7 @@ export const combatSigils = {
     }),
     stone: defineSigil({
         name: 'Made of Stone',
-        description: 'A card bearing this sigil is immune to the effects of Touch of Death and Stinky.',
+        description: 'A card bearing this sigil is immune to the effects of Death Touch and Stinky.',
     }),
     sharp: defineSigil({
         name: 'Sharp Quills',
@@ -182,24 +195,24 @@ export const combatSigils = {
     }),
     sentry: defineSigil({
         name: 'Sentry',
-        description: 'When a card moves into the space opposing this card, they are dealt 1 damage.',
-        runAs: 'opposing',
+        description: 'When a card is played in or moves into the space opposing this card, it is dealt 1 damage.',
+        runAt: 'field',
+        preSettleRead: {
+            // Before the cards move, so it can still see which ones will
+            push({ from, dx }) {
+                const [side, lane] = positions.opposing(this.fieldPos);
+                if (from[0] !== side || !cardMovesInto(this.tick.fight.field[side], from[1], dx, lane)) return;
+                sentryAttack(this);
+            },
+        },
         postSettle: {
             play(event) {
-                if (event.transient) return;
-
-                this.createEvent('attack', {
-                    from: this.fieldPos,
-                    to: event.pos,
-                    damage: 1,
-                });
+                if (event.transient || !positions.isOpposing(this.fieldPos, event.pos)) return;
+                sentryAttack(this);
             },
             move(event) {
-                this.createEvent('attack', {
-                    from: this.fieldPos,
-                    to: event.to,
-                    damage: 1,
-                });
+                if (event.failed || !positions.isOpposing(this.fieldPos, event.to)) return;
+                sentryAttack(this);
             },
         },
     }),
@@ -216,18 +229,20 @@ export const combatSigils = {
     vampiric: defineSigil({
         name: 'Vampiric',
         description: 'When this card attacks another, it heals for the amount of damage dealt.',
+        // Sharp Quills hits back first, so it can kill this card before it heals
+        runAfter: ['sharp'],
         runAs: 'played',
-        postSettle: {
+        // Runs before the hit lands, while the target still has the health it's about to lose
+        preSettleRead: {
             attack(event) {
                 if (event.direct) return;
 
                 const target = this.getCardState(event.to);
                 if (!target) return;
-                const targetHealth = target.health;
-                const healAmount = Math.min(targetHealth, event.damage!);
+                const damage = event.damage ?? this.getPower(event.from)!;
                 this.createEvent('heal', {
                     pos: this.fieldPos,
-                    amount: healAmount,
+                    amount: Math.min(target.health, damage),
                 });
             },
         },
@@ -244,7 +259,7 @@ export const combatSigils = {
     }),
     chaseAttack: defineSigil({
         name: 'Burrower',
-        description: 'This card will move to any empty space that is attacked by an enemy to block it.',
+        description: 'This card will move to any empty space that is attacked by an enemy to block it. It only blocks Airborne creatures if it has Mighty Leap.',
         runAt: 'field',
         preSettleWrite: {
             attack(event) {

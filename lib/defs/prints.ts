@@ -3,7 +3,7 @@ import { MoxType } from '../engine/constants';
 
 const RULESETS = {
     imfComp: {
-        name: 'IMF Competitive',
+        name: 'Inscrybe',
         prints: {
             starvation: {
                 name: 'Starvation',
@@ -299,6 +299,7 @@ const RULESETS = {
                 health: 1,
                 cost: { type: 'blood', amount: 2 },
                 sigils: ['unkillable'],
+                traits: ['growsOnDeath'],
             },
             rabbit: {
                 name: 'Rabbit',
@@ -570,7 +571,6 @@ const RULESETS = {
             },
             gamblobot: {
                 name: 'Gamblobot',
-                desc: 'Note: The cost of this ability was increased to 2 energy due to this card being very strong for its cost.',
                 power: 0,
                 health: 1,
                 cost: { type: 'energy', amount: 3 },
@@ -615,7 +615,6 @@ const RULESETS = {
             },
             sentryBot: {
                 name: 'Sentry Drone',
-                desc: 'Note: The sentry sigil now triggers when this card is pushed by another card.',
                 power: 0,
                 health: 1,
                 cost: { type: 'energy', amount: 1 },
@@ -641,7 +640,6 @@ const RULESETS = {
             },
             shutterbug: {
                 name: 'Shutterbug',
-                desc: 'Note: The sentry sigil now triggers when this card is pushed by another card.',
                 rare: true,
                 scrybe: 'tech',
                 power: 1,
@@ -748,7 +746,7 @@ const RULESETS = {
                 conduit: true,
             },
             pharoahsPets: {
-                name: 'Pharoah\'s Pets',
+                name: 'Pharaoh\'s Pets',
                 power: 0,
                 health: 1,
                 cost: { type: 'bone', amount: 6 },
@@ -833,7 +831,7 @@ const RULESETS = {
             },
             tombRobber: {
                 name: 'Tomb Robber',
-                desc: 'Note: Withered corpses have the Boneless sigil and will not drop bones.This change was made to prevent multiple infinite combos involving Tomb Robber.',
+                desc: 'Note: Withered corpses have the Boneless sigil and will not drop bones. This change was made to prevent multiple infinite combos involving Tomb Robber.',
                 rare: true,
                 scrybe: 'undead',
                 power: 0,
@@ -842,7 +840,7 @@ const RULESETS = {
             },
             zombie: {
                 name: 'Zombie',
-                desc: 'This card was given the stinky sigil to differentiate it from Opossom. Suggested by FishGuy101.',
+                desc: 'This card was given the stinky sigil to differentiate it from Opossum. Suggested by FishGuy101.',
                 power: 1,
                 health: 1,
                 cost: { type: 'bone', amount: 3 },
@@ -897,7 +895,6 @@ const RULESETS = {
             },
             greenMage: {
                 name: 'Green Mage',
-                desc: 'This card\'s attack is equal to the number of "Mox" cards you possess.',
                 power: 'moxes',
                 health: 2,
                 cost: { type: 'mox', needs: MoxType.Green },
@@ -1147,7 +1144,7 @@ const RULESETS = {
             skeletonStrafe: ['skeleton'],
             squirrelStrafe: ['squirrel'],
             activatedDealDamage: [1, 1],
-            activatedDiceRollEnergy: [1],
+            activatedDiceRollEnergy: [2],
             activatedDrawSkeleton: [2, 'witheredCorpse'],
             activatedEnergyToBones: [1, 1],
             activatedSacrificeDraw: [3],
@@ -1155,6 +1152,12 @@ const RULESETS = {
             activatedStatsUp: [3, 1],
             conduitGainEnergy: [3],
             conduitSpawner: ['leapingBot'],
+        },
+        deckRules: {
+            minCards: 20,
+            maxCards: 35,
+            maxRares: 5,
+            maxRareCopies: 1,
         },
     },
 } satisfies Record<string, Ruleset<true>>;

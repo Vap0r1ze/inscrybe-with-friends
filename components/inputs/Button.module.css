@@ -6,19 +6,20 @@
     justify-content: center;
     background-color: var(--ui);
     color: var(--flow);
+    /* Bottom border height, also read by the hover border. Set --lip, not border-bottom-width */
+    --lip: 2em;
     border: solid var(--flow);
-    border-width: 1em 1em 2em;
+    border-width: 1em 1em var(--lip);
     padding: 0 2em;
 }
 
-.button:active {
-    border-bottom-width: 1em;
+.button:not(.disabled):active {
+    --lip: 1em;
     margin-bottom: 1em;
     transform: translateY(1em);
 }
 
 .button.disabled {
     opacity: 0.5;
-    pointer-events: none;
     color: var(--ui-dark);
 }

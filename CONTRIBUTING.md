@@ -19,8 +19,11 @@ If you're looking to contribute, first: thank you very much ^^! Read below to ge
 ## Getting Started
   1. Clone the repo
   2. Install dependencies with `pnpm i`
-  3. Run the dev server with `pnpm dev`
-  4. Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+  3. Copy `.env.example` to `.env.local` and set `AUTH_SECRET` (the other values are only needed for hosted mode)
+  4. Run the local dev server with `pnpm dev:local` (SQLite and in-memory services, no accounts needed)
+  5. Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+
+Before sending changes, run `pnpm lint`, `pnpm typecheck` and `pnpm test`.
 
 ## Technologies Used
   - **[Next.JS]** `both` &ndash; Backend framework built for react

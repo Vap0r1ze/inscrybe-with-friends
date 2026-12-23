@@ -21,13 +21,23 @@ model User {
 
     connections Connection[]
 
-    ownedLobbies    Lobby[]
-    playerships     Playership[]
     gamePlayerships GamePlayer[]
 
     friends  User[] @relation("Friendship")
     friendOf User[] @relation("Friendship")
     decks    Deck[]
+    bot      Bot?
+}
+
+/// Makes a user a bot. It has no Connection, so nobody can sign in as it.
+model Bot {
+    userId String @id
+    user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+    enabled  Boolean @default(true)
+    ruleset  String
+    /// ![PrismaJson.BotSettings]
+    settings Json
 }
 
 model Connection {
@@ -43,33 +53,6 @@ model Connection {
     @@id([userId, provider])
 }
 
-model Lobby {
-    id        String   @id
-    createdAt DateTime @default(now())
-
-    ownerId     String
-    owner       User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-    playerships Playership[]
-
-    name    String?
-    version Int
-    options Json
-
-    @@index([ownerId])
-}
-
-model Playership {
-    lobbyId String
-    userId  String
-    lobby   Lobby  @relation(fields: [lobbyId], references: [id], onDelete: Cascade)
-    user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-    joinedAt    DateTime @default(now())
-    permissions Int      @default(0)
-
-    @@id([lobbyId, userId])
-}
-
 model Deck {
     id        String    @id @default(uuid())
     name      String
@@ -83,12 +66,17 @@ model Deck {
     /// ![PrismaJson.DeckCards]
     cards   Json
 
+    /// Lets anyone import a copy of the deck. Made the first time its owner shares it
+    shareCode String? @unique
+
     @@unique([ownerId, name])
 }
 
 model Game {
-    id      String  @id @default(uuid())
-    lobbyId String?
+    id       String  @id @default(uuid())
+    winnerId String?
+    /// Bot games show up in history but don't count toward win records
+    vsBot    Boolean @default(false)
 
     createdAt DateTime  @default(now())
     endedAt   DateTime?
@@ -103,7 +91,8 @@ model GamePlayer {
     game   Game   @relation(fields: [gameId], references: [id], onDelete: Cascade)
     user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-    side String
+    side   String
+    deckId String?
 
     @@id([gameId, userId])
 }

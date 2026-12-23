@@ -5,9 +5,6 @@ import { sigilInfos } from '@/lib/defs/sigils';
 // One test per sigil, written from the sigil's description in lib/defs/sigils/.
 // The description is quoted above each group, so a failing test points at a mismatch
 // between what the card says and what the engine does.
-//
-// `it.fails` marks a test where the engine doesn't match the description yet. It passes while
-// the bug is there; once the bug is fixed it starts failing, and should become a normal `it`.
 
 /** Ends the turn of whoever is playing: attacks, end-of-turn effects, then the other side's turn starts. */
 const ringBell = (s: Scenario) => s.act(s.fight.turn.side, { type: 'bellRing' });
@@ -32,15 +29,13 @@ sigil('airborne', () => {
         expect(s.at('opposing', 0)!.state.health).toBe(5);
     });
 
-    // Bug: effect targets are worked out before Airborne marks the attack as direct, so the
-    // card it flies over still counts as struck.
-    it.fails('is not hurt by Sharp Quills on the card it flies over', async () => {
+    it('is not hurt by Sharp Quills on the card it flies over', async () => {
         const s = scenario({ field: { player: ['sparrow'], opposing: ['porcupine'] } });
         await ringBell(s);
         expect(s.at('player', 0)!.state.health).toBe(2);
     });
 
-    it.fails('does not trigger Bees Within on the card it flies over', async () => {
+    it('does not trigger Bees Within on the card it flies over', async () => {
         const s = scenario({ field: { player: ['sparrow'], opposing: ['beehive'] } });
         await ringBell(s);
         expect(s.hand('opposing')).toEqual([]);
@@ -110,8 +105,7 @@ sigil('boneDigger', () => {
         expect(s.fight.players.player.bones).toBe(1);
     });
 
-    // Bug: unlike Strafe, it doesn't check whose turn is ending.
-    it.fails('does nothing at the end of the opponent\'s turn', async () => {
+    it('does nothing at the end of the opponent\'s turn', async () => {
         const s = scenario({ field: { opposing: ['gravedigger'] } });
         await ringBell(s);
         expect(s.fight.players.opposing.bones).toBe(0);
@@ -320,6 +314,52 @@ sigil('sentry', () => {
         await ringBell(s);
         expect(s.printAt('opposing', 1)).toBe('elk');
         expect(s.at('opposing', 1)!.state.health).toBe(3);
+    });
+
+    it('deals 1 damage to a card with Hefty that moves opposite it', async () => {
+        const s = scenario({ turn: 'opposing', field: { player: [null, 'sentryBot'], opposing: ['mooseBuck'] } });
+        await ringBell(s);
+        expect(s.printAt('opposing', 1)).toBe('mooseBuck');
+        expect(s.at('opposing', 1)!.state.health).toBe(6);
+    });
+
+    it('deals 1 damage to a card that Hefty pushes opposite it, and none to the others', async () => {
+        const s = scenario({ turn: 'opposing', field: { player: [null, null, 'sentryBot'], opposing: ['mooseBuck', 'grizzly', null, 'grizzly'] } });
+        const { health } = s.at('opposing', 1)!.state;
+        await ringBell(s);
+        expect(s.fight.field.opposing.map(card => card?.print ?? null)).toEqual([null, 'mooseBuck', 'grizzly', 'grizzly']);
+        expect(s.at('opposing', 1)!.state.health).toBe(7);
+        expect(s.at('opposing', 2)!.state.health).toBe(health - 1);
+        expect(s.at('opposing', 3)!.state.health).toBe(health);
+    });
+
+    it('ignores Hefty when there is no room to push', async () => {
+        const s = scenario({
+            turn: 'opposing',
+            field: { player: ['sentryBot', 'sentryBot', 'sentryBot', 'sentryBot'], opposing: ['mooseBuck', 'grizzly', 'grizzly', 'grizzly'] },
+        });
+        await ringBell(s);
+        expect(s.eventsOfType('attack').filter(event => event.from[0] === 'player')).toEqual([]);
+    });
+
+    it('ignores Hefty on its own side', async () => {
+        const s = scenario({ field: { player: ['mooseBuck', null, 'sentryBot'], opposing: [null, null, 'grizzly'] } });
+        await ringBell(s);
+        expect(s.eventsOfType('attack').filter(event => event.damage === 1)).toEqual([]);
+    });
+
+    it('ignores a card that fails to move opposite it', async () => {
+        const s = scenario({
+            turn: 'opposing',
+            hands: { opposing: ['shutterbug'] },
+            energy: { opposing: 6 },
+            field: { player: ['bolthound', 'grizzly'] },
+        });
+        await s.act('opposing', { type: 'play', card: 0, lane: 1 });
+        expect(s.eventsOfType('move')).toMatchObject([{ failed: true }]);
+        expect(s.eventsOfType('attack')).toEqual([]);
+        expect(s.printAt('player', 0)).toBe('bolthound');
+        expect(s.printAt('player', 1)).toBe('grizzly');
     });
 });
 
@@ -571,8 +611,8 @@ sigil('activatedEnergyToBones', () => {
 });
 
 sigil('activatedDiceRollEnergy', () => {
-    it('spends 1 energy to set power between 1 and 6', async () => {
-        const s = scenario({ field: { player: ['gamblobot'] }, energy: { player: 1 } });
+    it('spends 2 energy to set power between 1 and 6', async () => {
+        const s = scenario({ field: { player: ['gamblobot'] }, energy: { player: 2 } });
         await s.act('player', { type: 'activate', lane: 0, sigil: 'activatedDiceRollEnergy' });
         expect(s.fight.players.player.energy[0]).toBe(0);
         const power = s.powerAt('player', 0)!;
@@ -626,16 +666,13 @@ sigil('conduitGainEnergy', () => {
     const decks = { opposing: { side: ['squirrel'] } };
 
     // Max energy also goes up by 1 at the start of every turn on its own.
-    // Bug: it currently fires at the start of its owner's next turn, before that turn's +1 is
-    // worked out, so the two overlap and you end up 1 short.
-    it.fails('raises max energy by 3 when it completes a circuit', async () => {
+    it('raises max energy by 3 when it completes a circuit', async () => {
         const s = scenario({ field: { player: ['conduitEnergy', null, null, 'nullConduit'] }, decks });
         await fullRound(s);
         expect(s.fight.players.player.energy[1]).toBe(4);
     });
 
-    // Bug: there's a "TODO: check circuit" in the effect, so it always fires.
-    it.fails('does nothing without a circuit', async () => {
+    it('does nothing without a circuit', async () => {
         const s = scenario({ field: { player: ['conduitEnergy'] }, decks });
         await fullRound(s);
         expect(s.fight.players.player.energy[1]).toBe(1);
@@ -665,9 +702,7 @@ sigil('conduitSpawner', () => {
 });
 
 sigil('vampiric', () => {
-    // Bug: it reads the target's health after the damage is applied, so it heals for
-    // min(health left, damage) instead of the damage dealt.
-    it.fails('heals for the damage it deals', async () => {
+    it('heals for the damage it deals', async () => {
         const s = scenario({ field: { player: ['grizzly'], opposing: ['urayuli'] } });
         s.addSigils('player', 0, 'vampiric');
         s.at('player', 0)!.state.health = 2;

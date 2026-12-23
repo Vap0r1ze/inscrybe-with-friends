@@ -1,12 +1,24 @@
+import { useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 export type VolumeType = 'all' | 'sfx' | 'music';
+/** full: chromatic aberration + bloom. light: a colour grade that stands in for the aberration, + bloom. */
+export type ScreenEffects = 'full' | 'light';
 
 interface SettingsStore {
     volume: Record<VolumeType, number>;
     setVolume(type: VolumeType, value: number): void;
     getVolume(type: VolumeType): number;
+    /** Multiplies how fast game events play out: 2 is twice as fast. */
+    animationSpeed: number;
+    setAnimationSpeed(speed: number): void;
+    /** null until picked: phones get light, everything else full. */
+    screenEffects: ScreenEffects | null;
+    setScreenEffects(effects: ScreenEffects): void;
+    /** null until picked: follows the browser's prefers-reduced-motion. */
+    reducedMotion: boolean | null;
+    setReducedMotion(reduced: boolean): void;
 }
 export const useSettingsStore = create(
     persist<SettingsStore>(
@@ -19,6 +31,12 @@ export const useSettingsStore = create(
                 },
             })),
             getVolume: (type) => get().volume.all * get().volume[type],
+            animationSpeed: 1,
+            setAnimationSpeed: (speed) => set({ animationSpeed: speed }),
+            screenEffects: null,
+            setScreenEffects: (effects) => set({ screenEffects: effects }),
+            reducedMotion: null,
+            setReducedMotion: (reduced) => set({ reducedMotion: reduced }),
         }),
         {
             name: 'settings',
@@ -26,3 +44,27 @@ export const useSettingsStore = create(
         },
     )
 );
+
+const PHONE_QUERY = '(max-width: 600px)';
+export function defaultScreenEffects(): ScreenEffects {
+    return typeof window !== 'undefined' && window.matchMedia(PHONE_QUERY).matches ? 'light' : 'full';
+}
+export function useScreenEffects(): ScreenEffects {
+    return useSettingsStore(state => state.screenEffects) ?? defaultScreenEffects();
+}
+
+const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+function subscribeReducedMotion(onChange: () => void) {
+    const query = window.matchMedia(REDUCED_MOTION_QUERY);
+    query.addEventListener('change', onChange);
+    return () => query.removeEventListener('change', onChange);
+}
+/** Whether to cut animations down: the player's pick, or the browser's preference until they pick. */
+export function useReducedMotion(): boolean {
+    const preferred = useSyncExternalStore(
+        subscribeReducedMotion,
+        () => window.matchMedia(REDUCED_MOTION_QUERY).matches,
+        () => false,
+    );
+    return useSettingsStore(state => state.reducedMotion) ?? preferred;
+}

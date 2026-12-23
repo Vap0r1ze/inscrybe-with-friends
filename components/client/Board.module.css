@@ -66,7 +66,6 @@
 
 .sacs .slot.canSac {
     pointer-events: auto;
-    cursor: pointer;
 }
 
 .sacs .slot.selected .sac {
@@ -75,7 +74,6 @@
 
 .targets .slot {
     pointer-events: auto;
-    cursor: pointer;
 }
 
 .targets .slot:not(:hover) .targetHover {
@@ -83,6 +81,15 @@
 }
 
 .targets .slot:hover .target {
+    display: none;
+}
+
+/* Touch: the hover sprite shows while the finger is down */
+.targets .slot:active .targetHover {
+    display: block;
+}
+
+.targets .slot:active .target {
     display: none;
 }
 
@@ -105,7 +112,7 @@
 .opposingHand {
     position: absolute;
     /* board-content-height: 123em, card-height: 58em */
-    bottom: max(calc(123em + (100% - (123em + (58em / 2))) / 2), 123em);
+    bottom: max(min(calc(123em + (100% - (123em + (58em / 2))) / 2), var(--opposing-hand-max, 100%)), 123em);
     left: 4em;
     right: 4em;
     display: flex;
@@ -115,4 +122,47 @@
 .opposingHand.canExceedBoard {
     left: -20em;
     right: -20em;
+}
+
+.boardTiles {
+    display: none;
+}
+
+/* Phones: the board spans the screen. Its sprite (wood, dark bands top and bottom) tiles sideways
+   behind the centered lanes; the frame and the opponent's hand move to the strips. */
+@media (max-width: 600px) {
+    .board {
+        /* Less wood above and below the lanes when height is short (see --spare in Client) */
+        flex: none;
+        height: calc(134em + clamp(0em, round(down, var(--spare) * 0.36, 2em), 18em));
+        padding: 0;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .boardRow {
+        width: calc(44em * var(--lane-count));
+    }
+
+    .playerRow {
+        margin-top: 6em;
+        margin-bottom: 0;
+    }
+
+    .boardBg,
+    .opposingHand {
+        display: none;
+    }
+
+    /* NSlice sets display: grid inline, so this needs !important. */
+    .border {
+        display: none !important;
+    }
+
+    .boardTiles {
+        display: block;
+        position: absolute;
+        inset: 0;
+        z-index: -10;
+    }
 }

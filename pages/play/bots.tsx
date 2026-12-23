@@ -1,0 +1,242 @@
+import styles from './bots.module.css';
+import classNames from 'classnames';
+import { useRef, useState } from 'react';
+import { upperFirst, xor } from 'lodash';
+import { Button } from '@/components/inputs/Button';
+import { rangeSheet } from '@/components/inputs/Range';
+import { Select } from '@/components/inputs/Select';
+import { Sprite } from '@/components/sprites/Sprite';
+import { Avatar } from '@/components/ui/Avatar';
+import { Box } from '@/components/ui/Box';
+import { Text } from '@/components/ui/Text';
+import { readAvatar } from '@/lib/avatars';
+import { DECK_THEMES, DeckTheme } from '@/lib/bot/decks';
+import { BOT_LEVELS, BotLevel, getLevelName } from '@/lib/bot/levels';
+import type { BotSettings } from '@/lib/bot/search';
+import { RULESET_IDS, isRulesetId } from '@/lib/defs/prints';
+import { Spritesheets } from '@/lib/spritesheets';
+import { RouterOutputs, trpc } from '@/lib/trpc';
+
+type Bot = RouterOutputs['adminBots']['list'][number];
+type Draft = Pick<Bot, 'name' | 'enabled' | 'settings' | 'ruleset'> & {
+    id?: string;
+    image?: string;
+    /** A newly picked avatar that isn't saved yet. */
+    avatar?: string;
+};
+
+const NEW_BOT: Draft = { name: '', enabled: false, settings: BOT_LEVELS.normal, ruleset: RULESET_IDS[0] };
+
+export default function Bots() {
+    const bots = trpc.adminBots.list.useQuery(void 0, { refetchOnWindowFocus: false, retry: false });
+    // What's being edited: a saved bot by id, or a new one
+    const [selected, setSelected] = useState<string | 'new' | null>(null);
+    const current = bots.data?.find(bot => bot.id === selected) ?? (selected === 'new' ? null : bots.data?.[0]);
+
+    if (bots.error) return <div className={styles.page}>
+        <Box className={styles.panel}><Text>{bots.error.message}</Text></Box>
+    </div>;
+    if (!bots.data) return <div className={styles.page}>
+        <Box className={styles.panel}><Text>Loading...</Text></Box>
+    </div>;
+
+    return <div className={styles.page}>
+        <Box className={classNames(styles.panel, styles.list)}>
+            <Text size={16}>Bots</Text>
+            {bots.data.map(bot => (
+                <Button key={bot.id} className={classNames(styles.bot, { [styles.picked]: bot.id === current?.id })} onClick={() => setSelected(bot.id)}>
+                    <Avatar name={bot.name} src={bot.image} size={18} />
+                    <span className={styles.botText}>
+                        <Text fit>{bot.name}</Text>
+                        <Text size={8}>{getLevelName(bot.settings)}, {bot.enabled ? 'on' : 'off'}</Text>
+                    </span>
+                </Button>
+            ))}
+            <Button className={styles.button} onClick={() => setSelected('new')}><Text>Add Bot</Text></Button>
+        </Box>
+        <BotEditor
+            key={current?.id ?? 'new'}
+            bot={current ?? null}
+            onSaved={async id => {
+                await bots.refetch();
+                setSelected(id);
+            }}
+            onDecksChanged={() => bots.refetch()}
+        />
+    </div>;
+}
+
+function BotEditor({ bot, onSaved, onDecksChanged }: {
+    bot: Bot | null;
+    onSaved: (id: string) => void;
+    onDecksChanged: () => void;
+}) {
+    const saved: Draft = bot ?? NEW_BOT;
+    const [draft, setDraft] = useState(saved);
+    const [themes, setThemes] = useState<DeckTheme[]>([]);
+    const change = (changes: Partial<Draft>) => setDraft(draft => ({ ...draft, ...changes }));
+    const setting = <K extends keyof BotSettings>(key: K) => (value: BotSettings[K]) => change({ settings: { ...draft.settings, [key]: value } });
+
+    const save = trpc.adminBots.save.useMutation({
+        onSuccess: ({ id }, { avatar }) => {
+            change({ avatar: undefined });
+            // The browser would keep showing the old picture on other pages for a while
+            if (avatar) fetch(`/api/avatar/${id}`, { cache: 'reload' }).catch(() => {});
+            onSaved(id);
+        },
+    });
+    const draftDeck = trpc.adminBots.draftDeck.useMutation({ onSuccess: onDecksChanged });
+    const deleteDeck = trpc.adminBots.deleteDeck.useMutation({ onSuccess: onDecksChanged });
+    const error = save.error ?? draftDeck.error ?? deleteDeck.error;
+
+    const { name, enabled, settings, ruleset, avatar } = draft;
+    const isDirty = !bot || !!avatar || (['name', 'enabled', 'settings', 'ruleset'] as const)
+        .some(key => JSON.stringify(draft[key]) !== JSON.stringify(saved[key]));
+    const level = getLevelName(settings);
+    const levels = Object.keys(BOT_LEVELS).map((id): [string, string] => [id, upperFirst(id)]);
+
+    const onSave = () => {
+        if (isRulesetId(ruleset)) save.mutate({ id: bot?.id, name, enabled, settings, ruleset, avatar });
+    };
+
+    return <Box className={classNames(styles.panel, styles.editor)}>
+        <div className={styles.row}>
+            <Text size={16}>{bot ? bot.name : 'New Bot'}</Text>
+            <Button className={classNames(styles.button, styles.dark)} onClick={onSave} disabled={!isDirty || !name.trim() || save.isPending}>
+                <Text>{bot && !isDirty ? 'Saved' : 'Save'}</Text>
+            </Button>
+        </div>
+        <label className={styles.row}>
+            <Text>Name</Text>
+            <input className={styles.name} value={name} maxLength={32} onChange={event => change({ name: event.target.value })} />
+        </label>
+        <AvatarPicker name={name} image={avatar ?? saved.image} onPick={avatar => change({ avatar })} />
+        <div className={styles.row}>
+            <Text>Can be played against</Text>
+            <Button className={classNames(styles.button, { [styles.dark]: enabled })} onClick={() => change({ enabled: !enabled })}>
+                <Text>{enabled ? 'On' : 'Off'}</Text>
+            </Button>
+        </div>
+        <div className={styles.row}>
+            <Text>Level</Text>
+            <Select options={levels} value={level.toLowerCase()} content={level} onSelect={id => change({ settings: BOT_LEVELS[id as BotLevel] })} />
+        </div>
+        <Stepper label="Moves it plans ahead" value={settings.depth} min={1} max={10} onChange={setting('depth')} />
+        <Stepper label="Lines it compares" value={settings.width} min={1} max={12} onChange={setting('width')} />
+        <Stepper label="Guesses at hidden cards" value={settings.guesses} min={1} max={6} onChange={setting('guesses')} />
+        <Stepper label="Mistakes" value={settings.temperature} min={0} max={5} step={0.25} onChange={setting('temperature')} />
+        <div className={styles.row}>
+            <Text>Thinks about your reply</Text>
+            <Button className={classNames(styles.button, { [styles.dark]: settings.reply })} onClick={() => setting('reply')(!settings.reply)}>
+                <Text>{settings.reply ? 'On' : 'Off'}</Text>
+            </Button>
+        </div>
+
+        <Text size={12}>Decks</Text>
+        {!bot && <Text className={styles.muted}>Save the bot to draft decks for it</Text>}
+        {bot?.decks.map(deck => <div key={deck.id} className={styles.row}>
+            <Text>{deck.name}</Text>
+            <span className={styles.group}>
+                <CopyCodeButton deckId={deck.id} />
+                <Button className={styles.button} onClick={() => deleteDeck.mutate({ deckId: deck.id })} disabled={deleteDeck.isPending}>
+                    <Text>Delete</Text>
+                </Button>
+            </span>
+        </div>)}
+        {bot && !bot.decks.length && <Text className={styles.error}>Needs a deck before anyone can play it</Text>}
+        {bot && <><div className={styles.row}>
+            <Text>Deck types</Text>
+            <span className={styles.group}>
+                {DECK_THEMES.map(theme => (
+                    <Button
+                        key={theme}
+                        className={classNames(styles.button, { [styles.dark]: themes.includes(theme) })}
+                        onClick={() => setThemes(xor(themes, [theme]))}
+                    >
+                        <Text>{upperFirst(theme)}</Text>
+                    </Button>
+                ))}
+            </span>
+        </div>
+        <Button className={styles.button} onClick={() => draftDeck.mutate({ id: bot.id, themes })} disabled={!themes.length || draftDeck.isPending}>
+            <Text>{themes.length > 1 ? 'Draft Mixed Deck' : 'Draft Deck'}</Text>
+        </Button></>}
+        {error && <Text className={styles.error}>{error.message}</Text>}
+    </Box>;
+}
+
+function AvatarPicker({ name, image, onPick }: {
+    name: string;
+    image?: string;
+    onPick: (avatar: string) => void;
+}) {
+    const input = useRef<HTMLInputElement>(null);
+    const [failed, setFailed] = useState(false);
+
+    const onFile = async (file?: File) => {
+        if (!file) return;
+        try {
+            onPick(await readAvatar(file));
+            setFailed(false);
+        } catch {
+            setFailed(true);
+        }
+    };
+
+    return <>
+        <div className={styles.row}>
+            <Text>Avatar</Text>
+            <span className={styles.group}>
+                <Avatar name={name} src={image} size={28} />
+                <Button className={styles.button} onClick={() => input.current?.click()}><Text>Upload</Text></Button>
+            </span>
+            <input
+                ref={input}
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                aria-label="Avatar"
+                hidden
+                onChange={event => {
+                    onFile(event.target.files?.[0]);
+                    // So picking the same file again still counts as a change
+                    event.target.value = '';
+                }}
+            />
+        </div>
+        {failed && <Text className={styles.error}>Couldn&apos;t read that file as a picture</Text>}
+    </>;
+}
+
+/** Copies a deck's share code, and shows it in case the browser won't let it. */
+function CopyCodeButton({ deckId }: { deckId: string }) {
+    const [copied, setCopied] = useState(false);
+    const share = trpc.adminBots.shareDeck.useMutation({
+        onSuccess: ({ shareCode }) => navigator.clipboard.writeText(shareCode).then(() => setCopied(true)).catch(() => {}),
+    });
+    const code = share.data?.shareCode;
+    return <>
+        {code && <Text>{copied ? `Copied ${code}` : code}</Text>}
+        {share.error && <Text className={styles.error}>{share.error.message}</Text>}
+        <Button className={styles.icon} title="Copy share code" onClick={() => share.mutate({ deckId })} disabled={share.isPending}>
+            <Sprite sheet={Spritesheets.icons} name="clipboard" />
+        </Button>
+    </>;
+}
+
+function Stepper({ label, value, min, max, step = 1, onChange }: {
+    label: string;
+    value: number;
+    min: number;
+    max: number;
+    step?: number;
+    onChange: (value: number) => void;
+}) {
+    return <div className={styles.row}>
+        <Text>{label}</Text>
+        <span className={styles.group}>
+            <Button className={styles.step} title={`${label}: less`} onClick={() => onChange(Math.max(min, value - step))} disabled={value <= min}><Sprite className={styles.stepIcon} sheet={rangeSheet} name="decr" /></Button>
+            <span className={styles.value}><Text size={16}>{value}</Text></span>
+            <Button className={styles.step} title={`${label}: more`} onClick={() => onChange(Math.min(max, value + step))} disabled={value >= max}><Sprite className={styles.stepIcon} sheet={rangeSheet} name="incr" /></Button>
+        </span>
+    </div>;
+}

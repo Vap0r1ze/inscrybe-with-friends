@@ -1,6 +1,6 @@
 import PusherClient from 'pusher-js';
 import { trpcProxy } from './trpc';
-import type { GameEndMessage, UserGamePacket } from '@/server/pusher';
+import type { ChallengeAcceptedMessage, GameEndMessage, RematchMessage, UserGamePacket } from '@/server/pusher';
 import { FightPacket } from './engine/Tick';
 import { isLocalDevelopment } from './environment';
 
@@ -15,6 +15,8 @@ export type RealtimeClient = {
     user: {
         bind(event: string, listener: EventListener): void;
         unbind(event: string, listener: EventListener): void;
+        /** Resolves once the user's own events come in, or signing in failed. Null before `signin`. */
+        signinDonePromise: Promise<void> | null;
     };
 };
 
@@ -22,10 +24,12 @@ class LocalEventTarget {
     private source?: EventSource;
     private readonly listeners = new Map<string, Set<EventListener>>();
     private readonly boundEvents = new Set<string>();
+    signinDonePromise: Promise<void> | null = null;
 
     connect(url: string) {
         if (this.source || typeof EventSource === 'undefined') return;
-        this.source = new EventSource(url);
+        const source = this.source = new EventSource(url);
+        this.signinDonePromise = new Promise(resolve => source.addEventListener('open', () => resolve(), { once: true }));
         for (const event of this.listeners.keys()) this.bindSource(event);
     }
 
@@ -103,6 +107,9 @@ export const pusherClient: RealtimeClient = isLocalDevelopment
     ? new LocalRealtimeClient()
     : productionClient as unknown as RealtimeClient;
 
+/** Waits until packets sent to this user reach the page. */
+export const waitForUserEvents = async () => void await pusherClient.user.signinDonePromise;
+
 export function subscribeGamePacket(gameId: string, onPacket: (packet: FightPacket) => void) {
     const listener = (data: UserGamePacket) => {
         if (data.gameId === gameId) onPacket(data.packet);
@@ -117,4 +124,35 @@ export function subscribeGameEnd(gameId: string, onEnd: (message: string) => voi
     };
     pusherClient.user.bind('game-end', listener);
     return () => void pusherClient.user.unbind('game-end', listener);
+}
+
+export function subscribeChallengeAccepted(onAccepted: (message: ChallengeAcceptedMessage) => void) {
+    pusherClient.user.bind('challenge-accepted', onAccepted);
+    return () => void pusherClient.user.unbind('challenge-accepted', onAccepted);
+}
+
+/** Rematches offered, cancelled or started in any of this user's games. */
+export function subscribeRematches(onRematch: (message: RematchMessage) => void) {
+    pusherClient.user.bind('rematch', onRematch);
+    return () => void pusherClient.user.unbind('rematch', onRematch);
+}
+
+export function subscribeRematch(gameId: string, onRematch: (message: RematchMessage) => void) {
+    return subscribeRematches(data => {
+        if (data.gameId === gameId) onRematch(data);
+    });
+}
+
+// Watchers get the game's packets, end and rematch from the game's own channel
+export function subscribeSpectating(gameId: string, handlers: {
+    onPacket: (packet: FightPacket) => void,
+    onEnd: (message: string) => void,
+    onRematch: (message: RematchMessage) => void,
+}) {
+    const channelName = `private-game@${gameId}`;
+    const channel = pusherClient.subscribe(channelName);
+    channel.bind('game-packet', (data: UserGamePacket) => handlers.onPacket(data.packet));
+    channel.bind('game-end', (data: GameEndMessage) => handlers.onEnd(data.message));
+    channel.bind('rematch', (data: RematchMessage) => handlers.onRematch(data));
+    return () => pusherClient.unsubscribe(channelName);
 }

@@ -16,9 +16,55 @@
     height: 100%;
 }
 
+.button {
+    margin-right: 1em;
+}
+
 .bg {
     position: absolute;
     bottom: 2em;
     right: 0;
     z-index: -10;
+}
+
+@media (max-width: 600px) {
+    .left {
+        display: none;
+    }
+}
+
+.names {
+    width: 110em;
+    display: flex;
+    flex-direction: column;
+    gap: 4em;
+}
+
+.name {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4em;
+    height: 18em;
+    padding: 0 5em;
+    background: var(--flow);
+    color: var(--ui-dark);
+    border: 1em solid var(--ui-dark);
+}
+
+.name.onTurn {
+    background: var(--ui);
+    color: var(--flow);
+    border-color: var(--flow);
+}
+
+.nameText {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.name > :last-child:not(:first-child) {
+    flex: none;
 }

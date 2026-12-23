@@ -1,68 +1,52 @@
 import { z } from 'zod';
-import { downConcurrency, protectedProcedure, router, upConcurrency } from '.';
+import { protectedProcedure, router } from '.';
 import { TRPCError } from '@trpc/server';
 import { prisma } from '../db';
-import { defaultFightOptions, zDeckCards, zFightOptions, zFightSide, zFightSides, zPlayerMessage } from '@/lib/online/z';
-import { kv } from '../kv';
-import { FightHost, createFightHost, createTick } from '@/lib/engine/Host';
-import { FIGHT_SIDES, FightSide, createFight, translateFight } from '@/lib/engine/Fight';
-import { FightPacket, handleAction, handleResponse, startGame, translatePacket } from '@/lib/engine/Tick';
-import { Event, translateEvent } from '@/lib/engine/Events';
-import { clone, entries, fromEntries, shuffle } from '@/lib/utils';
 import { Prisma } from '@prisma/client';
-import { triggerFightPacket, triggerGameEnd, triggerLobbyGameStart, triggerLobbyRefetch } from '../pusher';
-import { LogContext, logger } from '../logger';
-import { randomUUID } from 'crypto';
+import { defaultFightOptions, zDeckCards, zFightSide, zPlayerMessage } from '@/lib/online/z';
+import { kv } from '../kv';
+import { FIGHT_SIDES, FightSide, getMover, translateFight } from '@/lib/engine/Fight';
+import { GameStart, sizesFromDeck } from '@/lib/engine/replay';
+import { Event } from '@/lib/engine/Events';
+import { isRulesetId } from '@/lib/defs/prints';
+import { FightPacket, translatePacket } from '@/lib/engine/Tick';
+import { entries, fromEntries } from '@/lib/utils';
+import { CLAIM_AFTER } from '@/lib/constants';
+import { logger } from '../logger';
+import { SPECTATOR_SIDE, endGame, getTurnStart, playMove, withGameLock } from '../games';
+import { startBotTurn } from '../bots';
 
-const newTick = (host: FightHost, ctx?: LogContext) => {
-    const tick = createTick(host, {
-        adapter: {
-            async initDeck(side, deckType) {
-                const idxs = this.fight.decks[side][deckType].map((card, i) => i);
-                return shuffle(idxs);
-            },
-        },
-        logger: {
-            warn: (msg) => logger.warn(msg, ctx),
-            error: (msg) => logger.error(msg, ctx),
-            debug: (msg) => logger.debug(msg, ctx),
-            info: (msg) => logger.info(msg, ctx),
-        },
-    });
-    return tick;
-};
+const publicUser = { select: { id: true, name: true } } as const;
 
-const handlePacket = async (gameId: string, packet: FightPacket, opts: {
-    sideUsers?: Record<FightSide, string>,
-} = {}) => {
-    let sideUsers = opts.sideUsers ?? await (async () => {
-        const players = await prisma.gamePlayer.findMany({
-            where: { gameId },
-        });
-        const playerId = players.find(p => p.side === 'player')?.userId;
-        const opposingId = players.find(p => p.side === 'opposing')?.userId;
-        if (!playerId || !opposingId) throw new TRPCError({ code: 'BAD_REQUEST', message: 'Game is missing players' });
-        return { player: playerId, opposing: opposingId };
-    })();
+const HISTORY_PAGE = 20;
 
-    // TODO: prevent by chunking packets
-    if (JSON.stringify(packet).length > 10_000)
-        throw new TRPCError({ code: 'BAD_REQUEST', message: 'Packet is too large' });
+const gameInclude = { game: { include: { players: { include: { user: publicUser } } } } } as const;
+type GamePlayerWithGame = Prisma.GamePlayerGetPayload<{ include: typeof gameInclude }>;
 
-    await prisma.gamePacket.create({
-        data: {
-            gameId,
-            packet: packet as Prisma.JsonObject,
-        },
-    });
+function toGameEntry(gamePlayer: GamePlayerWithGame, userId: string) {
+    return {
+        id: gamePlayer.gameId,
+        opponent: gamePlayer.game.players.find(p => p.userId !== userId)?.user ?? null,
+        createdAt: gamePlayer.game.createdAt,
+        endedAt: gamePlayer.game.endedAt,
+        winnerId: gamePlayer.game.winnerId,
+    };
+}
 
-    const outboundPackets = fromEntries(entries(sideUsers).map(([side, userId]): [FightSide, FightPacket] => {
-        const events = clone(packet.settled).map(e => translateEvent(e, side)).filter(e => e) as Event[];
-        return [side, { settled: events }];
-    }));
-
-    return outboundPackets;
-};
+/** Games from before replays didn't save how they started, so work it out from the decks played. */
+async function guessStart(players: { side: string; deckId: string | null }[], packets: Event[][]): Promise<GameStart> {
+    const deckIds = players.map(p => p.deckId).filter(id => id != null);
+    const decks = await prisma.deck.findMany({ where: { id: { in: deckIds } } });
+    const deckOf = (side: FightSide) => decks.find(deck => deck.id === players.find(p => p.side === side)?.deckId);
+    const ruleset = deckOf('player')?.ruleset;
+    return {
+        opts: defaultFightOptions(ruleset && isRulesetId(ruleset) ? ruleset : undefined),
+        deckSizes: fromEntries(FIGHT_SIDES.map(side => {
+            const cards = zDeckCards.safeParse(deckOf(side)?.cards);
+            return [side, cards.success ? sizesFromDeck(packets, side, cards.data) : null];
+        })),
+    };
+}
 
 export const gameRouter = router({
     get: protectedProcedure
@@ -71,22 +55,34 @@ export const gameRouter = router({
             includeInitPacket: z.boolean().optional(),
         }))
         .query(async ({ ctx, input }) => {
-            const game = await prisma.game.findFirst({ where: { id: input.gameId } });
+            const game = await prisma.game.findFirst({
+                where: { id: input.gameId },
+                include: { players: { include: { user: publicUser } } },
+            });
             if (!game) throw new TRPCError({ code: 'NOT_FOUND', message: 'Game not found' });
 
-            // TODO: account for spectators
+            const me = game.players.find(p => p.userId === ctx.session.user.id);
+            const side = me ? zFightSide.parse(me.side) : null;
+            const deck = me?.deckId
+                ? await prisma.deck.findFirst({ where: { id: me.deckId }, select: { name: true } })
+                : null;
 
-            const player = await prisma.gamePlayer.findFirst({
-                where: { gameId: input.gameId, userId: ctx.session.user.id },
-            });
-            if (!player) throw new TRPCError({ code: 'FORBIDDEN', message: 'You are not a player in this game' });
-
-            const side = zFightSide.parse(player.side);
+            const base = {
+                id: game.id,
+                side,
+                players: game.players.map(p => ({ ...p.user, side: zFightSide.parse(p.side) })),
+                deckName: deck?.name ?? null,
+                endedAt: game.endedAt,
+                winnerId: game.winnerId,
+                vsBot: game.vsBot,
+            };
+            if (game.endedAt) return { ...base, fight: null, initPacket: null, turnStart: null };
 
             const host = await kv.getHost(input.gameId);
             if (!host) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Game host not found' });
 
-            const outboundFight = translateFight(host.fight, side);
+            const viewSide = side ?? SPECTATOR_SIDE;
+            const outboundFight = translateFight(host.fight, viewSide, host.decks, !side);
 
             let initPacket: FightPacket | null = null;
             if (input.includeInitPacket) {
@@ -99,99 +95,115 @@ export const gameRouter = router({
                 else if (!firstPacket) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Game has not started' });
             }
 
-            const outboundInitPacket: FightPacket | null = initPacket && translatePacket(initPacket, side);
-
             return {
-                id: input.gameId,
+                ...base,
                 fight: outboundFight,
-                initPacket: outboundInitPacket,
+                // Null if nobody can claim a win here
+                turnStart: side && !game.vsBot ? await getTurnStart(input.gameId) : null,
+                initPacket: initPacket && translatePacket(initPacket, viewSide, true, !side),
             };
         }),
-    start: protectedProcedure
-        .input(z.object({
-            lobbyId: z.string(),
-        }))
-        .mutation(async ({ ctx, input }) => {
-            const lobby = await prisma.lobby.findFirst({ where: { id: input.lobbyId } });
-            if (!lobby) throw new TRPCError({ code: 'NOT_FOUND', message: 'Lobby not found' });
-            if (lobby.ownerId !== ctx.session.user.id) throw new TRPCError({ code: 'FORBIDDEN', message: 'You are not the owner of this lobby' });
+    // Everything that happened in a finished game, both hands included. Never for a live one: it would give the hands away
+    replay: protectedProcedure
+        .input(z.object({ gameId: z.string() }))
+        .query(async ({ ctx, input }) => {
+            const game = await prisma.game.findFirst({
+                where: { id: input.gameId },
+                include: {
+                    players: { include: { user: publicUser } },
+                    packets: { orderBy: { createdAt: 'asc' }, select: { packet: true } },
+                },
+            });
+            if (!game) throw new TRPCError({ code: 'NOT_FOUND', message: 'Game not found' });
+            if (!game.endedAt) throw new TRPCError({ code: 'BAD_REQUEST', message: 'You can watch this once the game is over' });
 
-            const preexistingGameId = await kv.getLobbyGame(input.lobbyId);
-            if (preexistingGameId) throw new TRPCError({ code: 'BAD_REQUEST', message: 'Game already started' });
+            const packets = game.packets.map(({ packet }) => packet as unknown as FightPacket & { start?: GameStart });
+            if (!packets.length) throw new TRPCError({ code: 'NOT_FOUND', message: 'This game has no replay' });
 
-            const sides = zFightSides.nullable().catch(null).parse(await kv.getLobbySides(input.lobbyId));
-            if (!sides || sides.opposing === sides.player)
-                throw new TRPCError({ code: 'BAD_REQUEST', message: 'You must have two different players' });
-
-            const decks = await kv.getLobbyDecks(input.lobbyId);
-            const playerDeckName = decks[sides.player];
-            const opposingDeckName = decks[sides.opposing];
-            if (!playerDeckName || !opposingDeckName)
-                throw new TRPCError({ code: 'BAD_REQUEST', message: 'Both players must have a deck selected' });
-
-            const [playerDeck, opposingDeck] = await prisma.$transaction([
-                prisma.deck.findFirst({ where: { ownerId: sides.player, name: playerDeckName } }),
-                prisma.deck.findFirst({ where: { ownerId: sides.opposing, name: opposingDeckName } }),
+            const settled = packets.map(packet => packet.settled);
+            const me = game.players.find(p => p.userId === ctx.session.user.id);
+            return {
+                players: game.players.map(p => ({ ...p.user, side: zFightSide.parse(p.side) })),
+                side: me ? zFightSide.parse(me.side) : null,
+                winnerId: game.winnerId,
+                start: packets[0].start ?? await guessStart(game.players, settled),
+                packets: settled,
+            };
+        }),
+    // Live games you're in, finished ones with a rematch offer for you, your last few finished ones, and your record
+    listOwn: protectedProcedure
+        .query(async ({ ctx }) => {
+            const userId = ctx.session.user.id;
+            const ended = { endedAt: { not: null } } as const;
+            // Bot games are in the history, but not in the record
+            const counted = { ...ended, vsBot: false } as const;
+            const offers = await kv.getRematchOffers(userId);
+            const offeredIds = offers.map(offer => offer.rematchOf).filter(id => id != null);
+            const [live, offered, recent, finished, won, lost] = await prisma.$transaction([
+                prisma.gamePlayer.findMany({
+                    where: { userId, game: { endedAt: null } },
+                    include: gameInclude,
+                    orderBy: { game: { createdAt: 'desc' } },
+                }),
+                prisma.gamePlayer.findMany({
+                    where: { userId, gameId: { in: offeredIds } },
+                    include: gameInclude,
+                    orderBy: { game: { endedAt: 'desc' } },
+                }),
+                prisma.gamePlayer.findMany({
+                    where: { userId, game: ended },
+                    include: gameInclude,
+                    orderBy: { game: { endedAt: 'desc' } },
+                    take: 3,
+                }),
+                prisma.gamePlayer.count({ where: { userId, game: ended } }),
+                prisma.gamePlayer.count({ where: { userId, game: { ...counted, winnerId: userId } } }),
+                prisma.gamePlayer.count({
+                    where: { userId, game: { ...counted, AND: [{ winnerId: { not: null } }, { winnerId: { not: userId } }] } },
+                }),
             ]);
 
-            if (!playerDeck || !opposingDeck)
-                throw new TRPCError({ code: 'BAD_REQUEST', message: 'Both players must have a cloud-saved deck selected' });
-
-            // TODO: verify that the decks are valid
-
-            const concurrencyKey = `game-start:${input.lobbyId}`;
-            await upConcurrency(concurrencyKey, 1, () => { throw new TRPCError({
-                code: 'BAD_REQUEST',
-                message: 'Game is already starting',
-            }); });
-
-            try {
-                const changedFightOptions = zFightOptions.partial().parse(lobby.options);
-                const fightOptions = { ...defaultFightOptions(changedFightOptions.ruleset), ...changedFightOptions };
-                const fight = createFight(fightOptions, ['player', 'opposing'], {
-                    player: zDeckCards.parse(playerDeck.cards),
-                    opposing: zDeckCards.parse(opposingDeck.cards),
+            const liveGames = [];
+            for (const gamePlayer of live) {
+                // Games whose host is gone can't be resumed
+                const host = await kv.getHost(gamePlayer.gameId);
+                if (!host) continue;
+                liveGames.push({
+                    ...toGameEntry(gamePlayer, userId),
+                    yourTurn: getMover(host) === gamePlayer.side,
+                    // Null if nobody can claim a win here
+                    claimAt: gamePlayer.game.vsBot ? null : await getTurnStart(gamePlayer.gameId) + CLAIM_AFTER,
                 });
-                const host = createFightHost(fight);
-
-                const gameId = randomUUID();
-
-                logger.debug('Starting lobby game', { lobbyId: input.lobbyId, gameId });
-
-                const tick = newTick(host, { lobbyId: lobby.id, gameId });
-                const initPacket = await startGame(tick);
-
-                // TODO: handle errors past this point by rolling back changes
-
-                await prisma.game.create({
-                    data: {
-                        id: gameId,
-                        lobbyId: lobby.id,
-                        players: { createMany: { data: [
-                            { userId: sides.player, side: 'player' },
-                            { userId: sides.opposing, side: 'opposing' },
-                        ] } },
-                    },
-                });
-
-                await kv.setLobbyGame(lobby.id, gameId);
-                await kv.setHost(gameId, host);
-
-                logger.debug('Lobby game started', { lobbyId: input.lobbyId, gameId });
-
-                await kv.setGameSides(gameId, sides);
-
-                await handlePacket(gameId, initPacket, {
-                    sideUsers: { player: sides.player, opposing: sides.opposing },
-                });
-
-                triggerLobbyGameStart(lobby.id);
-
-                await kv.setHost(gameId, host);
-            } finally {
-                await downConcurrency(concurrencyKey);
-                await logger.flush();
             }
+
+            return {
+                live: liveGames,
+                rematchOffers: offered.map(gamePlayer => toGameEntry(gamePlayer, userId)),
+                ended: recent.map(gamePlayer => toGameEntry(gamePlayer, userId)),
+                finished,
+                won,
+                lost,
+            };
+        }),
+    // Your finished games, newest first, a page at a time
+    history: protectedProcedure
+        .input(z.object({
+            cursor: z.number().int().min(0).nullish(),
+        }))
+        .query(async ({ ctx, input }) => {
+            const userId = ctx.session.user.id;
+            const skip = input.cursor ?? 0;
+            const page = await prisma.gamePlayer.findMany({
+                where: { userId, game: { endedAt: { not: null } } },
+                include: gameInclude,
+                orderBy: [{ game: { endedAt: 'desc' } }, { gameId: 'asc' }],
+                skip,
+                take: HISTORY_PAGE + 1,
+            });
+            return {
+                games: page.slice(0, HISTORY_PAGE).map(gamePlayer => toGameEntry(gamePlayer, userId)),
+                nextCursor: page.length > HISTORY_PAGE ? skip + HISTORY_PAGE : null,
+            };
         }),
     actionMessage: protectedProcedure
         .input(z.object({
@@ -199,100 +211,58 @@ export const gameRouter = router({
             data: zPlayerMessage,
         }))
         .mutation(async ({ ctx, input }) => {
-            const host = await kv.getHost(input.gameId);
-            if (!host) throw new TRPCError({ code: 'NOT_FOUND', message: 'Game not found' });
+            const sides = await kv.getGameSides(input.gameId);
+            if (!sides) throw new TRPCError({ code: 'NOT_FOUND', message: 'Game not found' });
+            const userSide = entries(sides).find(([, userId]) => userId === ctx.session.user.id)?.[0];
+            if (!userSide) throw new TRPCError({ code: 'FORBIDDEN', message: 'You are not a player in this game' });
 
-            await upConcurrency(`game-action:${input.gameId}`, 1, () => { throw new TRPCError({
-                code: 'BAD_REQUEST',
-                message: 'Game is already processing an action',
-            }); });
+            const isPlayed = await playMove(input.gameId, sides, userSide, input.data).finally(() => logger.flush());
+            if (!isPlayed) throw new TRPCError({ code: 'NOT_FOUND', message: 'Game not found' });
+            startBotTurn(input.gameId);
+        }),
+    // Win a game your opponent has left on their turn for too long
+    claimWin: protectedProcedure
+        .input(z.object({
+            gameId: z.string(),
+        }))
+        .mutation(async ({ ctx, input }) => {
+            const { user } = ctx.session;
+            const me = await prisma.gamePlayer.findFirst({ where: { gameId: input.gameId, userId: user.id } });
+            if (!me) throw new TRPCError({ code: 'FORBIDDEN', message: 'You are not a player in this game' });
 
-            // TODO: replace try / finally with 'using' statements
-            try {
-                const sides = await kv.getGameSides(input.gameId);
-                if (!sides) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Game is missing players' });
-                const userSide = entries(sides).find(([, userId]) => userId === ctx.session.user.id)?.[0];
-                if (!userSide) throw new TRPCError({ code: 'FORBIDDEN', message: 'You are not a player in this game' });
+            await withGameLock(input.gameId, async () => {
+                const game = await prisma.game.findFirst({ where: { id: input.gameId }, include: { players: { include: { user: publicUser } } } });
+                const host = await kv.getHost(input.gameId);
+                if (!game || !host || game.endedAt) throw new TRPCError({ code: 'BAD_REQUEST', message: 'This game is already over' });
+                if (game.vsBot) throw new TRPCError({ code: 'BAD_REQUEST', message: 'You can\'t claim a win against a bot' });
+                if (getMover(host) === me.side) throw new TRPCError({ code: 'BAD_REQUEST', message: 'It\'s your turn' });
+                if (Date.now() < await getTurnStart(game.id) + CLAIM_AFTER)
+                    throw new TRPCError({ code: 'BAD_REQUEST', message: 'Your opponent still has time to move' });
 
-                logger.debug(`Handling game message: ${JSON.stringify(input.data)}`, { gameId: input.gameId });
+                logger.debug(`Player '${user.name}' is claiming the win`, { userId: user.id, gameId: game.id });
 
-                const tick = newTick(host, { gameId: input.gameId });
-                const serverPacket = input.data.type === 'action'
-                    ? await handleAction(tick, userSide, input.data.action) : input.data.type === 'response'
-                        ? await handleResponse(tick, userSide, input.data.res) : null;
-
-                if (!serverPacket) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Invalid message' });
-
-                const outboundPackets = await handlePacket(input.gameId, serverPacket);
-
-                await kv.setHost(input.gameId, host);
-
-                for (const [side, packet] of entries(outboundPackets)) {
-                    triggerFightPacket(sides[side], input.gameId, packet);
-                }
-
-                const aliveSides = FIGHT_SIDES.filter(side => (
-                    host.fight.players[side].deaths < host.fight.opts.lives
-                ));
-                const winningSide = aliveSides.length === 1 ? aliveSides[0] : null;
-
-                if (winningSide) {
-                    await kv.flushGame(input.gameId);
-                    const game = await prisma.game.update({ where: { id: input.gameId }, data: { endedAt: new Date() } });
-
-                    if (game.lobbyId) await kv.setLobbyGame(game.lobbyId, null);
-
-                    const winningPlayer = await prisma.gamePlayer.findFirst({
-                        where: { gameId: input.gameId, userId: sides[winningSide] },
-                        include: { user: true },
-                    });
-
-                    if (winningPlayer)
-                        logger.debug(`User '${winningPlayer.user.name}' won game`, { gameId: input.gameId, userId: winningPlayer.userId });
-                    else
-                        logger.error(`Game ended without a winner: ${JSON.stringify({
-                            fightPlayers: host.fight.players,
-                            fightOpts: host.fight.opts,
-                            aliveSides,
-                        })}`, { gameId: input.gameId });
-
-                    const endMessage = winningPlayer ? `${winningPlayer.user.name} won!` : 'The game ended in a draw due to an internal error!';
-                    for (const side of FIGHT_SIDES)
-                        triggerGameEnd(sides[side], input.gameId, endMessage);
-                }
-            } finally {
-                await downConcurrency(`game-action:${input.gameId}`);
-                await logger.flush();
-            }
+                const loser = game.players.find(player => player.userId !== user.id);
+                await endGame(game.id, user.id, `${loser?.user.name ?? 'Their opponent'} ran out of time, ${user.name} won!`);
+            }).finally(() => logger.flush());
         }),
     forfeit: protectedProcedure
         .input(z.object({
-            lobbyId: z.string(),
+            gameId: z.string(),
         }))
         .mutation(async ({ ctx, input }) => {
-            const gameId = await kv.getLobbyGame(input.lobbyId);
-            const [lobby, game] = gameId ? await prisma.$transaction([
-                prisma.lobby.findFirst({ where: { id: input.lobbyId } }),
-                prisma.game.findFirst({ where: { id: gameId }, include: { players: true } }),
-            ]) : [null, null];
-            if (!lobby) throw new TRPCError({ code: 'NOT_FOUND', message: 'Lobby not found' });
-            if (!game || !gameId) throw new TRPCError({ code: 'BAD_REQUEST', message: 'There is no game' });
+            const { user } = ctx.session;
+            const me = await prisma.gamePlayer.findFirst({ where: { gameId: input.gameId, userId: user.id } });
+            if (!me) throw new TRPCError({ code: 'FORBIDDEN', message: 'You are not a player in this game' });
 
-            if (!game.players.some(player => player.userId === ctx.session.user.id))
-                throw new TRPCError({ code: 'FORBIDDEN', message: 'You are not a player in this game' });
+            await withGameLock(input.gameId, async () => {
+                const game = await prisma.game.findFirst({ where: { id: input.gameId }, include: { players: true } });
+                if (!game) throw new TRPCError({ code: 'NOT_FOUND', message: 'Game not found' });
+                if (game.endedAt) throw new TRPCError({ code: 'BAD_REQUEST', message: 'This game is already over' });
 
-            logger.debug(`Player '${ctx.session.user.name}' is forfeiting lobby game`, { lobbyId: input.lobbyId, userId: ctx.session.user.id, gameId });
+                logger.debug(`Player '${user.name}' is forfeiting`, { userId: user.id, gameId: game.id });
 
-            try {
-                await kv.setLobbyGame(input.lobbyId, null);
-                await kv.flushGame(gameId);
-                await prisma.game.update({ where: { id: gameId }, data: { endedAt: new Date() } });
-
-                for (const player of game.players)
-                    triggerGameEnd(player.userId, gameId, `${ctx.session.user.name} has forfeited the game`);
-                triggerLobbyRefetch(input.lobbyId, ctx.session.user.id);
-            } finally {
-                await logger.flush();
-            }
+                const winner = game.players.find(player => player.userId !== user.id);
+                await endGame(game.id, winner?.userId ?? null, `${user.name} has forfeited the game`);
+            }).finally(() => logger.flush());
         }),
 });

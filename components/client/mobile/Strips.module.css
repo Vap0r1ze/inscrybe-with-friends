@@ -1,0 +1,92 @@
+.strip {
+    display: none;
+}
+
+/* Count badge (opponent hand) */
+.badge {
+    position: absolute;
+    min-width: 12em;
+    height: 12em;
+    padding: 0 1em;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--flow);
+    color: var(--ui);
+    border: 1em solid var(--ui);
+}
+
+@media (max-width: 600px) {
+    /* Slimmer when height is short (see --spare in Client) */
+    .strip {
+        flex: none;
+        height: calc(42em + clamp(0em, round(down, var(--spare) * 0.12, 2em), 6em));
+        display: flex;
+        align-items: stretch;
+    }
+
+    .panel {
+        width: 186em;
+        max-width: calc(100% - 4em);
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        gap: 2em;
+    }
+
+    .opposing {
+        margin-left: auto;
+        padding: 0 3em 0 9em;
+    }
+
+    .player {
+        padding: 0 9em 0 2em;
+    }
+
+    .lives {
+        flex: none;
+        width: 24em;
+        display: flex;
+        margin-top: -3em;
+    }
+
+    .status {
+        flex: none;
+        width: 100em;
+        margin-top: 1em;
+    }
+
+    .hand {
+        flex: none;
+        position: relative;
+        width: 44em;
+        height: 32em;
+        margin-left: auto;
+    }
+
+    /* Edge line where the card back is cropped */
+    .hand::after {
+        content: '';
+        position: absolute;
+        left: -1em;
+        right: -1em;
+        bottom: -1em;
+        height: 1em;
+        background: var(--flow);
+        opacity: 0.5;
+        pointer-events: none;
+    }
+
+    .handBack {
+        height: 32em;
+        overflow: hidden;
+    }
+
+    .handBadge {
+        right: -2em;
+        bottom: -2em;
+        z-index: 1;
+    }
+
+}

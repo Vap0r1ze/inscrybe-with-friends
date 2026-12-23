@@ -51,3 +51,25 @@
 .client {
     flex: 1;
 }
+
+/* Phones: the board takes the full width; the playtest buttons wrap above it */
+@media (max-width: 600px) {
+    .gameRoot {
+        width: 100%;
+        height: 100%;
+    }
+
+    .gameRoot .controlsBox {
+        margin: 0;
+    }
+
+    .gameRoot.fullscreen .controlsBox {
+        position: static;
+    }
+
+    .controls {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 2em 4em;
+    }
+}

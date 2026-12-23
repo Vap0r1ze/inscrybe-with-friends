@@ -44,8 +44,18 @@ export function checkInvariants(host: FightHost): string[] {
                 fail(`${side} ${deckType} deck has duplicate indexes`);
             if (remaining.some(idx => fight.decks[side][deckType][idx] == null))
                 fail(`${side} ${deckType} deck has an index with no card`);
+            if (player.deckSizes[deckType] !== remaining.length)
+                fail(`${side} ${deckType} deckSize is ${player.deckSizes[deckType]} but ${remaining.length} cards are left`);
         }
     }
+
+    // The client follows field cards between lanes by uid, so each needs its own.
+    const fieldUids = FIGHT_SIDES.flatMap(side => fight.field[side].flatMap((card, lane) => {
+        if (!card) return [];
+        if (card.uid == null) fail(`${side}[${lane}] ${card.print} has no uid`);
+        return card.uid == null ? [] : [card.uid];
+    }));
+    if (new Set(fieldUids).size !== fieldUids.length) fail(`field has duplicate card uids (${fieldUids.join(', ')})`);
 
     const [a, b] = FIGHT_SIDES.map(side => fight.points[side]);
     if (!host.waitingFor && Math.abs(a - b) >= 5)

@@ -1,6 +1,7 @@
 import { RULESET_IDS, RulesetId, rulesets } from '@/lib/defs/prints';
 import { isSigil, sigilInfos } from '@/lib/defs/sigils';
-import { join } from '@/lib/utils';
+import { RulebookPage, basePages, statPages, tribePages } from '@/lib/defs/rulebook';
+import { entries, join } from '@/lib/utils';
 import { useMemo } from 'react';
 import { create } from 'zustand';
 import { triggerSound } from './useAudio';
@@ -25,28 +26,58 @@ export type EntrySegment = {
     text: string,
 } | {
     type: 'break'
+} | {
+    /** Another entry's text, shown as a blockquote on its own lines. */
+    type: 'quote',
+    content: EntrySegment[],
 };
 export type EntryData = {
     title: string;
     description: EntrySegment[];
 };
-const ENTRY_TYPES = ['base', 'sigil', 'print'] as const;
+const ENTRY_TYPES = ['base', 'sigil', 'print', 'tribe', 'stat', 'index'] as const;
+/** Tabs of the list of every page, opened as `index:rules`. */
+export const INDEX_TABS = ['rules', 'sigils', 'cards'] as const;
+export type IndexTab = typeof INDEX_TABS[number];
 const ENTRY_PATTERN = /(?:(?<type>\w+):)?(?<id>\w+)(?:\|(?<text>[\w ]+))?/;
-const BASE_ENTRIES = 'power health blood bones energy mox activate'.split(' ');
+const PAGES: Partial<Record<Entry['type'], Partial<Record<string, RulebookPage>>>> = {
+    base: basePages,
+    tribe: tribePages,
+    stat: statPages,
+};
 
 interface RulebookStore {
     entry: Entry | null;
+    /** Pages opened before this one since the rulebook was opened, newest last. */
+    history: Entry[];
+    /** How far down each tab of the list was scrolled. */
+    indexScroll: Partial<Record<IndexTab, number>>;
     currentRuleset: RulesetId;
     open(entry: Entry): void;
+    showTab(tab: IndexTab): void;
+    back(): void;
     close(): void;
 }
 
 export const useRulebook = create<RulebookStore>(
     (set, get) => ({
         entry: null,
+        history: [],
+        indexScroll: {},
         currentRuleset: RULESET_IDS[0],
-        open: (entry) => set({ entry }),
-        close: () => set({ entry: null }),
+        open: (entry) => set(({ entry: current, history }) => {
+            if (!current) return { entry };
+            if (current.type === entry.type && current.id === entry.id) return {};
+            return { entry, history: [...history, current] };
+        }),
+        showTab: (tab) => set({ entry: { type: 'index', id: tab } }),
+        back: () => {
+            const { history } = get();
+            if (!history.length) return;
+            triggerSound('rulebookFlip');
+            set({ entry: history.at(-1), history: history.slice(0, -1) });
+        },
+        close: () => set({ entry: null, history: [], indexScroll: {} }),
     }),
 );
 
@@ -88,25 +119,38 @@ export function parseEntryTag(entryTag: string): Entry | null {
     return entry;
 }
 
+/** Turns "a(n)" before a link into "a" or "an", to fit the linked name. */
+function pickArticles(segments: EntrySegment[], ruleset: RulesetId) {
+    segments.forEach((segment, i) => {
+        if (segment.type === 'quote') pickArticles(segment.content, ruleset);
+        const next = segments[i + 1];
+        if (segment.type !== 'text' || next?.type !== 'link' || !segment.text.endsWith('(n) ')) return;
+        const article = 'aeiou'.includes(getEntryTagDisplay(ruleset, next.tag)[0].toLowerCase()) ? 'n ' : ' ';
+        segment.text = segment.text.slice(0, -4) + article;
+    });
+}
+
 export function useEntryData(): EntryData | null {
     const entry = useRulebook(state => state.entry);
     const ruleset = useRulebook(state => state.currentRuleset);
     return useMemo(() => {
         const entryData = getEntryData(entry, ruleset);
         if (!entryData) return null;
-        entryData.description.forEach((segment, i, segs) => {
-            if (segment.type === 'text' && segs[i + 1]?.type === 'link') {
-                const link = segs[i + 1] as Extract<EntrySegment, { type: 'link' }>;
-                if (segment.text.endsWith('(n) ')) {
-                    const linkText = getEntryTagDisplay(ruleset, link.tag);
-                    const article = 'aeiou'.includes(linkText[0]) ? 'n ' : ' ';
-                    segment.text = segment.text.slice(0, -4) + article;
-                }
-            }
-            return segment;
-        });
+        pickArticles(entryData.description, ruleset);
         return entryData;
     }, [entry, ruleset]);
+}
+
+function getPage({ type, id }: Entry): RulebookPage | null {
+    const pages = PAGES[type];
+    return pages && Object.hasOwn(pages, id) ? pages[id]! : null;
+}
+
+/** Splits text into plain segments and `[tag|text]` links. */
+function parseText(text: string): EntrySegment[] {
+    return text.split(/(\[.+?\])/).filter(s => s).map((frag): EntrySegment => (
+        frag.startsWith('[') ? { type: 'link', tag: frag.slice(1, -1) } : { type: 'text', text: frag }
+    ));
 }
 
 export function getEntryData(entry: Entry | null, ruleset: RulesetId): EntryData | null {
@@ -115,18 +159,16 @@ export function getEntryData(entry: Entry | null, ruleset: RulesetId): EntryData
         const sigil = entry.id;
         if (!isSigil(sigil)) return console.warn('Missing sigil entry: %o', sigil), null;
         const info = sigilInfos[sigil];
-        const segments = info.description.split(/(\{.+?\}|\[.+?\])/).filter(s => s).map((frag): EntrySegment => {
+        const segments = info.description.split(/(\{.+?\})/).filter(s => s).flatMap((frag): EntrySegment[] => {
             format: if (frag.startsWith('{')) {
                 const paramIdx = +frag.slice(1, -1);
                 const paramType = info.params?.[paramIdx];
                 if (!paramType) break format;
                 const paramValues = rulesets[ruleset].sigilParams[sigil as never];
-                if (paramType === 'number') return { type: 'value', text: `${paramValues[paramIdx]}` };
-                if (paramType === 'print') return { type: 'link', tag: `print:${paramValues[paramIdx]}` };
-            } else if (frag.startsWith('[')) {
-                return { type: 'link', tag: frag.slice(1, -1) };
+                if (paramType === 'number') return [{ type: 'value', text: `${paramValues[paramIdx]}` }];
+                if (paramType === 'print') return [{ type: 'link', tag: `print:${paramValues[paramIdx]}` }];
             }
-            return { type: 'text', text: frag };
+            return parseText(frag);
         });
         return {
             title: info.name,
@@ -140,45 +182,63 @@ export function getEntryData(entry: Entry | null, ruleset: RulesetId): EntryData
 
         if (print.desc) segmentParts.push([{ type: 'text', text: print.desc }]);
 
-        for (const sigil of print.sigils ?? []) {
-            const sigilData = getEntryData({ type: 'sigil', id: sigil }, ruleset);
-            if (!sigilData) continue;
-            segmentParts.push([
-                { type: 'link', tag: `sigil:${sigil}` },
-                { type: 'text', text: ': ' },
-                ...sigilData.description,
-            ]);
-        }
+        /** The page's title as a link, with its text quoted under it. */
+        const pushPage = (tag: string, page: RulebookPage, title = page.title) => segmentParts.push([
+            { type: 'link', tag: `${tag}|${title}` },
+            { type: 'quote', content: parseText(page.description) },
+        ]);
+        const pushSigils = (ids: readonly string[] = []) => {
+            for (const sigil of ids) {
+                const sigilData = getEntryData({ type: 'sigil', id: sigil }, ruleset);
+                if (!sigilData) continue;
+                segmentParts.push([
+                    { type: 'link', tag: `sigil:${sigil}` },
+                    { type: 'quote', content: sigilData.description },
+                ]);
+            }
+        };
 
-        if (print.evolution) {
+        pushSigils(print.sigils);
+
+        const evolutionLabel = print.sigils?.map(sigil => sigilInfos[sigil].evolutionLabel).find(label => label);
+        if (print.evolution && evolutionLabel) {
             segmentParts.push([
-                { type: 'text', text: 'Evolves into ' },
+                { type: 'text', text: `${evolutionLabel} ` },
                 { type: 'link', tag: `print:${print.evolution}` },
             ]);
         }
 
-        for (const sigil of print.tribes ?? []) {
-            const sigilData = getEntryData({ type: 'sigil', id: sigil }, ruleset);
-            if (!sigilData) continue;
-            segmentParts.push([
-                { type: 'link', tag: `sigil:${sigil}` },
-                { type: 'text', text: ': ' },
-                ...sigilData.description,
-            ]);
-        }
+        pushSigils(print.tribes);
+
+        if (typeof print.power !== 'number') pushPage(`stat:${print.power}`, statPages[print.power]);
+        if (print.conduit) pushPage('circuit', basePages.circuit, 'Conduit');
 
         return {
             title: print.name,
             description: join<EntrySegment>(segmentParts, { type: 'break' }),
         };
     }
-    return null;
+
+    if (entry.type === 'index') return { title: 'Rulebook', description: [] };
+
+    const page = getPage(entry);
+    if (!page) return null;
+    const description = parseText(page.description);
+    if (entry.type === 'tribe') {
+        const members = entries(rulesets[ruleset].prints).filter(([, print]) => print.tribes?.some(tribe => tribe === entry.id));
+        members.forEach(([id], i) => description.push(
+            i ? { type: 'text', text: ', ' } : { type: 'break' },
+            { type: 'link', tag: `print:${id}` },
+        ));
+    }
+    return { title: page.title, description };
 }
 
 export function isEntryValid(entry: Entry) {
-    if (entry.type === 'base') return BASE_ENTRIES.includes(entry.id);
     if (entry.type === 'sigil') return isSigil(entry.id);
     if (entry.type === 'print') return Object.values(rulesets).some(({ prints }) => !!prints[entry.id]);
+    if (entry.type === 'index') return INDEX_TABS.includes(entry.id as IndexTab);
+    return !!getPage(entry);
 }
 
 export function getEntryTagDisplay(ruleset: RulesetId, entryTag: string) {

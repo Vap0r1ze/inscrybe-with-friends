@@ -1,0 +1,83 @@
+.index {
+    grid-area: description;
+    display: flex;
+    flex-direction: column;
+    gap: 4em;
+    margin-top: 3em;
+    /* The same height for every tab, so the tabs stay put when switching */
+    height: 190em;
+    /* Short windows: leave room for the buttons above the panel */
+    max-height: calc(100vh - 70em);
+    min-height: 0;
+}
+
+.tabs {
+    display: flex;
+    gap: 3em;
+}
+
+.tabs .tab {
+    flex: 1;
+    height: var(--button-toolbar);
+}
+
+.tabs .picked {
+    background: var(--flow);
+    color: var(--ui);
+}
+
+.list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    /* Room for the hover borders, which the scroll box would cut off */
+    padding: 1em;
+}
+
+.heading {
+    padding: 0 2em;
+    color: var(--flow);
+}
+
+.links + .heading {
+    margin-top: 4em;
+}
+
+.links {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1em;
+}
+
+.link {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 4em;
+    min-height: 21em;
+    padding: 0 2em;
+    composes: clickable from '../styles/cursors.module.css';
+}
+
+.link.plain {
+    min-height: 14em;
+    padding: 0 2em;
+}
+
+.icon {
+    flex: none;
+    display: flex;
+    justify-content: center;
+    width: 25em;
+}
+
+@media (max-width: 600px) {
+    .links {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .link {
+        gap: 2em;
+        padding: 0;
+    }
+}

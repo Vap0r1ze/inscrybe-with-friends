@@ -7,71 +7,90 @@
     margin: 16em auto;
 }
 
-.playMenu .lobbies,
-.playMenu .decks {
+.column {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8em;
+}
+
+.playMenu .panel {
     margin: 0;
     padding: 8em;
     gap: 6em;
-}
-
-.lobbies {
-    flex: 1;
-    min-width: 0;
-}
-
-.decks {
-    width: 104em;
-    flex: none;
-}
-
-.header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 4em;
-}
-
-.playMenu .newLobby {
-    gap: 4em;
-    height: 18em;
-    padding: 0 6em;
-    background: var(--flow);
-    color: var(--ui);
-    cursor: pointer;
-}
-
-.lobbyList {
-    display: flex;
-    flex-direction: column;
-    gap: 3em;
 }
 
 .fetching {
     opacity: 0.8;
 }
 
-.playMenu .lobby {
-    justify-content: space-between;
-    gap: 6em;
-    height: 26em;
-    padding: 0 5em 0 6em;
-    cursor: pointer;
+.playMenu .challenge {
+    height: var(--button-main);
+    padding: 0 8em;
+    background: var(--flow);
+    color: var(--ui);
 }
 
-.lobbyName {
+/* Bots two to a row; tapping one starts the game */
+.bots {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3em;
+}
+
+.bots .botTile {
+    justify-content: flex-start;
+    gap: 4em;
+    height: 20em;
+    min-width: 0;
+    padding: 0 2em 0 1em;
+}
+
+.botText {
     flex: 1;
     min-width: 0;
     display: flex;
+    flex-direction: column;
+    gap: 1em;
 }
 
-.players {
+.botName {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.botLevel {
+    color: var(--flow-light);
+}
+
+.panelHeader {
     display: flex;
-    gap: 2em;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4em;
 }
 
-.playMenu .menuBtn {
-    height: 22em;
-    cursor: pointer;
+.playMenu .seeAll {
+    flex: none;
+    height: var(--button-row);
+    padding: 0 4em;
+}
+
+/* Edit Decks: deep teal with 2px diagonal stripes (#095d5d, in stripes.png) on the game pixel grid */
+.playMenu .editDecks {
+    --lip: 3em;
+    gap: 6em;
+    /* Its lip is 1em thicker */
+    height: calc(var(--button-main) - 1em);
+    background: #023846 url(/assets/stripes.png) 0 0 / 6em 6em;
+    image-rendering: pixelated;
+    color: var(--ui);
+}
+
+.pencil {
+    display: flex;
 }
 
 .muted {
@@ -79,6 +98,20 @@
 }
 
 .error {
-    text-align: center;
     color: var(--blood-dark);
+}
+
+@media (max-width: 600px) {
+    .playMenu {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4em;
+        margin: 4em auto;
+        max-width: calc(100% - 8em);
+        width: auto;
+    }
+
+    .column {
+        gap: 4em;
+    }
 }

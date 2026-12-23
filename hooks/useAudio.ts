@@ -5,7 +5,8 @@ import { isClient } from '@/lib/utils';
 import * as Tone from 'tone';
 import { Action } from '@/lib/engine/Actions';
 import { Event } from '@/lib/engine/Events';
-import { FightClient } from './useClientStore';
+import { Fight } from '@/lib/engine/Fight';
+import { eventSound } from './eventPresentation';
 
 // Music
 
@@ -15,47 +16,31 @@ import { FightClient } from './useClientStore';
 
 declare global {
     interface Window {
-        SfxSampler: Tone.Sampler;
+        SfxBuffers: Tone.ToneAudioBuffers;
     }
 }
 
-type Sound = keyof typeof notes;
+export type Sound = keyof typeof files;
 
-const notes = {
-    blip: 'D3',
-    rulebookOpen: 'C1',
-    rulebookFlip: ['C#1', 'D1', 'D#1'],
-    bellRing: 'E1',
-    attack: 'F1',
-    death: 'F#1',
-    sac: 'G1',
-    select: 'G#1',
-    hammer: 'A1',
-    spend: 'A#1',
-    error: 'B1',
-    points: 'C2',
-    loseLife: 'C#2',
+const files = {
+    blip: 'crunch_blip.wav',
+    rulebookOpen: 'rulebook_open.mp3',
+    rulebookFlip: ['rulebook_flip_1.mp3', 'rulebook_flip_2.mp3', 'rulebook_flip_3.mp3'],
+    bellRing: 'toneless_ring.mp3',
+    attack: 'attack_nature.mp3',
+    death: 'death.mp3',
+    sac: 'sacrifice.mp3',
+    select: 'beep.mp3',
+    hammer: 'crunch_blip_2.wav',
+    spend: 'spend.mp3',
+    error: 'toneless_negate.mp3',
+    points: 'crunch_blip_2.wav',
+    loseLife: 'lose_life.mp3',
 };
-const sampler = isClient ? new Tone.Sampler({
-    urls: {
-        [notes.blip]: 'crunch_blip.wav',
-        [notes.select]: 'beep.wav',
-        [notes.spend]: 'spend.mp3',
-        [notes.error]: 'toneless_negate.wav',
-        [notes.rulebookOpen]: 'rulebook_open.mp3',
-        [notes.rulebookFlip[0]]: 'rulebook_flip_1.mp3',
-        [notes.rulebookFlip[1]]: 'rulebook_flip_2.mp3',
-        [notes.rulebookFlip[2]]: 'rulebook_flip_3.mp3',
-        [notes.bellRing]: 'toneless_ring.mp3',
-        [notes.attack]: 'attack_nature.wav',
-        [notes.death]: 'death.wav',
-        [notes.sac]: 'sacrifice.wav',
-        [notes.hammer]: 'crunch_blip_2.wav',
-        [notes.points]: 'crunch_blip_2.wav',
-        [notes.loseLife]: 'lose_life.mp3',
-    },
+const buffers = isClient ? new Tone.ToneAudioBuffers({
+    urls: Object.fromEntries([...new Set(Object.values(files).flat())].map(file => [file, file])),
     baseUrl: '/audio/',
-}).toDestination() : null as never;
+}) : null as never;
 
 const volumes: Partial<Record<Sound, number>> = {
     blip: 0.7,
@@ -71,55 +56,54 @@ const volumes: Partial<Record<Sound, number>> = {
     points: 0.6,
 };
 
-function getNote(sound: Sound) {
-    const soundNotes = notes[sound];
-    const note = Array.isArray(soundNotes) ? random(soundNotes) : soundNotes;
+/** Plays a sound once. `rate` below 1 slows it down, and lowers its pitch with it, like slowed tape. */
+function playSound(sound: Sound, rate = 1) {
+    const file = files[sound];
     const volume = useSettingsStore.getState().getVolume('sfx') * (volumes[sound] ?? 1);
-    sampler.volume.setValueAtTime(20*Math.log(volume), '+0');
-    return note;
-}
-function playSound(sound: Sound) {
-    sampler.triggerAttackRelease([getNote(sound)], '+0');
+    if (volume <= 0) return;
+    const player = new Tone.Player(buffers.get(Array.isArray(file) ? random(file) : file)).toDestination();
+    player.volume.value = 20 * Math.log(volume);
+    player.playbackRate = rate;
+    player.onstop = () => player.dispose();
+    player.start();
 }
 const soundPlayers: Partial<Record<Sound, () => void>> = {
     blip: throttle(() => playSound('blip'), 100, { trailing: false }),
 };
 
-export function triggerSound(sound: Sound) {
-    if (!sampler.loaded || sampler.disposed || Tone.now() < 1) return;
+const ready = () => buffers.loaded && !buffers.disposed;
+
+export function triggerSound(sound: Sound, rate = 1) {
+    if (!ready() || Tone.now() < 1) return;
     try {
         if (soundPlayers[sound]) soundPlayers[sound]!();
-        else playSound(sound);
+        else playSound(sound, rate);
     } catch (error) {
         console.error(error);
     }
 }
 
-export function triggerActionSound(action: Action) {
-    if (action.type === 'bellRing') triggerSound('bellRing');
-    if (action.type === 'hammer') triggerSound('hammer');
-    if (action.type === 'activate') triggerSound('select');
+export function triggerActionSound(type: Action['type'], rate = 1) {
+    if (type === 'bellRing') triggerSound('bellRing', rate);
+    if (type === 'hammer') triggerSound('hammer', rate);
+    if (type === 'activate') triggerSound('select', rate);
 }
-export function triggerEventSound(event: Event, client?: FightClient) {
-    if (event.type === 'attack') {
-        triggerSound('attack');
-    } else if (event.type === 'perish') {
-        if (event.cause === 'sac') triggerSound('sac');
-        else triggerSound('death');
-    } else if (event.type === 'draw') {
-        playSound('blip');
-    } else if (event.type === 'lifeLoss') {
-        playSound('loseLife');
-    } else if (event.type === 'play' || event.type === 'move') {
-        playSound('blip');
-    } else if (event.type === 'phase') {
-        // Emulate the opponent's bell-ring action sound
-        if (event.phase === 'pre-attack' && client?.fight.turn.side !== 'player') playSound('bellRing');
+/**
+ * Plays the sound eventPresentation gives an event, slowed to the speed its client plays at (but never sped up).
+ * Events don't throttle, so two quick blips both play.
+ */
+export function triggerEventSound(event: Event, fight: Fight<'player'>, speed: number) {
+    const sound = eventSound(event, fight);
+    if (!sound || !ready()) return;
+    try {
+        playSound(sound, Math.min(speed, 1));
+    } catch (error) {
+        console.error(error);
     }
 }
 
 // Development
 if (isClient) {
-    window.SfxSampler?.dispose();
-    window.SfxSampler = sampler;
+    window.SfxBuffers?.dispose();
+    window.SfxBuffers = buffers;
 }

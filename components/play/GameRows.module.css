@@ -1,0 +1,56 @@
+.gameRow {
+    display: flex;
+    align-items: center;
+    gap: 4em;
+}
+
+/* It's your turn, or they want a rematch. The shadow pads the fill without moving the row */
+.highlight {
+    background: var(--emerald);
+    box-shadow: 0 0 0 2em var(--emerald);
+}
+
+.gameText {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1em;
+}
+
+.detail {
+    color: var(--flow-light);
+}
+
+.gameRow .rowAction {
+    flex: none;
+    height: var(--button-row);
+    padding: 0 4em;
+}
+
+.gameRow .rowAction.dark {
+    background: var(--flow);
+    color: var(--ui);
+}
+
+/* Square, like the eye button */
+.gameRow .rowAction.icon {
+    width: 17em;
+    padding: 0;
+}
+
+@media (max-width: 600px) {
+    /* One width for every row action, so rows line up and Forfeit -> Sure? doesn't jump */
+    .gameRow .rowAction {
+        width: 36em;
+        padding: 0;
+    }
+
+    .wideOnly {
+        display: none;
+    }
+
+    .gameRow .rowAction.icon {
+        width: 16em;
+    }
+}

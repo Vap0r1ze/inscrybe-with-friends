@@ -2,7 +2,25 @@ import { getCircuit, getMoxes } from '../../engine/field';
 import { MoxType } from '../../engine/constants';
 import { ErrorType, FightError } from '../../engine/Errors';
 import { positions } from '../../engine/utils';
-import { defineSigil } from './define';
+import type { ReaderCardContext } from '../../engine/Effects';
+import type { Fight, FightSide } from '../../engine/Fight';
+import { defineSigil, isOwnerTurnEnd } from './define';
+
+type Resource = 'bones' | 'energy';
+
+function canPay(fight: Fight, side: FightSide, resource: Resource, cost: number) {
+    const { bones, energy } = fight.players[side];
+    return (resource === 'bones' ? bones : energy[0]) >= cost;
+}
+
+/** Spends an activated sigil's cost, or throws if its owner can't afford it. */
+function payCost(ctx: ReaderCardContext, side: FightSide, resource: Resource, cost: number) {
+    if (!canPay(ctx.tick.fight, side, resource, cost)) throw FightError.create(ErrorType.InsufficientResources, `Not enough ${resource}.`);
+    if (resource === 'bones') ctx.createEvent('bones', { side, amount: -cost });
+    else ctx.createEvent('energySpend', { side, amount: cost });
+}
+
+const hasBlueGem = (fight: Fight, side: FightSide) => (getMoxes(fight.field[side]) & MoxType.Blue) !== 0;
 
 // Bones, energy, Mox gems, conduits and activated abilities.
 export const resourceSigils = {
@@ -13,7 +31,7 @@ export const resourceSigils = {
         runAt: 'field',
         postSettle: {
             phase(event, [bones]) {
-                if (event.phase !== 'post-attack') return;
+                if (!isOwnerTurnEnd(this, event)) return;
                 this.createEvent('bones', {
                     side: this.side,
                     amount: bones,
@@ -61,14 +79,11 @@ export const resourceSigils = {
         description: '[activate|Activate]: Pay {0} [bones|Bones] to increase the [power|Power] and [health|Health] of this card by {1}.',
         params: ['number', 'number'],
         runAs: 'played',
+        canActivate: (fight, [side], [cost]) => canPay(fight, side, 'bones', cost),
         preSettleRead: {
             activate(event, [cost, incr]) {
                 const [side] = event.pos;
-                if (this.tick.fight.players[side].bones < cost) throw FightError.create(ErrorType.InsufficientResources, 'Not enough bones.');
-                this.createEvent('bones', {
-                    side,
-                    amount: -cost,
-                });
+                payCost(this, side, 'bones', cost);
                 this.createEvent('stats', {
                     pos: event.pos,
                     power: this.getPower(event.pos)! + incr,
@@ -82,14 +97,11 @@ export const resourceSigils = {
         description: '[activate|Activate]: Pay {0} [energy|Energy] to increase the [power|Power] and [health|Health] of this card by {1}.',
         params: ['number', 'number'],
         runAs: 'played',
+        canActivate: (fight, [side], [cost]) => canPay(fight, side, 'energy', cost),
         preSettleRead: {
             activate(event, [cost, incr]) {
                 const [side] = event.pos;
-                if (this.tick.fight.players[side].energy[0] < cost) throw FightError.create(ErrorType.InsufficientResources, 'Not enough energy.');
-                this.createEvent('energySpend', {
-                    side,
-                    amount: cost,
-                });
+                payCost(this, side, 'energy', cost);
                 this.createEvent('stats', {
                     pos: event.pos,
                     power: this.getPower(event.pos)! + incr,
@@ -103,14 +115,11 @@ export const resourceSigils = {
         description: '[activate|Activate]: Pay {0} [energy|Energy] to gain {1} [bones|Bone].',
         params: ['number', 'number'],
         runAs: 'played',
+        canActivate: (fight, [side], [cost]) => canPay(fight, side, 'energy', cost),
         preSettleRead: {
             activate(event, [cost, bones]) {
                 const [side] = event.pos;
-                if (this.tick.fight.players[side].energy[0] < cost) throw FightError.create(ErrorType.InsufficientResources, 'Not enough energy.');
-                this.createEvent('energySpend', {
-                    side,
-                    amount: cost,
-                });
+                payCost(this, side, 'energy', cost);
                 this.createEvent('bones', {
                     side,
                     amount: bones,
@@ -123,15 +132,12 @@ export const resourceSigils = {
         description: '[activate|Activate]: Pay {0} [energy|Energy] to set the [power|Power] of this card randomly between 1 and 6.',
         params: ['number'],
         runAs: 'played',
+        canActivate: (fight, [side], [cost]) => canPay(fight, side, 'energy', cost),
         preSettleRead: {
             activate(event, [cost]) {
                 const [side] = event.pos;
-                if (this.tick.fight.players[side].energy[0] < cost) throw FightError.create(ErrorType.InsufficientResources, 'Not enough energy.');
-                this.createEvent('energySpend', {
-                    side,
-                    amount: cost,
-                });
-                const power = Math.floor(Math.random() * 6) + 1;
+                payCost(this, side, 'energy', cost);
+                const power = this.pickRandom([1, 2, 3, 4, 5, 6]);
                 this.createEvent('stats', {
                     pos: event.pos,
                     power,
@@ -141,17 +147,14 @@ export const resourceSigils = {
     }),
     activatedDrawSkeleton: defineSigil({
         name: 'Disentomb',
-        description: '[activate|Activate]: Pay {0} [bones|Bone] to create a(n) {1} in your hand.',
+        description: '[activate|Activate]: Pay {0} [bones|Bones] to create a(n) {1} in your hand.',
         params: ['number', 'print'],
         runAs: 'played',
+        canActivate: (fight, [side], [cost]) => canPay(fight, side, 'bones', cost),
         preSettleRead: {
             activate(event, [cost, print]) {
                 const [side] = event.pos;
-                if (this.tick.fight.players[side].bones < cost) throw FightError.create(ErrorType.InsufficientResources, 'Not enough bones.');
-                this.createEvent('bones', {
-                    side,
-                    amount: -cost,
-                });
+                payCost(this, side, 'bones', cost);
                 this.createEvent('draw', {
                     side,
                     card: this.initCard(print),
@@ -161,13 +164,14 @@ export const resourceSigils = {
     }),
     activatedSacrificeDraw: defineSigil({
         name: 'True Scholar',
-        description: '[activate|Activate]: If you have a Blue [mox|gem], destroy this card to draw 3 cards.',
+        description: '[activate|Activate]: If you have a Blue [mox|gem], destroy this card to draw {0} cards.',
         params: ['number'],
         runAs: 'played',
+        canActivate: (fight, [side]) => hasBlueGem(fight, side),
         preSettleRead: {
             activate(event, [amount]) {
                 const [side] = event.pos;
-                if (!(getMoxes(this.tick.fight.field[side]) & MoxType.Blue))
+                if (!hasBlueGem(this.tick.fight, side))
                     throw FightError.create(ErrorType.InsufficientResources, 'Requires a blue gem.');
 
                 this.createEvent('perish', {
@@ -188,17 +192,16 @@ export const resourceSigils = {
         description: '[activate|Activate]: Pay {0} [energy|Energy] to deal {1} damage to the space across from this card.',
         params: ['number', 'number'],
         runAs: 'played',
+        canActivate: (fight, pos, [cost]) => {
+            const [side, lane] = positions.opposing(pos);
+            return fight.field[side][lane] != null && canPay(fight, pos[0], 'energy', cost);
+        },
         preSettleRead: {
             activate(event, [cost, damage]) {
                 const [side] = event.pos;
-                if (this.tick.fight.players[side].energy[0] < cost) throw FightError.create(ErrorType.InsufficientResources, 'Not enough energy.');
                 const targetPos = positions.opposing(event.pos);
-                const target = this.getCard(targetPos);
-                if (!target) throw FightError.create(ErrorType.InvalidAction, 'Energy Gun must attack a card.');
-                this.createEvent('energySpend', {
-                    side,
-                    amount: cost,
-                });
+                if (!this.getCard(targetPos)) throw FightError.create(ErrorType.InvalidAction, 'Energy Gun must attack a card.');
+                payCost(this, side, 'energy', cost);
                 this.createEvent('shoot', {
                     from: event.pos,
                     to: targetPos,
@@ -209,26 +212,26 @@ export const resourceSigils = {
     }),
     conduitGainEnergy: defineSigil({
         name: 'Energy Conduit',
-        description: 'If this card completes a [circuit] when it\'s owner ends their turn, their max [energy|Energy] is increased by {0}.',
+        description: 'If this card completes a [circuit] when its owner ends their turn, their max [energy|Energy] is increased by {0}.',
         params: ['number'],
         runAt: 'field',
         postSettle: {
-            phase(event) {
-                const [side] = this.fieldPos;
-                const { turn } = this.tick.fight;
-                if (turn.phase !== 'pre-turn' || turn.side !== side) return;
-                // TODO: check circuit
+            phase(event, [maxEnergy]) {
+                if (!isOwnerTurnEnd(this, event)) return;
+                const [side, lane] = this.fieldPos;
+                const circuit = getCircuit(this.prints, this.tick.fight.field[side]);
+                if (!circuit[lane]) return;
                 this.createEvent('energy', {
                     side,
                     amount: 0,
-                    total: 3,
+                    total: maxEnergy,
                 });
             },
         },
     }),
     conduitGainPower: defineSigil({
         name: 'Attack Conduit',
-        description: 'Other creatures within a [circuit] completed by this card gain 1 [power|Power].',
+        description: 'Creatures within a [circuit] completed by this card gain 1 [power|Power].',
         buffs: ['incrCircuitPower'],
     }),
     conduitSpawner: defineSigil({

@@ -1,0 +1,44 @@
+.piles { display: flex; gap: 4em; }
+.pile { position: relative; }
+.label {
+    position: absolute;
+    left: 1em;
+    right: 1em;
+    bottom: 1em;
+    height: 12em;
+    padding: 0 2em;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--flow);
+    color: var(--ui);
+    border: 1em solid var(--ui);
+}
+
+@media (max-width: 600px) {
+    .piles { flex-direction: column; gap: 1em; }
+    .back { display: none; }
+    .label { position: static; width: 38em; }
+}
+
+.name { display: none; }
+
+@media (max-width: 600px) {
+    .name {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 11em;
+        width: 38em;
+    }
+
+    .nameText {
+        max-width: 100%;
+        box-sizing: border-box;
+        /* Room for the outline, which the overflow would cut off (a game pixel is 1/9 of this text) */
+        padding: calc(1em / 9);
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+}
