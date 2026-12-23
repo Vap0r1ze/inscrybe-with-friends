@@ -1,13 +1,16 @@
 import styles from './[gameId].module.css';
 import { useRouter } from 'next/router';
 import { trpc } from '@/lib/trpc';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useDeckPick } from '@/hooks/useDeckPick';
 import { useGameStore } from '@/hooks/useGameStore';
 import { isCatchingUp, useClientStore } from '@/hooks/useClientStore';
-import { FIGHT_SIDES, createFight } from '@/lib/engine/Fight';
+import { FIGHT_SIDES, createFight, getMover } from '@/lib/engine/Fight';
 import { FightPacket } from '@/lib/engine/Tick';
-import { clone } from '@/lib/utils';
+import { clone, formatLongDuration } from '@/lib/utils';
+import { CLAIM_AFTER, CLAIM_WARNING } from '@/lib/constants';
+import { ConfirmModal } from '@/components/ui/ConfirmModal';
+import classNames from 'classnames';
 import { Text } from '@/components/ui/Text';
 import { subscribeGameEnd, subscribeGamePacket, subscribeRematch, subscribeSpectating, waitForUserEvents } from '@/lib/pusher';
 import type { RematchMessage } from '@/server/pusher';
@@ -115,6 +118,19 @@ function GameView({ gameId }: { gameId: string }) {
         return () => window.removeEventListener('keydown', onClientKeyDown);
     }, []);
 
+    const turnStart = data?.turnStart;
+    const opponent = data?.players.find(p => p.side !== data.side)?.name ?? 'Your opponent';
+    const [claiming, setClaiming] = useState(false);
+    const claim = trpc.game.claimWin.useMutation();
+    // Kept the same between renders, so the board doesn't render again with the page
+    const claimNotice = useMemo(() => !!turnStart && <ClaimNotice
+        key={turnStart}
+        gameId={gameId}
+        turnStart={turnStart}
+        opponent={opponent}
+        onClaim={() => setClaiming(true)}
+    />, [gameId, turnStart, opponent]);
+
     const onBack = () => router.push('/play');
 
     if (game.isLoading) return <div className={styles.center}><Text size={12}>Getting game data...</Text></div>;
@@ -127,6 +143,7 @@ function GameView({ gameId }: { gameId: string }) {
 
     const winner = data.players.find(p => p.id === data.winnerId);
     const message = endMessage ?? (data.endedAt ? (winner ? `${winner.name} won!` : 'The game is over') : null);
+    const over = !!message || outOfLives;
     const result = message && <ResultPanel gameId={gameId} message={message} players={data.players} side={data.side} onBack={onBack} />;
 
     const names = (['player', 'opposing'] as const).map(side => data.players.find(p => p.side === side)?.name ?? '?');
@@ -138,14 +155,52 @@ function GameView({ gameId }: { gameId: string }) {
     return <div className={styles.game}>
         {title}
         <div className={styles.clientRoot}>
-            <Client className={styles.client} id={gameId} debug={debug} deckName={data.deckName} ended={!!message || outOfLives} />
+            <Client className={styles.client} id={gameId} debug={debug} deckName={data.deckName} ended={over} notice={!over && claimNotice} />
             {spectating && <div className={styles.watching}>
                 <Text>Watching {names[0]} vs {names[1]}</Text>
             </div>}
+            {claiming && !over && <ConfirmModal
+                title="Claim the win?"
+                confirmLabel="Claim Win"
+                busy={claim.isPending}
+                error={claim.error?.message}
+                onConfirm={() => claim.mutate({ gameId })}
+                onCancel={() => setClaiming(false)}
+            >
+                This ends the game. It counts as a win for you and a loss for {opponent}.
+            </ConfirmModal>}
             {result && (showResult || !endMessage
                 ? <div className={styles.backdrop}>{result}</div>
                 : <div className={styles.blocker} />)}
         </div>
+    </div>;
+}
+
+/** Warns you before your opponent can claim the win, or lets you claim it once theirs has run out. */
+function ClaimNotice({ gameId, turnStart, opponent, onClaim }: { gameId: string; turnStart: number; opponent: string; onClaim: () => void }) {
+    const yourTurn = useClientStore(state => {
+        const client = state.clients[gameId];
+        return !!client && getMover(client) === 'player';
+    });
+    // The server's time is for the turn the page loaded on. Turns after that start when they arrive here
+    const [turn, setTurn] = useState({ yourTurn, start: turnStart });
+    if (turn.yourTurn !== yourTurn) setTurn({ yourTurn, start: Date.now() });
+
+    const [now, setNow] = useState(() => Date.now());
+    useEffect(() => {
+        const timer = setInterval(() => setNow(Date.now()), 60_000);
+        return () => clearInterval(timer);
+    }, []);
+
+    const left = turn.start + CLAIM_AFTER - now;
+    if (yourTurn) return left <= CLAIM_WARNING && <div className={styles.claim}>
+        <Text className={styles.claimName}>{opponent}</Text>
+        <Text>can claim the win {left > 0 ? `in ${formatLongDuration(left)}` : 'now'}</Text>
+    </div>;
+    return left <= 0 && <div className={classNames(styles.claim, styles.claimable)}>
+        <Text className={styles.claimName}>{opponent}</Text>
+        <Text>has not moved in {formatLongDuration(now - turn.start)}</Text>
+        <Button className={styles.claimButton} onClick={onClaim}><Text>Claim Win</Text></Button>
     </div>;
 }
 

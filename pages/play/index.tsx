@@ -92,7 +92,7 @@ export default function Play() {
                     </Button>}
                 </div>
                 {rematchOffers.map(game => <EndedGameRow key={game.id} game={game} actions={actions} rematchOffered />)}
-                {liveGames.map(game => <LiveGameRow key={game.id} game={game} actions={actions} />)}
+                {liveGames.map(game => <LiveGameRow key={game.id} game={game} actions={actions} now={now} />)}
                 {challenges.map(challenge => <ChallengeRow key={challenge.code} challenge={challenge} now={now} />)}
                 {endedGames.map(game => <EndedGameRow key={game.id} game={game} actions={actions} now={now} />)}
                 {loading && <Text size={12} className={styles.muted}>Loading...</Text>}

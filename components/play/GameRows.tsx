@@ -6,6 +6,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import { Text } from '@/components/ui/Text';
 import { RouterOutputs, trpc } from '@/lib/trpc';
 import { formatDuration } from '@/lib/utils';
+import { CLAIM_AFTER, CLAIM_WARNING } from '@/lib/constants';
 import { useRouter } from 'next/router';
 import { subscribeRematches } from '@/lib/pusher';
 import { ReactNode, useEffect, useState } from 'react';
@@ -39,29 +40,45 @@ export function useGameActions(onForfeited: () => void) {
         forfeit.mutate({ gameId });
     };
 
+    const [claiming, setClaiming] = useState<string | null>(null);
+    const claim = trpc.game.claimWin.useMutation({ onSuccess: onForfeited });
+    const onClaim = (gameId: string) => {
+        if (claiming !== gameId) return setClaiming(gameId);
+        setClaiming(null);
+        claim.mutate({ gameId });
+    };
+
     return {
+        claiming,
+        onClaim,
         rematching: rematch.isPending,
         onRematch,
         forfeiting,
         onForfeit,
-        error: rematch.error?.message ?? forfeit.error?.message ?? null,
+        error: rematch.error?.message ?? forfeit.error?.message ?? claim.error?.message ?? null,
     };
 }
 export type GameActions = ReturnType<typeof useGameActions>;
 
-export function LiveGameRow({ game, actions }: { game: LiveGame; actions: GameActions }) {
+export function LiveGameRow({ game, actions, now }: { game: LiveGame; actions: GameActions; now: number }) {
     const router = useRouter();
+    // How long whoever's turn it is has left before the other player can claim the win
+    const left = game.claimAt == null ? Infinity : game.claimAt - now;
+    const claimable = !game.yourTurn && left <= 0;
+    const detail = game.yourTurn
+        ? left <= 0 ? 'Out of time' : left <= CLAIM_WARNING ? `${formatDuration(Math.max(left, 60_000))} to move` : 'Your turn'
+        : claimable ? `No move in ${formatDuration(CLAIM_AFTER - left)}` : 'Their turn';
     return <GameRow
         name={game.opponent?.name}
         userId={game.opponent?.id}
         title={`vs ${game.opponent?.name ?? '?'}`}
-        detail={game.yourTurn ? 'Your turn' : 'Their turn'}
+        detail={detail}
         action="Resume"
         dark
-        highlight={game.yourTurn}
+        highlight={game.yourTurn || claimable}
         onClick={() => router.push(`/play/game/${game.id}`)}
-        secondary={actions.forfeiting === game.id ? 'Sure?' : 'Forfeit'}
-        onSecondary={() => actions.onForfeit(game.id)}
+        secondary={(claimable ? actions.claiming : actions.forfeiting) === game.id ? 'Sure?' : claimable ? 'Claim' : 'Forfeit'}
+        onSecondary={() => claimable ? actions.onClaim(game.id) : actions.onForfeit(game.id)}
     />;
 }
 

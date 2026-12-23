@@ -67,6 +67,17 @@
     display: none;
 }
 
+/* Just under the separator, above the cards */
+.notice {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+}
+
 .choices {
     position: absolute;
     left: 44em;
@@ -106,6 +117,12 @@
 
     .cardsArea > * {
         width: 100%;
+    }
+
+    /* No room above the cards here, so it sits over the separator */
+    .notice {
+        top: -8em;
+        z-index: 3;
     }
 
     .dock {

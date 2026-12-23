@@ -6,7 +6,7 @@ import { GameBot, kv } from './kv';
 import { LogContext, logger } from './logger';
 import { triggerFightPacket, triggerGameEnd, triggerSpectatorGameEnd, triggerSpectatorPacket } from './pusher';
 import { FightHost, createFightHost, createTick } from '@/lib/engine/Host';
-import { FIGHT_SIDES, FightSide, createFight } from '@/lib/engine/Fight';
+import { FIGHT_SIDES, FightSide, createFight, getMover } from '@/lib/engine/Fight';
 import { FightPacket, handleMessage, startGame, translatePacket } from '@/lib/engine/Tick';
 import { shuffleDecks } from '@/lib/engine/random';
 import { Event, translateEvent } from '@/lib/engine/Events';
@@ -134,6 +134,7 @@ export async function createGame(
     });
 
     await kv.setHost(gameId, host);
+    await kv.setTurnStart(gameId, Date.now());
     await kv.setGameSides(gameId, sides);
     if (bot) await kv.setGameBot(gameId, bot);
     await handlePacket(gameId, initPacket, { sideUsers: sides, start });
@@ -152,9 +153,11 @@ export async function playMove(gameId: string, sides: Record<FightSide, string>,
         if (!host) return false;
         logger.debug(`Handling game message: ${JSON.stringify(message)}`, { gameId });
 
+        const mover = getMover(host);
         const packet = await handleMessage(newTick(host, { gameId }), side, message);
         const outboundPackets = await handlePacket(gameId, packet, { sideUsers: sides });
         await kv.setHost(gameId, host);
+        if (getMover(host) !== mover) await kv.setTurnStart(gameId, Date.now());
 
         // Wait for these, or the next move's packets could overtake them
         const sent = await Promise.allSettled([
@@ -181,6 +184,15 @@ export async function playMove(gameId: string, sides: Record<FightSide, string>,
         }
         return true;
     });
+}
+
+/** When whoever has to move now got the turn. */
+export async function getTurnStart(gameId: string): Promise<number> {
+    const saved = await kv.getTurnStart(gameId);
+    if (saved) return saved;
+    // Games from before this was saved: the last move is close enough
+    const last = await prisma.gamePacket.findFirst({ where: { gameId }, orderBy: { createdAt: 'desc' }, select: { createdAt: true } });
+    return last ? +last.createdAt : Date.now();
 }
 
 export async function endGame(gameId: string, winnerId: string | null, message: string) {

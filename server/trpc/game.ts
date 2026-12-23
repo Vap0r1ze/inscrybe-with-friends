@@ -5,14 +5,15 @@ import { prisma } from '../db';
 import { Prisma } from '@prisma/client';
 import { defaultFightOptions, zDeckCards, zFightSide, zPlayerMessage } from '@/lib/online/z';
 import { kv } from '../kv';
-import { FIGHT_SIDES, FightSide, translateFight } from '@/lib/engine/Fight';
+import { FIGHT_SIDES, FightSide, getMover, translateFight } from '@/lib/engine/Fight';
 import { GameStart, sizesFromDeck } from '@/lib/engine/replay';
 import { Event } from '@/lib/engine/Events';
 import { isRulesetId } from '@/lib/defs/prints';
 import { FightPacket, translatePacket } from '@/lib/engine/Tick';
 import { entries, fromEntries } from '@/lib/utils';
+import { CLAIM_AFTER } from '@/lib/constants';
 import { logger } from '../logger';
-import { SPECTATOR_SIDE, endGame, playMove, withGameLock } from '../games';
+import { SPECTATOR_SIDE, endGame, getTurnStart, playMove, withGameLock } from '../games';
 import { startBotTurn } from '../bots';
 
 const publicUser = { select: { id: true, name: true } } as const;
@@ -75,7 +76,7 @@ export const gameRouter = router({
                 winnerId: game.winnerId,
                 vsBot: game.vsBot,
             };
-            if (game.endedAt) return { ...base, fight: null, initPacket: null };
+            if (game.endedAt) return { ...base, fight: null, initPacket: null, turnStart: null };
 
             const host = await kv.getHost(input.gameId);
             if (!host) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Game host not found' });
@@ -97,6 +98,8 @@ export const gameRouter = router({
             return {
                 ...base,
                 fight: outboundFight,
+                // Null if nobody can claim a win here
+                turnStart: side && !game.vsBot ? await getTurnStart(input.gameId) : null,
                 initPacket: initPacket && translatePacket(initPacket, viewSide, true, !side),
             };
         }),
@@ -165,7 +168,12 @@ export const gameRouter = router({
                 // Games whose host is gone can't be resumed
                 const host = await kv.getHost(gamePlayer.gameId);
                 if (!host) continue;
-                liveGames.push({ ...toGameEntry(gamePlayer, userId), yourTurn: host.fight.turn.side === gamePlayer.side });
+                liveGames.push({
+                    ...toGameEntry(gamePlayer, userId),
+                    yourTurn: getMover(host) === gamePlayer.side,
+                    // Null if nobody can claim a win here
+                    claimAt: gamePlayer.game.vsBot ? null : await getTurnStart(gamePlayer.gameId) + CLAIM_AFTER,
+                });
             }
 
             return {
@@ -211,6 +219,31 @@ export const gameRouter = router({
             const isPlayed = await playMove(input.gameId, sides, userSide, input.data).finally(() => logger.flush());
             if (!isPlayed) throw new TRPCError({ code: 'NOT_FOUND', message: 'Game not found' });
             startBotTurn(input.gameId);
+        }),
+    // Win a game your opponent has left on their turn for too long
+    claimWin: protectedProcedure
+        .input(z.object({
+            gameId: z.string(),
+        }))
+        .mutation(async ({ ctx, input }) => {
+            const { user } = ctx.session;
+            const me = await prisma.gamePlayer.findFirst({ where: { gameId: input.gameId, userId: user.id } });
+            if (!me) throw new TRPCError({ code: 'FORBIDDEN', message: 'You are not a player in this game' });
+
+            await withGameLock(input.gameId, async () => {
+                const game = await prisma.game.findFirst({ where: { id: input.gameId }, include: { players: { include: { user: publicUser } } } });
+                const host = await kv.getHost(input.gameId);
+                if (!game || !host || game.endedAt) throw new TRPCError({ code: 'BAD_REQUEST', message: 'This game is already over' });
+                if (game.vsBot) throw new TRPCError({ code: 'BAD_REQUEST', message: 'You can\'t claim a win against a bot' });
+                if (getMover(host) === me.side) throw new TRPCError({ code: 'BAD_REQUEST', message: 'It\'s your turn' });
+                if (Date.now() < await getTurnStart(game.id) + CLAIM_AFTER)
+                    throw new TRPCError({ code: 'BAD_REQUEST', message: 'Your opponent still has time to move' });
+
+                logger.debug(`Player '${user.name}' is claiming the win`, { userId: user.id, gameId: game.id });
+
+                const loser = game.players.find(player => player.userId !== user.id);
+                await endGame(game.id, user.id, `${loser?.user.name ?? 'Their opponent'} ran out of time, ${user.name} won!`);
+            }).finally(() => logger.flush());
         }),
     forfeit: protectedProcedure
         .input(z.object({

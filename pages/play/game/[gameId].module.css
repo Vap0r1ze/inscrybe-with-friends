@@ -49,6 +49,48 @@
     white-space: nowrap;
 }
 
+.claim {
+    display: flex;
+    align-items: center;
+    gap: 4em;
+    max-width: calc(100% - 8em);
+    padding: 2em 4em;
+    background: var(--flow);
+    color: var(--ui);
+    border: 1em solid var(--ui-dark);
+    white-space: nowrap;
+}
+
+.claim > * {
+    flex: none;
+}
+
+.claim .claimName {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.claimable {
+    padding: 1em 1em 1em 4em;
+    pointer-events: auto;
+}
+
+/* Low enough to fit between the board and the hand, but easier to hit than it looks */
+.claim .claimButton {
+    position: relative;
+    height: 10em;
+    padding: 0 4em;
+}
+
+.claimButton::after {
+    content: '';
+    position: absolute;
+    inset: -5em -3em;
+}
+
 .panel {
     width: 200em;
     max-width: 100%;

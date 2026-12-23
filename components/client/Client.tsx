@@ -3,7 +3,7 @@ import { ErrorBoundary, FallbackProps } from 'react-error-boundary';
 import { ClientContext, animationDurations, useClientStore } from '@/hooks/useClientStore';
 import { useReducedMotion, useSettingsStore } from '@/hooks/useSettings';
 import { MotionConfig } from 'motion/react';
-import { CSSProperties, memo, useEffect, useMemo } from 'react';
+import { CSSProperties, ReactNode, memo, useEffect, useMemo } from 'react';
 import { Box } from '../ui/Box';
 import { Text } from '../ui/Text';
 import { Board } from './Board';
@@ -30,8 +30,10 @@ export interface ClientProps {
     forceReducedMotion?: boolean
     /** The game is over: stop asking the player to draw. */
     ended?: boolean
+    /** Shown along the top of the hand. */
+    notice?: ReactNode
 }
-export const Client = memo(function Client({ id, className, debug, deckName = null, forceReducedMotion = false, ended = false }: ClientProps) {
+export const Client = memo(function Client({ id, className, debug, deckName = null, forceReducedMotion = false, ended = false, notice }: ClientProps) {
     const replay = useReplay();
     const battleTheme = useBattleSheet();
     // Only what this component draws: children subscribe to their own parts of the client
@@ -97,7 +99,7 @@ export const Client = memo(function Client({ id, className, debug, deckName = nu
                                 cols={[0]}
                                 rows={[4]}
                             />
-                            <Hand ended={ended} />
+                            <Hand ended={ended} notice={notice} />
                             {debug && <><DebugEvents /><DebugInfo /></>}
                             {error != null && <div className={styles.errorBackdrop} onClick={onDismissError}>
                                 <div className={styles.error} onClick={e => e.stopPropagation()}>

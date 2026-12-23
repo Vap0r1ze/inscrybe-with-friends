@@ -8,11 +8,11 @@ import { logger } from './logger';
 import { GameDeck, createGame, gameSeed, playMove } from './games';
 import { pickOne } from '@/lib/bot/guess';
 import { zBotSettings } from '@/lib/bot/settings';
-import { chooseMove, getMover } from '@/lib/bot/search';
+import { chooseMove } from '@/lib/bot/search';
 import { getSeatView } from '@/lib/bot/view';
 import { getDeckProblems } from '@/lib/defs/deckRules';
 import { isRulesetId } from '@/lib/defs/prints';
-import { FightSide } from '@/lib/engine/Fight';
+import { FightSide, getMover } from '@/lib/engine/Fight';
 import { zDeckCards } from '@/lib/online/z';
 
 /** The game as it is now, if the bot has a move to make in it. */

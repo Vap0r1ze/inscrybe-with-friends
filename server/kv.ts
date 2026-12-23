@@ -67,6 +67,7 @@ const k = {
     userLastDeck: (userId: string) => `user:${userId}:last-deck`,
     gameHost: (gameId: string) => `game:${gameId}:host`,
     gameSides: (gameId: string) => `game:${gameId}:sides`,
+    gameTurnStart: (gameId: string) => `game:${gameId}:turn-start`,
     gameBot: (gameId: string) => `game:${gameId}:bot`,
     gameBotTurn: (gameId: string) => `game:${gameId}:bot-turn`,
     gameLock: (gameId: string) => `game:${gameId}:lock`,
@@ -147,6 +148,12 @@ export const kv = {
     setHost: async (gameId: string, host: FightHost) => {
         await redis.set(k.gameHost(gameId), JSON.stringify(host));
     },
+    // When whoever has to move now got the turn. Missing in games from before this was saved
+    getTurnStart: async (gameId: string) => {
+        const time = await redis.get(k.gameTurnStart(gameId));
+        return time ? Number(time) : null;
+    },
+    setTurnStart: async (gameId: string, time: number) => void await redis.set(k.gameTurnStart(gameId), `${time}`),
     getGameBot: async (gameId: string) => {
         const json = await redis.get(k.gameBot(gameId));
         return json ? JSON.parse(json) as GameBot : null;
@@ -166,6 +173,7 @@ export const kv = {
         await redis.multi()
             .del(k.gameHost(gameId))
             .del(k.gameSides(gameId))
+            .del(k.gameTurnStart(gameId))
             .del(k.gameBot(gameId))
             .exec();
     },

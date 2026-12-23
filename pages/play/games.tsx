@@ -57,7 +57,7 @@ export default function Games() {
             </div>
 
             {show('live') && !!liveGames.length && <Section title="Ongoing">
-                {liveGames.map(game => <LiveGameRow key={game.id} game={game} actions={actions} />)}
+                {liveGames.map(game => <LiveGameRow key={game.id} game={game} actions={actions} now={now} />)}
             </Section>}
             {show('challenges') && !!challenges.length && <Section title="Waiting">
                 {challenges.map(challenge => <ChallengeRow key={challenge.code} challenge={challenge} now={now} />)}

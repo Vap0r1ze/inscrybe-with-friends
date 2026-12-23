@@ -1,7 +1,7 @@
 import randGen from 'seed-random';
 import type { RulesetId } from '../defs/prints';
 import { DeckCards } from '../engine/Deck';
-import { FIGHT_SIDES, FightSide, createFight } from '../engine/Fight';
+import { FIGHT_SIDES, FightSide, createFight, getMover } from '../engine/Fight';
 import { FightHost, createFightHost, createTick } from '../engine/Host';
 import { PlayerMessage } from '../engine/Actions';
 import { shuffleDecks } from '../engine/random';
@@ -10,7 +10,6 @@ import { oppositeSide } from '../engine/utils';
 import { defaultFightOptions } from '../online/z';
 import { Rand } from './guess';
 import { getLoser } from './score';
-import { getMover } from './search';
 import { SeatView, getSeatView } from './view';
 
 /** Decides one move from what its seat can see. */

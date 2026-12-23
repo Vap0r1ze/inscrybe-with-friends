@@ -59,6 +59,9 @@ export interface PlayerState {
     starvations?: number; // Starvation cards dealt so far; missing in games saved before starvation
 }
 
+/** Whose move it is. */
+export const getMover = ({ fight }: { fight: Pick<Fight, 'waitingFor' | 'turn'> }): FightSide => fight.waitingFor?.side ?? fight.turn.side;
+
 const initPlayerState = (): PlayerState => ({
     deaths: 0,
     bones: 0,

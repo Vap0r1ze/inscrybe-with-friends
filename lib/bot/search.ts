@@ -2,7 +2,7 @@ import { isEqual } from 'lodash';
 import { PlayerMessage } from '../engine/Actions';
 import { Card } from '../engine/Card';
 import { DECK_TYPES, DeckType } from '../engine/Deck';
-import { FIGHT_SIDES, FightSide, PlayerState } from '../engine/Fight';
+import { FIGHT_SIDES, FightSide, PlayerState, getMover } from '../engine/Fight';
 import { FightHost } from '../engine/Host';
 import { getLegalMoves } from '../engine/moves';
 import { oppositeSide } from '../engine/utils';
@@ -32,9 +32,6 @@ interface Line {
     tried: TriedMoves | null;
     score: number;
 }
-
-/** Whose move it is. */
-export const getMover = ({ fight }: FightHost): FightSide => fight.waitingFor?.side ?? fight.turn.side;
 
 const BELL: PlayerMessage = { type: 'action', action: { type: 'bellRing' } };
 const isBell = (move: PlayerMessage) => move.type === 'action' && move.action.type === 'bellRing';

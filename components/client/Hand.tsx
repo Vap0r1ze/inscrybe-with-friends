@@ -2,7 +2,7 @@ import styles from './Hand.module.css';
 import { isCatchingUp, useClient, useClientActions, useClientProp, useFight, useHolding } from '@/hooks/useClientStore';
 import classNames from 'classnames';
 import { HoverBorder } from '../ui/HoverBorder';
-import { memo, useCallback, useContext, useMemo } from 'react';
+import { ReactNode, memo, useCallback, useContext, useMemo } from 'react';
 import { Sprite } from '../sprites/Sprite';
 import { Spritesheets } from '@/lib/spritesheets';
 import { DeckType } from '@/lib/engine/Deck';
@@ -25,8 +25,10 @@ const HAND_PADDING = 20;
 export interface HandProps {
     /** The game is over, so there's nothing left to draw for. */
     ended?: boolean
+    /** Shown along the top of the hand. */
+    notice?: ReactNode
 }
-export const Hand = memo(function Hand({ ended = false }: HandProps) {
+export const Hand = memo(function Hand({ ended = false, notice }: HandProps) {
     const battleTheme = useBattleSheet();
     const replay = useReplay();
     const isPhone = useMediaQuery(PHONE_QUERY) ?? false;
@@ -138,6 +140,7 @@ export const Hand = memo(function Hand({ ended = false }: HandProps) {
                 <WideSpriteButton className={styles.hammer} sheet={battleTheme} name="hammer" cap={3} disabled={!turnButtons.enabled} selected={turnButtons.hammering} onClick={turnButtons.toggleHammer} />
             </div>
         </div>
+        {notice && !choices && <div className={styles.notice}>{notice}</div>}
         {choices && (
             <div className={styles.choices}>
                 <div className={styles.choicesHeader}>
