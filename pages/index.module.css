@@ -41,3 +41,8 @@
     margin-bottom: 2em;
     transform: translateY(2em);
 }
+
+.home .back {
+    width: 96em;
+    height: 20em;
+}

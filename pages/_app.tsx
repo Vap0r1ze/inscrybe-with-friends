@@ -37,7 +37,7 @@ const Screen: AppType<{ session: any }> = ({ Component, pageProps, ...appProps }
     </div>;
 
     // Standalone screens get the same pixel scale and screen effects as the game
-    if (appProps.router.pathname === '/' || appProps.router.pathname === '/auth/signin') {
+    if (['/', '/404', '/auth/signin'].includes(appProps.router.pathname)) {
         return <div className={styles.screen} onClick={() => Tone.start()}>
             <SessionProvider>
                 <Component {...pageProps} />

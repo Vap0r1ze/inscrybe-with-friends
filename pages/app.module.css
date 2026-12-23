@@ -105,21 +105,6 @@
     font-size: min(0.1875em, round(down, 100dvh / 282 + 0.01px, var(--screen-px, 1px)));
 }
 
-.notFound {
-    color: var(--ui);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: 100vh;
-}
-
-.notFoundDiv {
-    width: 1em;
-    background: var(--ui-dark);
-    height: 14em;
-    margin: 0 4em 0 2em;
-}
-
 /* Phones: draw at 2px per game pixel so the layouts fit 360-430px screens */
 @media (max-width: 600px) {
     .play {
