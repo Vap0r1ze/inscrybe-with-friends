@@ -8,6 +8,7 @@ import { Spritesheets } from '@/lib/spritesheets';
 import { DeckType } from '@/lib/engine/Deck';
 import { CardSelection } from './animations/CardSelection';
 import { useMediaQuery } from '@mantine/hooks';
+import { PHONE_QUERY } from '@/hooks/useSettings';
 import { useBattleSheet } from '@/hooks/useBattleTheme';
 import { SpriteButton } from './ui/SpriteButton';
 import { WideSpriteButton } from './ui/WideSpriteButton';
@@ -21,7 +22,6 @@ import { Piles } from './ui/Piles';
 import { PlayerPlates } from './ui/PlayerPlates';
 import { useWatching } from './WatchContext';
 
-export const PHONE_QUERY = '(max-width: 600px)';
 const HAND_PADDING = 20;
 
 export interface HandProps {

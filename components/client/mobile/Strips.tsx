@@ -55,7 +55,7 @@ function WatchedAvatar({ side }: { side: FightSide }) {
     const onTurn = useFight(fight => getMover({ fight }) === side);
     if (!player) return null;
     return <div className={classNames(styles.watched, { [styles.onTurn]: onTurn })}>
-        <Avatar name={player.name} userId={player.id} size={22} light />
+        <Avatar name={player.name} userId={player.id} size={22} light tooltip />
     </div>;
 }
 

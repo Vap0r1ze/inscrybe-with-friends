@@ -4,6 +4,8 @@ import { Avatar } from '../ui/Avatar';
 import { Text } from '../ui/Text';
 import { trpc } from '@/lib/trpc';
 import { intersperseFn } from '@/lib/utils';
+import { useMediaQuery } from '@mantine/hooks';
+import { PHONE_QUERY } from '@/hooks/useSettings';
 import { useRouter } from 'next/router';
 import classNames from 'classnames';
 import cursors from '@/styles/cursors.module.css';
@@ -86,6 +88,8 @@ function useGameCrumb() {
 export function Breadcrumbs() {
     const router = useRouter();
     const { opponent, watching } = useGameCrumb();
+    // Phones hide the name beside the avatar
+    const isPhone = useMediaQuery(PHONE_QUERY) ?? false;
     const paths = parsePathname(router.asPath);
     const crumbs = paths.slice(0, -1);
     const current = paths.at(-1);
@@ -103,7 +107,7 @@ export function Breadcrumbs() {
     }
     if (opponent) pathEls.push(<div key="opponent" className={classNames(styles.crumb, styles.opponent)}>
         <Text size={size} className={styles.vs}>vs</Text>
-        <div className={styles.avatar}><Avatar name={opponent.name} userId={opponent.id} light /></div>
+        <div className={styles.avatar}><Avatar name={opponent.name} userId={opponent.id} light tooltip={isPhone} /></div>
         <Text size={size} className={styles.name}>{opponent.name}</Text>
     </div>);
     else if (current) pathEls.push(<div key={current.name} className={classNames(styles.crumb, styles.current)}>

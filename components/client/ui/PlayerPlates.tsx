@@ -13,7 +13,7 @@ export function PlayerPlate({ side, className }: { side: FightSide, className?: 
     if (!player) return null;
 
     return <div className={classNames(styles.plate, className, { [styles.onTurn]: onTurn })}>
-        <Avatar name={player.name} userId={player.id} light={!onTurn} tooltip={false} />
+        <Avatar name={player.name} userId={player.id} light={!onTurn} />
         <div className={styles.text}>
             <Text size={12} className={styles.name}>{player.name}</Text>
             {onTurn && <Text className={styles.turn}>Their turn</Text>}

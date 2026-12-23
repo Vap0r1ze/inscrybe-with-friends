@@ -31,7 +31,7 @@ export function Navbar({ className }: NavbarProps) {
         {router.pathname === '/play' && <Tools />}
         <div style={{ flex: 1 }} />
         {user && <div className={styles.user}>
-            <Avatar name={user.name} userId={user.id} light tooltip={false} />
+            <Avatar name={user.name} userId={user.id} light />
             <Text size={12} className={styles.userName}>{user.name}</Text>
         </div>}
         {!user && !isPending && <Button className={styles.signIn} onClick={startSignIn}><Text>Sign In</Text></Button>}
