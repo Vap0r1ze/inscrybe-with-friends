@@ -316,6 +316,38 @@ sigil('sentry', () => {
         expect(s.at('opposing', 1)!.state.health).toBe(3);
     });
 
+    it('deals 1 damage to a card with Hefty that moves opposite it', async () => {
+        const s = scenario({ turn: 'opposing', field: { player: [null, 'sentryBot'], opposing: ['mooseBuck'] } });
+        await ringBell(s);
+        expect(s.printAt('opposing', 1)).toBe('mooseBuck');
+        expect(s.at('opposing', 1)!.state.health).toBe(6);
+    });
+
+    it('deals 1 damage to a card that Hefty pushes opposite it, and none to the others', async () => {
+        const s = scenario({ turn: 'opposing', field: { player: [null, null, 'sentryBot'], opposing: ['mooseBuck', 'grizzly', null, 'grizzly'] } });
+        const { health } = s.at('opposing', 1)!.state;
+        await ringBell(s);
+        expect(s.fight.field.opposing.map(card => card?.print ?? null)).toEqual([null, 'mooseBuck', 'grizzly', 'grizzly']);
+        expect(s.at('opposing', 1)!.state.health).toBe(7);
+        expect(s.at('opposing', 2)!.state.health).toBe(health - 1);
+        expect(s.at('opposing', 3)!.state.health).toBe(health);
+    });
+
+    it('ignores Hefty when there is no room to push', async () => {
+        const s = scenario({
+            turn: 'opposing',
+            field: { player: ['sentryBot', 'sentryBot', 'sentryBot', 'sentryBot'], opposing: ['mooseBuck', 'grizzly', 'grizzly', 'grizzly'] },
+        });
+        await ringBell(s);
+        expect(s.eventsOfType('attack').filter(event => event.from[0] === 'player')).toEqual([]);
+    });
+
+    it('ignores Hefty on its own side', async () => {
+        const s = scenario({ field: { player: ['mooseBuck', null, 'sentryBot'], opposing: [null, null, 'grizzly'] } });
+        await ringBell(s);
+        expect(s.eventsOfType('attack').filter(event => event.damage === 1)).toEqual([]);
+    });
+
     it('ignores a card that fails to move opposite it', async () => {
         const s = scenario({
             turn: 'opposing',
@@ -579,8 +611,8 @@ sigil('activatedEnergyToBones', () => {
 });
 
 sigil('activatedDiceRollEnergy', () => {
-    it('spends 1 energy to set power between 1 and 6', async () => {
-        const s = scenario({ field: { player: ['gamblobot'] }, energy: { player: 1 } });
+    it('spends 2 energy to set power between 1 and 6', async () => {
+        const s = scenario({ field: { player: ['gamblobot'] }, energy: { player: 2 } });
         await s.act('player', { type: 'activate', lane: 0, sigil: 'activatedDiceRollEnergy' });
         expect(s.fight.players.player.energy[0]).toBe(0);
         const power = s.powerAt('player', 0)!;

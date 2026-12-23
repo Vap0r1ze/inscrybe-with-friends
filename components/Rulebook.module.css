@@ -65,6 +65,11 @@
     grid-area: description;
 }
 
+/* Text moves up by a tenth of its height, which is too much for a long page: move up by a tenth of a line */
+.description .body {
+    transform: translateY(-0.12em);
+}
+
 .link {
     text-decoration: underline;
     composes: clickable from '../styles/cursors.module.css';

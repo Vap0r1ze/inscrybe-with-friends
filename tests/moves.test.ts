@@ -80,7 +80,7 @@ describe('getLegalMoves', () => {
         ['activatedStatsUp', { bones: { player: 3 } }, { bones: { player: 2 } }],
         ['activatedStatsUpEnergy', { energy: { player: 3 } }, { energy: { player: 2 } }],
         ['activatedEnergyToBones', { energy: { player: 1 } }, {}],
-        ['activatedDiceRollEnergy', { energy: { player: 1 } }, {}],
+        ['activatedDiceRollEnergy', { energy: { player: 2 } }, {}],
         ['activatedDrawSkeleton', { bones: { player: 2 } }, { bones: { player: 1 } }],
         ['activatedSacrificeDraw', { field: { player: ['stoat', 'moxB'] } }, { field: { player: ['stoat', 'moxG'] } }],
         ['activatedDealDamage', { energy: { player: 1 }, field: { player: ['stoat'], opposing: ['stoat'] } }, { energy: { player: 1 } }],

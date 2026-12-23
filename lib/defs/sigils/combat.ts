@@ -1,6 +1,19 @@
 import { ActionRes } from '../../engine/Actions';
-import { positions } from '../../engine/utils';
+import type { Card } from '../../engine/Card';
+import type { ReaderCardContext } from '../../engine/Effects';
+import { cardCanPush, positions } from '../../engine/utils';
 import { defineSigil } from './define';
+
+/** Whether a push from `fromLane` puts a card in `lane`: the pusher moves one space, with every card in a row ahead of it. */
+function cardMovesInto(lanes: readonly (Card | null)[], fromLane: number, dx: number, lane: number) {
+    if (!cardCanPush(fromLane, dx, [...lanes])) return false;
+    for (let i = fromLane; lanes[i]; i += dx) if (i + dx === lane) return true;
+    return false;
+}
+
+function sentryAttack(ctx: ReaderCardContext) {
+    ctx.createEvent('attack', { from: ctx.fieldPos, to: positions.opposing(ctx.fieldPos), damage: 1 });
+}
 
 // Attacking, blocking and stat changes.
 export const combatSigils = {
@@ -164,7 +177,7 @@ export const combatSigils = {
     }),
     stone: defineSigil({
         name: 'Made of Stone',
-        description: 'A card bearing this sigil is immune to the effects of Touch of Death and Stinky.',
+        description: 'A card bearing this sigil is immune to the effects of Death Touch and Stinky.',
     }),
     sharp: defineSigil({
         name: 'Sharp Quills',
@@ -182,26 +195,24 @@ export const combatSigils = {
     }),
     sentry: defineSigil({
         name: 'Sentry',
-        description: 'When a card moves into the space opposing this card, they are dealt 1 damage.',
-        runAs: 'opposing',
+        description: 'When a card is played in or moves into the space opposing this card, it is dealt 1 damage.',
+        runAt: 'field',
+        preSettleRead: {
+            // Before the cards move, so it can still see which ones will
+            push({ from, dx }) {
+                const [side, lane] = positions.opposing(this.fieldPos);
+                if (from[0] !== side || !cardMovesInto(this.tick.fight.field[side], from[1], dx, lane)) return;
+                sentryAttack(this);
+            },
+        },
         postSettle: {
             play(event) {
-                if (event.transient) return;
-
-                this.createEvent('attack', {
-                    from: this.fieldPos,
-                    to: event.pos,
-                    damage: 1,
-                });
+                if (event.transient || !positions.isOpposing(this.fieldPos, event.pos)) return;
+                sentryAttack(this);
             },
             move(event) {
-                if (event.failed) return;
-
-                this.createEvent('attack', {
-                    from: this.fieldPos,
-                    to: event.to,
-                    damage: 1,
-                });
+                if (event.failed || !positions.isOpposing(this.fieldPos, event.to)) return;
+                sentryAttack(this);
             },
         },
     }),
@@ -248,7 +259,7 @@ export const combatSigils = {
     }),
     chaseAttack: defineSigil({
         name: 'Burrower',
-        description: 'This card will move to any empty space that is attacked by an enemy to block it.',
+        description: 'This card will move to any empty space that is attacked by an enemy to block it. It only blocks Airborne creatures if it has Mighty Leap.',
         runAt: 'field',
         preSettleWrite: {
             attack(event) {

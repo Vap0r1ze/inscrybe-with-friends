@@ -46,6 +46,7 @@ export const deathSigils = {
     frozen: defineSigil({
         name: 'Frozen Away',
         description: 'When this card perishes, the creature inside takes its place.',
+        evolutionLabel: 'Contains',
         runAfter: ['doubleDeath'],
         runAs: 'played',
         preSettleRead: {
@@ -133,7 +134,7 @@ export const deathSigils = {
     }),
     gemDependant: defineSigil({
         name: 'Gem Dependant',
-        description: 'If this card\'s owner controls no [tribe:mox|Mox] cards, this card perishes.',
+        description: 'If this card\'s owner controls no [tribe:mox|Mox] cards when it is played, or at the start or end of their turn, this card perishes.',
         runAt: 'field',
         postSettle: {
             play(event) {

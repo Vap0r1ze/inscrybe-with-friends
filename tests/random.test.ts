@@ -42,7 +42,7 @@ describe('seeded games', () => {
 
     it('decides Power Dice, and lands on every side', async () => {
         const roll = async (seed: string) => {
-            const s = scenario({ field: { player: ['gamblobot'] }, energy: { player: 1 } });
+            const s = scenario({ field: { player: ['gamblobot'] }, energy: { player: 2 } });
             s.host.seed = seed;
             await s.act('player', { type: 'activate', lane: 0, sigil: 'activatedDiceRollEnergy' });
             return s.powerAt('player', 0);

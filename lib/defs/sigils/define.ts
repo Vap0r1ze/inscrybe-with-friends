@@ -15,6 +15,8 @@ export interface SigilInfo<P extends readonly SigilParamType[] = readonly SigilP
     name: string;
     /** Rulebook text. `{0}`, `{1}`… are replaced with the ruleset's params for this sigil. */
     description: string;
+    /** For sigils that use the print's `evolution`: what the rulebook puts before that card's name. */
+    evolutionLabel?: string;
     buffs?: readonly Buff[];
     params?: P;
 }

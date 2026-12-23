@@ -16,6 +16,14 @@ describe('rulebook', () => {
             ...Object.values(prints).filter(print => typeof print.power !== 'number').map(print => `stat:${print.power}`),
         ];
 
+        it(`${ruleset}: cards with an evolution link to it`, () => {
+            for (const [id, print] of Object.entries(prints)) {
+                if (!print.evolution) continue;
+                const links = getEntryData({ type: 'print', id }, ruleset)!.description.filter(segment => segment.type === 'link');
+                expect(links.map(link => link.tag), id).toContain(`print:${print.evolution}`);
+            }
+        });
+
         it.each(tags)(`${ruleset}: [%s] opens, and so do its links`, tag => {
             const open = (tag: string): EntryData | null => getEntryData(parseEntryTag(tag), ruleset);
             const data = open(tag);

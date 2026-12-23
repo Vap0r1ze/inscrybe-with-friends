@@ -49,7 +49,7 @@ export function Rulebook() {
                         {entry.type === 'tribe' && <Text className={styles.kind}>(Tribe)</Text>}
                     </div>
                     <div className={styles.description}>
-                        <Text>
+                        <Text className={styles.body}>
                             {entryData.description.map((segment, i) => (
                                 <EntrySeg key={i} ruleset={ruleset} segment={segment} />
                             ))}

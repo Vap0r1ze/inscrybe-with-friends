@@ -77,7 +77,7 @@ export const cardSigils = {
     }),
     drawCopy: defineSigil({
         name: 'Fecundity',
-        description: 'When this card is played, a copy of it enters your hand.',
+        description: 'When this card is played, a copy of it without Fecundity enters your hand.',
         runAs: 'played',
         postSettle: {
             play() {
@@ -182,7 +182,7 @@ export const cardSigils = {
     }),
     corpseEater: defineSigil({
         name: 'Corpse Eater',
-        description: 'If a card that you own dies by combat, this card is played from your hand on its space.',
+        description: 'If a card that you own dies, except by sacrifice or hammer, this card is played from your hand on its space.',
         runAt: 'hand',
         runAs: 'global',
         postSettle: {
@@ -202,7 +202,8 @@ export const cardSigils = {
     }),
     evolve: defineSigil({
         name: 'Fledgling',
-        description: 'A card bearing this sigil will grow into it\'s evolution after 1 turn on the board.',
+        description: 'A card bearing this sigil will grow into its evolution after 1 turn on the board.',
+        evolutionLabel: 'Evolves into',
         runAt: 'field',
         postSettle: {
             phase(event) {

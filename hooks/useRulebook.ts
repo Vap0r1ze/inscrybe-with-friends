@@ -104,7 +104,7 @@ export function useEntryData(): EntryData | null {
                 const link = segs[i + 1] as Extract<EntrySegment, { type: 'link' }>;
                 if (segment.text.endsWith('(n) ')) {
                     const linkText = getEntryTagDisplay(ruleset, link.tag);
-                    const article = 'aeiou'.includes(linkText[0]) ? 'n ' : ' ';
+                    const article = 'aeiou'.includes(linkText[0].toLowerCase()) ? 'n ' : ' ';
                     segment.text = segment.text.slice(0, -4) + article;
                 }
             }
@@ -169,9 +169,10 @@ export function getEntryData(entry: Entry | null, ruleset: RulesetId): EntryData
 
         pushSigils(print.sigils);
 
-        if (print.evolution) {
+        const evolutionLabel = print.sigils?.map(sigil => sigilInfos[sigil].evolutionLabel).find(label => label);
+        if (print.evolution && evolutionLabel) {
             segmentParts.push([
-                { type: 'text', text: 'Evolves into ' },
+                { type: 'text', text: `${evolutionLabel} ` },
                 { type: 'link', tag: `print:${print.evolution}` },
             ]);
         }

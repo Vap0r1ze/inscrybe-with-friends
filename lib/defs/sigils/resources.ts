@@ -147,7 +147,7 @@ export const resourceSigils = {
     }),
     activatedDrawSkeleton: defineSigil({
         name: 'Disentomb',
-        description: '[activate|Activate]: Pay {0} [bones|Bone] to create a(n) {1} in your hand.',
+        description: '[activate|Activate]: Pay {0} [bones|Bones] to create a(n) {1} in your hand.',
         params: ['number', 'print'],
         runAs: 'played',
         canActivate: (fight, [side], [cost]) => canPay(fight, side, 'bones', cost),
@@ -212,7 +212,7 @@ export const resourceSigils = {
     }),
     conduitGainEnergy: defineSigil({
         name: 'Energy Conduit',
-        description: 'If this card completes a [circuit] when it\'s owner ends their turn, their max [energy|Energy] is increased by {0}.',
+        description: 'If this card completes a [circuit] when its owner ends their turn, their max [energy|Energy] is increased by {0}.',
         params: ['number'],
         runAt: 'field',
         postSettle: {
@@ -231,7 +231,7 @@ export const resourceSigils = {
     }),
     conduitGainPower: defineSigil({
         name: 'Attack Conduit',
-        description: 'Other creatures within a [circuit] completed by this card gain 1 [power|Power].',
+        description: 'Creatures within a [circuit] completed by this card gain 1 [power|Power].',
         buffs: ['incrCircuitPower'],
     }),
     conduitSpawner: defineSigil({
