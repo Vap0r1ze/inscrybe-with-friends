@@ -89,7 +89,7 @@ function Versus({ left, right }: { left?: User | null; right?: User | null }) {
             <Avatar name={left?.name ?? '?'} userId={left?.id} size={28} />
             <Text>{left?.name ?? '?'}</Text>
         </div>
-        <Text size={14}>vs</Text>
+        <div className={styles.vs}><Text size={14}>vs</Text></div>
         <div className={styles.side}>
             <Avatar name={right?.name ?? '?'} userId={right?.id} size={28} />
             <Text>{right?.name ?? '?'}</Text>

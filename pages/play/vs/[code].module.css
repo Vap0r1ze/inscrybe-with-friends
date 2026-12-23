@@ -13,10 +13,20 @@
 }
 
 .versus {
+    display: grid;
+    /* Both sides are as wide as the longer name, so "vs" stays midway between the avatars */
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 8em;
+    width: max-content;
+    max-width: 100%;
+    margin: 0 auto;
+}
+
+/* As tall as the avatars, to center on them and not on the names below */
+.vs {
     display: flex;
     align-items: center;
-    justify-content: center;
-    gap: 8em;
+    height: 28em;
 }
 
 .side {
@@ -24,6 +34,8 @@
     flex-direction: column;
     align-items: center;
     gap: 2em;
+    text-align: center;
+    overflow-wrap: anywhere;
 }
 
 .row {
