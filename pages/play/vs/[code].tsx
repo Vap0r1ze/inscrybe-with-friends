@@ -8,6 +8,7 @@ import { Text } from '@/components/ui/Text';
 import { subscribeChallengeAccepted } from '@/lib/pusher';
 import { trpc } from '@/lib/trpc';
 import { formatDuration } from '@/lib/utils';
+import { useMediaQuery } from '@mantine/hooks';
 import { useRouter } from 'next/router';
 import { useEffect, useState } from 'react';
 import { useDeckPick } from '@/hooks/useDeckPick';
@@ -100,7 +101,9 @@ function Waiting({ code, from, expiresAt }: { code: string; from: User; expiresA
     const router = useRouter();
     const [link, setLink] = useState('');
     const [copied, setCopied] = useState(false);
-    const canShare = typeof navigator !== 'undefined' && !!navigator.share;
+    // Desktop browsers can have a share menu too, but Copy Link is enough there
+    const isTouch = useMediaQuery('(pointer: coarse)') ?? false;
+    const canShare = isTouch && !!navigator.share;
     useEffect(() => setLink(`${window.location.origin}/play/vs/${code}`), [code]);
 
     const onCopy = () => {
