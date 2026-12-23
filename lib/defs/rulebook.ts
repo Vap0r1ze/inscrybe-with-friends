@@ -44,13 +44,14 @@ export const basePages = {
 
 /** Tribes that card text links to, as `[tribe:id|text]`. The cards in the tribe are listed after the text. */
 export const tribePages: Partial<Record<Tribe, RulebookPage>> = {
+    ant: { title: 'Ant', description: 'Cards counted by [stat:ants|Ant Power].' },
     mox: { title: 'Mox', description: 'Cards that provide [mox|Gems].' },
     tentacle: { title: 'Tentacle', description: 'What a card with [sigil:waterborneTentacle|Kraken Waterborne] can become.' },
 };
 
 /** Power that depends on the board, shown as a symbol instead of a number. */
 export const statPages: Record<SpecialStat, RulebookPage> = {
-    ants: { title: 'Ant Power', description: 'This card\'s [power|Power] is the number of Ants on your side of the board, up to 2.' },
+    ants: { title: 'Ant Power', description: 'This card\'s [power|Power] is the number of [tribe:ant|Ants] on your side of the board, up to 2.' },
     hand: { title: 'Hand Power', description: 'This card\'s [power|Power] is the number of cards in your hand.' },
     bells: {
         title: 'Bell Power',
