@@ -13,6 +13,8 @@ export enum FightFeatures {
      * Each player's nth Starvation is an n/n, and Airborne from the 3rd on.
      */
     Starvation = 'starvation',
+    /** Opening hands always have a main deck card that can be played on the first turn, if the deck has one. */
+    FairHand = 'fair-hand',
 }
 
 export const FIGHT_SIDES = ['player', 'opposing'] as const;

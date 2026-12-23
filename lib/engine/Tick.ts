@@ -2,7 +2,7 @@ import { Action, ActionRes, PlayerMessage, isActionInvalid } from './Actions';
 import { Card, getCardPower, initCardFromPrint } from './Card';
 import { getBloods, getMoxes, getRoomOnSac } from './field';
 import { Event, eventSettlers, isEventInvalid, translateEvent } from './Events';
-import { FIGHT_SIDES, Fight, FightSide } from './Fight';
+import { FIGHT_SIDES, Fight, FightFeatures, FightSide } from './Fight';
 import { rulesets } from '../defs/prints';
 import { sigils } from '../defs/sigils';
 import { getActiveSigils, createSigilContext, defaultEffects, getTargets, EffectSignals, EffectTargets, copyMarks, runSigilHook, reactsToAirborne } from './Effects';
@@ -12,6 +12,7 @@ import { clone } from '../utils';
 import { FightAdapter, FightHost } from './Host';
 import { pick } from 'lodash';
 import { DECK_TYPES } from './Deck';
+import { makeHandFair } from './openingHand';
 import { cardCanPush, positions } from './utils';
 import { MOX_TYPES } from './constants';
 
@@ -47,6 +48,7 @@ export async function startGame(tick: FightTick): Promise<FightPacket> {
         const handSize = tick.fight.opts.startingHand;
         for (const deckType of DECK_TYPES)
             tick.host.decks[side][deckType] = await tick.adapter.initDeck.call(tick, side, deckType);
+        if (tick.fight.opts.features.includes(FightFeatures.FairHand)) makeHandFair(tick.host, side);
         tick.queue.push(
             { type: 'draw', side, source: 'side' },
             ...Array.from({ length: handSize }, () => ({ type: 'draw', side, source: 'main' } as const)),

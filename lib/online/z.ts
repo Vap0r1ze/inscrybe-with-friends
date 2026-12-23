@@ -14,6 +14,7 @@ export const zFightOptions = z.object({
         z.literal(FightFeatures.EarlyPlay),
         z.literal(FightFeatures.Rotary),
         z.literal(FightFeatures.Starvation),
+        z.literal(FightFeatures.FairHand),
     ])),
     startingHand: z.number(),
     lives: z.number(),
@@ -22,7 +23,7 @@ export const zFightOptions = z.object({
 }) satisfies z.ZodType<FightOptions>;
 
 export const defaultFightOptions = (ruleset: RulesetId = 'imfComp'): FightOptions => ({
-    features: [FightFeatures.Starvation],
+    features: [FightFeatures.Starvation, FightFeatures.FairHand],
     lanes: 4,
     lives: 2,
     startingHand: 3,
