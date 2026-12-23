@@ -1,6 +1,6 @@
 import styles from './Card.module.css';
 import classNames from 'classnames';
-import { CSSProperties, memo, ReactNode, useCallback, useContext } from 'react';
+import { memo, useContext } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { CardPrint, CardState, FieldPos, getCardPower, getMaxHealth } from '@/lib/engine/Card';
 import { CircuitSlot, getCircuit } from '@/lib/engine/field';
@@ -9,11 +9,10 @@ import { StatSprite } from './StatSprite';
 import { Sprite } from './Sprite';
 import { Spritesheets } from '@/lib/spritesheets';
 import { Sigil } from '@/lib/defs/sigils';
-import { openInRulebook } from '@/hooks/useRulebook';
 import { SigilButton } from '../inputs/SigilButton';
+import { RulebookSpot } from '../ui/RulebookSpot';
 import { ClientContext, useClientStore } from '@/hooks/useClientStore';
 import { rulesets } from '@/lib/defs/prints';
-import { useLongPress } from '@/hooks/useLongPress';
 
 const horizonalSigils: Sigil[] = [
     'squirrelStrafe',
@@ -70,9 +69,10 @@ export const CardSprite = memo(function CardSprite({
 
     if (fieldPower != null) power = fieldPower;
 
-    const onPowerContextMenu = () => {
-        if (isDynamicPower) openInRulebook(`stat:${staticPower}`);
-    };
+    const powerClassName = classNames(styles.stat, {
+        [styles.dynamicStat]: power !== staticPower,
+        [styles.isDynamicStat]: isDynamicPower,
+    });
 
     return <div className={classNames(styles.card, className)} onContextMenu={e => e.preventDefault()}>
         <div className={classNames({
@@ -130,10 +130,11 @@ export const CardSprite = memo(function CardSprite({
                     <CostSprite cost={print.cost} />
                 </div>}
                 <div className={styles.stats}>
-                    <StatSprite className={classNames(styles.stat, {
-                        [styles.dynamicStat]: power !== staticPower,
-                        [styles.isDynamicStat]: isDynamicPower,
-                    })} stat={power} onContextMenu={onPowerContextMenu} />
+                    {isDynamicPower
+                        ? <RulebookSpot className={powerClassName} tag={`stat:${staticPower}`}>
+                            <StatSprite stat={power} />
+                        </RulebookSpot>
+                        : <StatSprite className={powerClassName} stat={power} />}
                     <StatSprite className={classNames(styles.stat, {
                         [styles.warningStat]: health < getMaxHealth(print, state),
                     })} stat={health} />
@@ -186,20 +187,5 @@ function SigilStamp({ sigil, onActivate }: SigilIconProps) {
         <div className={styles.stampGlyph}>
             <SigilIcon sigil={sigil} scale={0.9} onActivate={onActivate} />
         </div>
-    </div>;
-}
-
-interface RulebookSpotProps {
-    tag: string;
-    className?: string;
-    style?: CSSProperties;
-    children?: ReactNode;
-}
-/** Part of a card that opens its rulebook entry: right-click with a mouse, hold with a finger. */
-function RulebookSpot({ tag, className, style, children }: RulebookSpotProps) {
-    const open = useCallback(() => openInRulebook(tag), [tag]);
-    const longPress = useLongPress(open);
-    return <div className={className} style={style} onContextMenu={open} {...longPress}>
-        {children}
     </div>;
 }

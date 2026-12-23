@@ -5,9 +5,9 @@ import { CardSprite } from '../sprites/CardSprite';
 import { Text } from './Text';
 import classNames from 'classnames';
 import cursors from '@/styles/cursors.module.css';
-import { openInRulebook } from '@/hooks/useRulebook';
 import { memo, useMemo } from 'react';
 import { HoverBorder } from './HoverBorder';
+import { RulebookSpot } from './RulebookSpot';
 
 export interface PrintListProps {
     ruleset: RulesetId;
@@ -46,12 +46,9 @@ export const PrintList = memo(function PrintList({ onSelect, editable, stacked, 
                     data-hover-blip
                     onClick={() => onSelect?.(id, index)}
                 >
-                    {showNames && <div className={styles.printName} onContextMenu={e => {
-                        e.preventDefault();
-                        openInRulebook(`print:${id}`);
-                    }}>
+                    {showNames && <RulebookSpot className={styles.printName} tag={`print:${id}`}>
                         <Text fit>{print.name}</Text>
-                    </div>}
+                    </RulebookSpot>}
                     <CardSprite print={print} />
                     {(!!counts?.[id] || invalid?.has(id)) && <div className={classNames(styles.count, {
                         [styles.countNamed]: showNames,

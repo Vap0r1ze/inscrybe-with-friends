@@ -29,6 +29,10 @@
     margin: 0 auto;
     background: var(--ui);
     border: 1em solid var(--flow);
+    /* Holding the name opens the rulebook on phones, as on the card itself */
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
     composes: rulebook from '../../styles/cursors.module.css';
 }
 

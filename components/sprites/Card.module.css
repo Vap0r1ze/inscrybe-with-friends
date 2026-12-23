@@ -141,6 +141,16 @@
 }
 
 .isDynamicStat {
+    position: relative;
     pointer-events: auto;
     composes: rulebook from '../../styles/cursors.module.css';
+}
+
+/* The symbol is small for a finger: let holds reach the card's edge and a little to the right */
+@media (pointer: coarse) {
+    .isDynamicStat::after {
+        content: '';
+        position: absolute;
+        inset: 0 -3em -3em;
+    }
 }
