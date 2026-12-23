@@ -223,7 +223,8 @@ export default function EditDecks() {
         for (const id of deck.main) counts[id] = (counts[id] ?? 0) + 1;
         return counts;
     }, [deck.main]);
-    const problems = useMemo(() => getDeckProblems(selectedRuleset, deck), [selectedRuleset, deck]);
+    // Nothing to validate until a deck is selected
+    const problems = useMemo(() => hasDeckSelected ? getDeckProblems(selectedRuleset, deck) : [], [hasDeckSelected, selectedRuleset, deck]);
     const invalidPrints = useMemo(() => new Set(problems.flatMap(p => 'printId' in p ? [p.printId] : [])), [problems]);
     const addedPrint = addedPrintId ? rulesets[selectedRuleset].prints[addedPrintId] : null;
 
@@ -314,7 +315,7 @@ export default function EditDecks() {
                         </Box>}
                     </div>
                 </div>
-                <DeckStatus deck={deck} ruleset={selectedRuleset} problems={problems} />
+                {hasDeckSelected && <DeckStatus deck={deck} ruleset={selectedRuleset} problems={problems} />}
                 {errorSaving && <div role="alert"><Text size={12}>
                     {SAVE_ERROR_CODES.includes(errorSaving.data?.code ?? '') ? errorSaving.message : 'Could not save the deck. Try again.'}
                 </Text></div>}
