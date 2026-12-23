@@ -1,4 +1,3 @@
-import { AuthErrors } from '@/lib/constants';
 import { SignInError } from '@/components/SignInError';
 import { useRouter } from 'next/router';
 import { useEffect, useState } from 'react';
@@ -18,6 +17,5 @@ export default function AuthError() {
     }, [router.isReady, errorCode]);
 
     if (!ready) return null;
-    const message = errorCode ? AuthErrors[errorCode] : undefined;
-    return <SignInError message={message ?? 'Something went wrong on our side.'} code={message ? null : errorCode} />;
+    return <SignInError code={errorCode} />;
 }

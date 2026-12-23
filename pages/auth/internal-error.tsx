@@ -17,5 +17,5 @@ export default function AuthInternalError() {
     }, [router.isReady, errorCode]);
 
     if (!ready) return null;
-    return <SignInError message="Something went wrong on our side." code={errorCode} />;
+    return <SignInError code={errorCode} />;
 }
