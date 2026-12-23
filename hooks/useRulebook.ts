@@ -174,6 +174,11 @@ export function getEntryData(entry: Entry | null, ruleset: RulesetId): EntryData
 
         if (print.desc) segmentParts.push([{ type: 'text', text: print.desc }]);
 
+        /** The page's title as a link, with its text quoted under it. */
+        const pushPage = (tag: string, page: RulebookPage, title = page.title) => segmentParts.push([
+            { type: 'link', tag: `${tag}|${title}` },
+            { type: 'quote', content: parseText(page.description) },
+        ]);
         const pushSigils = (ids: readonly string[] = []) => {
             for (const sigil of ids) {
                 const sigilData = getEntryData({ type: 'sigil', id: sigil }, ruleset);
@@ -196,6 +201,9 @@ export function getEntryData(entry: Entry | null, ruleset: RulesetId): EntryData
         }
 
         pushSigils(print.tribes);
+
+        if (typeof print.power !== 'number') pushPage(`stat:${print.power}`, statPages[print.power]);
+        if (print.conduit) pushPage('circuit', basePages.circuit, 'Conduit');
 
         return {
             title: print.name,

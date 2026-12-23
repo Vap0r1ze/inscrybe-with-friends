@@ -895,7 +895,6 @@ const RULESETS = {
             },
             greenMage: {
                 name: 'Green Mage',
-                desc: 'This card\'s attack is equal to the number of cards on your side of the board that provide a Green Gem.',
                 power: 'moxes',
                 health: 2,
                 cost: { type: 'mox', needs: MoxType.Green },
