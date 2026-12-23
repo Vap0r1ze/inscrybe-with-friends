@@ -114,12 +114,6 @@ export function EndedGameRow({ game, actions, now, rematchOffered }: { game: End
     />;
 }
 
-type Bot = RouterOutputs['bots']['list'][number];
-
-export function BotRow({ bot, disabled, onPlay }: { bot: Bot; disabled?: boolean; onPlay: () => void }) {
-    return <GameRow name={bot.name} userId={bot.id} title={bot.name} detail={bot.level} action="Play" dark disabled={disabled} onClick={onPlay} />;
-}
-
 interface GameRowProps {
     name?: string;
     userId?: string;

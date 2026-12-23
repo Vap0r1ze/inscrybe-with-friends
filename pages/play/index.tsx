@@ -1,12 +1,13 @@
 import styles from './index.module.css';
 import classNames from 'classnames';
 import { Button } from '@/components/inputs/Button';
+import { Avatar } from '@/components/ui/Avatar';
 import { Box } from '@/components/ui/Box';
 import { Text } from '@/components/ui/Text';
 import { Sprite } from '@/components/sprites/Sprite';
 import { Spritesheets } from '@/lib/spritesheets';
 import { trpc } from '@/lib/trpc';
-import { BotRow, ChallengeRow, EndedGameRow, LiveGameRow, useGameActions, useRematchUpdates } from '@/components/play/GameRows';
+import { ChallengeRow, EndedGameRow, LiveGameRow, useGameActions, useRematchUpdates } from '@/components/play/GameRows';
 import { DeckPicker, DeckProblems } from '@/components/play/DeckPicker';
 import { useRouter } from 'next/router';
 import { useDeckPick } from '@/hooks/useDeckPick';
@@ -60,17 +61,29 @@ export default function Play() {
                 {createChallenge.error && <Text size={12} className={styles.error}>{createChallenge.error.message}</Text>}
                 {!!bots.data?.length && <>
                     <Text size={12}>Or play a bot</Text>
-                    {bots.data.map(bot => <BotRow
-                        key={bot.id}
-                        bot={bot}
-                        disabled={!deckId || !!problems.length || playBot.isPending}
-                        onPlay={() => deckId && playBot.mutate({ botId: bot.id, deckId })}
-                    />)}
+                    <div className={styles.bots}>
+                        {bots.data.map(bot => <Button
+                            key={bot.id}
+                            className={styles.botTile}
+                            disabled={!deckId || !!problems.length || playBot.isPending}
+                            onClick={() => deckId && playBot.mutate({ botId: bot.id, deckId })}
+                        >
+                            <Avatar name={bot.name} userId={bot.id} size={18} />
+                            <span className={styles.botText}>
+                                <Text className={styles.botName}>{bot.name}</Text>
+                                <Text size={8} className={styles.botLevel}>{bot.level}</Text>
+                            </span>
+                        </Button>)}
+                    </div>
                     {playBot.error && <Text size={12} className={styles.error}>{playBot.error.message}</Text>}
                 </>}
             </Box>
         </div>
         <div className={styles.column}>
+            <Button className={styles.editDecks} onClick={() => router.push('/play/edit-decks')}>
+                <span className={styles.pencil}><Sprite sheet={Spritesheets.icons} name="pencil" /></span>
+                <Text size={12} outline="var(--flow)">Edit Decks</Text>
+            </Button>
             <Box className={classNames(styles.panel, { [styles.fetching]: games.isFetching })}>
                 <div className={styles.panelHeader}>
                     <Text size={16}>Your games</Text>
@@ -86,10 +99,6 @@ export default function Play() {
                 {empty && <Text size={12} className={styles.muted}>No games yet</Text>}
                 {actions.error && <Text size={12} className={styles.error}>{actions.error}</Text>}
             </Box>
-            <Button className={styles.editDecks} onClick={() => router.push('/play/edit-decks')}>
-                <span className={styles.pencil}><Sprite sheet={Spritesheets.icons} name="pencil" /></span>
-                <Text size={12} outline="var(--flow)">Edit Decks</Text>
-            </Button>
         </div>
     </div>;
 }
