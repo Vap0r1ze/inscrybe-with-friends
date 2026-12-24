@@ -12,8 +12,8 @@ const fightMusic = {
     url: '/audio/fight_music.mp3',
     loopStart: 0.5,
     loopEnd: 0.5 + 4884924 / 44100,
-    /** Puts it at -24 LUFS at full volume, so it sits under the sound effects. */
-    gain: -9.6,
+    /** Puts it at -17 LUFS at full volume, as loud as the biggest sound effects. */
+    gain: -2.6,
 };
 
 /** Seconds a volume change takes, so it doesn't click. */
