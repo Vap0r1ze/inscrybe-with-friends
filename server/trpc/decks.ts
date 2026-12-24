@@ -1,10 +1,11 @@
 import { protectedProcedure, router } from '@/server/trpc';
 import { prisma } from '../db';
 import { isUniqueError, shareDeck } from '../decks';
+import { logger } from '../logger';
 import { TRPCError } from '@trpc/server';
 import { z } from 'zod';
 import { RULESET_IDS, isRulesetId } from '@/lib/defs/prints';
-import { MAX_DECKS, SHARE_CODE_LENGTH } from '@/lib/engine/Deck';
+import { DeckCards, MAX_DECKS, SHARE_CODE_LENGTH } from '@/lib/engine/Deck';
 import { zDeckCards } from '@/lib/online/z';
 
 const zShareCode = z.string().regex(/^[A-Z0-9]+$/).length(SHARE_CODE_LENGTH);
@@ -32,6 +33,17 @@ async function findSharedDeck(shareCode: string) {
     const cards = zDeckCards.safeParse(deck?.cards);
     if (!deck || !cards.success || !isRulesetId(deck.ruleset)) return null;
     return { ...deck, ruleset: deck.ruleset, cards: cards.data };
+}
+
+function logSaved(deck: { id: string, ownerId: string, ruleset: string }, cards: DeckCards, isNew: boolean) {
+    logger.event('deck.saved', 'Deck saved', {
+        userId: deck.ownerId,
+        deckId: deck.id,
+        ruleset: deck.ruleset,
+        cardCount: cards.main.length + cards.side.length,
+        isNew,
+    });
+    logger.flush();
 }
 
 export const deckRouter = router({
@@ -70,18 +82,28 @@ export const deckRouter = router({
                 if (!await prisma.deck.findUnique({ where })) {
                     throw new TRPCError({ code: 'NOT_FOUND', message: 'This deck no longer exists' });
                 }
-                return await prisma.deck.update({ where, data }).catch(rethrowSaveError);
+                const deck = await prisma.deck.update({ where, data }).catch(rethrowSaveError);
+                logSaved(deck, input.cards, false);
+                return deck;
             }
 
             await assertCanAddDeck(ownerId);
-            return await prisma.deck.create({ data: { ...data, ownerId } }).catch(rethrowSaveError);
+            const deck = await prisma.deck.create({ data: { ...data, ownerId } }).catch(rethrowSaveError);
+            logSaved(deck, input.cards, true);
+            return deck;
         }),
     // Gives the deck its share code, making one the first time
     share: protectedProcedure
         .input(z.object({
             id: z.string(),
         }))
-        .mutation(({ ctx, input }) => shareDeck({ id: input.id, ownerId: ctx.session.user.id })),
+        .mutation(async ({ ctx, input }) => {
+            const userId = ctx.session.user.id;
+            const shared = await shareDeck({ id: input.id, ownerId: userId });
+            logger.event('deck.shared', 'Deck shared', { userId, shareCode: shared.shareCode });
+            logger.flush();
+            return shared;
+        }),
     getShared: protectedProcedure
         .input(z.object({
             code: zShareCode,
@@ -104,6 +126,8 @@ export const deckRouter = router({
             for (let i = 2; taken.has(name); i++) name = `${shared.name} (${i})`;
 
             const deck = await prisma.deck.create({ data: { name, ruleset, cards, ownerId } }).catch(rethrowSaveError);
+            logger.event('deck.imported', 'Deck imported', { userId: ownerId, shareCode: input.code, deckId: deck.id });
+            logger.flush();
             return { id: deck.id, name, ruleset, cards };
         }),
     delete: protectedProcedure

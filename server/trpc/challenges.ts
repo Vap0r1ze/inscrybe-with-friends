@@ -12,6 +12,7 @@ import { triggerChallengeAccepted, triggerRematch } from '../pusher';
 import { FightSide } from '@/lib/engine/Fight';
 import { isRulesetId } from '@/lib/defs/prints';
 import { zFightSide } from '@/lib/online/z';
+import { minutesSince } from '@/lib/utils';
 
 // Open challenges per person (rematches don't count)
 const MAX_OPEN = 3;
@@ -70,7 +71,7 @@ export const challengesRouter = router({
             };
             await kv.setChallenge(challenge);
             await kv.setLastDeck(userId, deck.id);
-            logger.debug('Challenge created', { userId, challenge: challenge.code });
+            logger.event('challenge.created', 'Challenge created', { userId, challenge: challenge.code });
             logger.flush();
 
             return { code: challenge.code };
@@ -145,6 +146,7 @@ export const challengesRouter = router({
                     isRulesetId(theirDeck.ruleset) ? theirDeck.ruleset : undefined,
                     { challenge: challenge.code },
                 );
+                logger.event('challenge.accepted', 'Challenge accepted', { userId, challenge: challenge.code, gameId });
 
                 await kv.deleteChallenge(challenge);
                 await kv.setChallengeGame(challenge.code, gameId);
@@ -177,6 +179,13 @@ export const challengesRouter = router({
                 throw new TRPCError({ code: 'FORBIDDEN', message: 'This isn\'t your challenge' });
 
             await kv.deleteChallenge(challenge);
+            logger.event('challenge.cancelled', 'Challenge cancelled', {
+                userId: ctx.session.user.id,
+                challenge: challenge.code,
+                rematch: !!challenge.rematchOf,
+                ageMinutes: minutesSince(challenge.createdAt),
+            });
+            logger.flush();
             if (challenge.rematchOf) {
                 await kv.setGameRematch(challenge.rematchOf, null);
                 await triggerRematch([challenge.fromId, challenge.toId!].filter(Boolean), {
@@ -250,6 +259,8 @@ export const challengesRouter = router({
             };
             await kv.setChallenge(challenge);
             await kv.setGameRematch(game.id, challenge.code);
+            logger.event('rematch.offered', 'Rematch offered', { userId, challenge: challenge.code, gameId: game.id });
+            logger.flush();
             await triggerRematch([userId, them.userId], { gameId: game.id, code: challenge.code, fromId: userId });
 
             return { code: challenge.code, newGameId: null };

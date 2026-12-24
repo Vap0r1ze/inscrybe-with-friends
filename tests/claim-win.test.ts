@@ -12,6 +12,8 @@ const game = vi.hoisted(() => {
         vsBot: false,
         endedAt: null as Date | null,
         winnerId: null as string | null,
+        createdAt: new Date(),
+        packets: [{ packet: { settled: [] } }],
         players: [
             { userId: 'alice', side: 'player', user: { id: 'alice', name: 'alice' } },
             { userId: 'bob', side: 'opposing', user: { id: 'bob', name: 'bob' } },

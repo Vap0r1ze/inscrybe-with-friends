@@ -2,6 +2,7 @@ import { TRPCError, initTRPC } from '@trpc/server';
 import { CreateNextContextOptions } from '@trpc/server/adapters/next';
 import { prisma } from '../db';
 import { auth } from '../auth';
+import { logger } from '../logger';
 
 type Session = {
     user: {
@@ -40,10 +41,24 @@ const isAuthed = t.middleware(({ next, ctx, path }) => {
     });
 });
 
+/** Requests that take longer than this get logged. */
+const SLOW_MS = 1000;
+
+const logSlow = t.middleware(async ({ next, ctx, path }) => {
+    const start = performance.now();
+    const result = await next();
+    const ms = Math.round(performance.now() - start);
+    if (ms > SLOW_MS) {
+        logger.event('request.slow', `${path} took ${ms} ms`, { endpoint: path, ms, userId: ctx.session?.user.id });
+        logger.flush();
+    }
+    return result;
+});
+
 export const router = t.router;
 export const middleware = t.middleware;
-export const publicProcedure = t.procedure;
-export const protectedProcedure = t.procedure.use(isAuthed);
+export const publicProcedure = t.procedure.use(logSlow);
+export const protectedProcedure = publicProcedure.use(isAuthed);
 
 /** Set on `User.permissions`, one bit each. */
 export const PERMISSIONS = { admin: 1 << 0 } as const;

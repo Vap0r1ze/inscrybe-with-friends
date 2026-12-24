@@ -7,6 +7,7 @@ import { GameBot, kv } from './kv';
 import { logger } from './logger';
 import { GameDeck, createGame, gameSeed, playMove } from './games';
 import { pickOne } from '@/lib/bot/guess';
+import { getLevelName } from '@/lib/bot/levels';
 import { zBotSettings } from '@/lib/bot/settings';
 import { chooseMove } from '@/lib/bot/search';
 import { getSeatView } from '@/lib/bot/view';
@@ -29,13 +30,19 @@ async function runBotTurn(gameId: string) {
 
     // Checked again after letting go, in case the other player moved just before that and found this run still busy
     while (await getBotMove(gameId, bot) && await kv.claimBotTurn(gameId)) {
+        let moves = 0;
+        let thinkMs = 0;
         try {
             for (let host = await getBotMove(gameId, bot); host; host = await getBotMove(gameId, bot)) {
                 // Its guesses use their own randomness, so it can't foresee the game's dice
+                const start = performance.now();
                 const move = await chooseMove(getSeatView(host, bot.side), bot.settings, Math.random);
+                thinkMs += performance.now() - start;
+                moves++;
                 if (!await playMove(gameId, sides, bot.side, move)) return;
             }
         } finally {
+            if (moves) logger.event('bot.turn', 'Bot turn', { gameId, botLevel: getLevelName(bot.settings), moves, thinkMs: Math.round(thinkMs) });
             await kv.releaseBotTurn(gameId);
         }
     }
@@ -44,7 +51,14 @@ async function runBotTurn(gameId: string) {
 /** Lets the bot take its turn after the response goes out. Does nothing in games without one, or if it isn't up. */
 export function startBotTurn(gameId: string) {
     waitUntil(runBotTurn(gameId)
-        .catch(err => logger.error(`Bot turn failed: ${err instanceof Error ? err.stack : String(err)}`, { gameId }))
+        .catch(async (err) => {
+            const bot = await kv.getGameBot(gameId).catch(() => null);
+            logger.event('bot.failed', `Bot turn failed: ${err instanceof Error ? err.stack : String(err)}`, {
+                gameId,
+                botLevel: bot ? getLevelName(bot.settings) : undefined,
+                reason: err instanceof Error ? err.message : String(err),
+            }, 'error');
+        })
         .finally(() => logger.flush()));
 }
 

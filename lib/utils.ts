@@ -112,3 +112,6 @@ export function formatDuration(ms: number) {
     if (hours < 24) return `${hours}h`;
     return `${Math.floor(hours / 24)}d`;
 }
+
+/** To a tenth of a minute. */
+export const minutesSince = (time: number) => Math.round((Date.now() - time) / 6000) / 10;

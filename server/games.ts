@@ -3,21 +3,26 @@ import { Prisma } from '@prisma/client';
 import { createHmac, randomUUID } from 'crypto';
 import { prisma } from './db';
 import { GameBot, kv } from './kv';
-import { LogContext, logger } from './logger';
+import { GameEnding, LogContext, Seat, logger } from './logger';
 import { triggerFightPacket, triggerGameEnd, triggerSpectatorGameEnd, triggerSpectatorPacket } from './pusher';
 import { FightHost, createFightHost, createTick } from '@/lib/engine/Host';
 import { FIGHT_SIDES, FightSide, createFight, getMover } from '@/lib/engine/Fight';
 import { FightPacket, handleMessage, startGame, translatePacket } from '@/lib/engine/Tick';
+import { getLevelName } from '@/lib/bot/levels';
 import { shuffleDecks } from '@/lib/engine/random';
+import { FightError, INTERNAL_ERRORS } from '@/lib/engine/Errors';
 import { Event, translateEvent } from '@/lib/engine/Events';
 import type { PlayerMessage } from '@/lib/engine/Actions';
 import { GameStart } from '@/lib/engine/replay';
 import { RulesetId } from '@/lib/defs/prints';
 import { defaultFightOptions, zDeckCards } from '@/lib/online/z';
-import { clone, entries, fromEntries } from '@/lib/utils';
+import { clone, entries, fromEntries, minutesSince } from '@/lib/utils';
 
 // Watchers see the board from the 'player' side, with both hands hidden
 export const SPECTATOR_SIDE: FightSide = 'player';
+// Every game starts with the 'player' side's turn
+const FIRST_SIDE: FightSide = 'player';
+const SECOND_SIDE: FightSide = 'opposing';
 
 export const newTick = (host: FightHost, ctx?: LogContext) => {
     const tick = createTick(host, {
@@ -106,10 +111,11 @@ export async function createGame(
     ctx: LogContext = {},
     { gameId = randomUUID(), bot }: { gameId?: string, bot?: GameBot } = {},
 ) {
-    const fight = createFight(defaultFightOptions(ruleset), ['player', 'opposing'], {
+    const cards = {
         player: zDeckCards.parse(decks.player.cards),
         opposing: zDeckCards.parse(decks.opposing.cards),
-    });
+    };
+    const fight = createFight(defaultFightOptions(ruleset), ['player', 'opposing'], cards);
     const start: GameStart = {
         opts: fight.opts,
         deckSizes: fromEntries(FIGHT_SIDES.map(side => [side, { ...fight.players[side].deckSizes }])),
@@ -139,8 +145,49 @@ export async function createGame(
     if (bot) await kv.setGameBot(gameId, bot);
     await handlePacket(gameId, initPacket, { sideUsers: sides, start });
 
-    logger.debug('Game started', { ...ctx, gameId });
+    logger.event('game.started', 'Game started', {
+        ...ctx,
+        gameId,
+        ruleset: fight.opts.ruleset,
+        against: bot ? 'bot' : 'player',
+        ...(bot && { botId: sides[bot.side], botLevel: getLevelName(bot.settings) }),
+        firstId: sides[FIRST_SIDE],
+        firstDeckId: decks[FIRST_SIDE].id,
+        firstCards: cards[FIRST_SIDE].main,
+        firstSideCards: cards[FIRST_SIDE].side,
+        secondId: sides[SECOND_SIDE],
+        secondDeckId: decks[SECOND_SIDE].id,
+        secondCards: cards[SECOND_SIDE].main,
+        secondSideCards: cards[SECOND_SIDE].side,
+    });
+    logCards(gameId, host, initPacket, sides, bot, true);
     return gameId;
+}
+
+const seatOf = (side: FightSide, bot: GameBot | null | undefined): Seat => bot?.side === side ? 'bot' : 'player';
+
+/** Logs the cards that were drawn and played in a packet. `host` is the game after it. */
+function logCards(
+    gameId: string,
+    host: FightHost,
+    packet: FightPacket,
+    sides: Record<FightSide, string>,
+    bot: GameBot | null | undefined,
+    opening = false,
+) {
+    const whose = (side: FightSide) => ({ gameId, userId: sides[side], by: seatOf(side, bot) });
+    for (const event of packet.settled) {
+        if (event.type === 'play' && event.fromHand) {
+            const card = event.card.print;
+            logger.event('card.played', `Played ${card}`, { ...whose(event.fromHand[0]), card });
+        } else if (event.type === 'draw' && event.starvation) {
+            const count = host.fight.players[event.side].starvations ?? 0;
+            logger.event('starvation.dealt', `Dealt Starvation ${count}`, { ...whose(event.side), count });
+        } else if (event.type === 'draw' && event.source && event.card) {
+            const card = event.card.print;
+            logger.event('card.drawn', `Drew ${card}`, { ...whose(event.side), card, pile: event.source, opening });
+        }
+    }
 }
 
 /**
@@ -149,14 +196,24 @@ export async function createGame(
  */
 export async function playMove(gameId: string, sides: Record<FightSide, string>, side: FightSide, message: PlayerMessage): Promise<boolean> {
     return await withGameLock(gameId, async () => {
-        const host = await kv.getHost(gameId);
+        const [host, bot] = await Promise.all([kv.getHost(gameId), kv.getGameBot(gameId)]);
         if (!host) return false;
-        logger.debug(`Handling game message: ${JSON.stringify(message)}`, { gameId });
-
         const mover = getMover(host);
-        const packet = await handleMessage(newTick(host, { gameId }), side, message);
+        const by = seatOf(side, bot);
+        let packet: FightPacket;
+        try {
+            packet = handleMessage(newTick(host, { gameId }), side, message);
+        } catch (err) {
+            // Anything but a broken rule is a bug in the game
+            const isRule = err instanceof FightError && !INTERNAL_ERRORS.includes(err.type);
+            const reason = err instanceof Error ? err.message : String(err);
+            logger.event('move.rejected', `Move rejected: ${reason}`, { gameId, userId: sides[side], by, reason }, isRule ? 'info' : 'error');
+            throw err;
+        }
         const outboundPackets = await handlePacket(gameId, packet, { sideUsers: sides });
         await kv.setHost(gameId, host);
+        logger.event('game.move', `Handling game message: ${JSON.stringify(message)}`, { gameId, userId: sides[side], by });
+        logCards(gameId, host, packet, sides, bot);
         if (getMover(host) !== mover) await kv.setTurnStart(gameId, Date.now());
 
         // Wait for these, or the next move's packets could overtake them
@@ -180,7 +237,7 @@ export async function playMove(gameId: string, sides: Record<FightSide, string>,
                     aliveSides,
                 })}`, { gameId });
 
-            await endGame(gameId, winner?.id ?? null, winner ? `${winner.name} won!` : 'The game ended in a draw due to an internal error!');
+            await endGame(gameId, winner?.id ?? null, winner ? `${winner.name} won!` : 'The game ended in a draw due to an internal error!', winner ? 'played' : 'broken');
         }
         return true;
     });
@@ -195,12 +252,32 @@ export async function getTurnStart(gameId: string): Promise<number> {
     return last ? +last.createdAt : Date.now();
 }
 
-export async function endGame(gameId: string, winnerId: string | null, message: string) {
+export async function endGame(gameId: string, winnerId: string | null, message: string, ending: GameEnding) {
+    const [host, bot] = await Promise.all([kv.getHost(gameId), kv.getGameBot(gameId)]);
     await kv.flushGame(gameId);
     const game = await prisma.game.update({
         where: { id: gameId },
         data: { endedAt: new Date(), winnerId },
-        include: { players: true },
+        include: { players: true, packets: { select: { packet: true } } },
+    });
+
+    const settled = game.packets.flatMap(({ packet }) => (packet as unknown as FightPacket).settled);
+    const firstId = game.players.find(player => player.side === FIRST_SIDE)?.userId;
+    const livesLeft = (side: FightSide) => host ? Math.max(0, host.fight.opts.lives - host.fight.players[side].deaths) : undefined;
+    const botId = bot ? game.players.find(player => player.side === bot.side)?.userId : undefined;
+    logger.event('game.ended', message, {
+        gameId,
+        ending,
+        against: bot ? 'bot' : 'player',
+        ...(bot && { botId, botLevel: getLevelName(bot.settings) }),
+        ...(winnerId && { winnerId, wonBy: winnerId === botId ? 'bot' : 'player' }),
+        moves: game.packets.length - 1, // the opening is a packet too
+        turns: settled.filter(event => event.type === 'phase' && event.phase === 'pre-turn').length,
+        minutes: minutesSince(+game.createdAt),
+        firstId,
+        ...(winnerId && { firstWon: winnerId === firstId }),
+        firstLives: livesLeft(FIRST_SIDE),
+        secondLives: livesLeft(SECOND_SIDE),
     });
 
     await Promise.all([

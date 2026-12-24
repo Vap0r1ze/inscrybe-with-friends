@@ -1,6 +1,7 @@
 import { Adapter, AdapterUser } from 'next-auth/adapters';
 import { redis } from '@/server/kv';
 import { prisma } from '@/server/db';
+import { logger } from '@/server/logger';
 import { User } from '@prisma/client';
 
 const toAdapterUser = (user: Pick<User, 'id' | 'name' | 'image'>): AdapterUser => ({
@@ -14,6 +15,8 @@ export const adapter: Adapter = {
     async createUser(userInfo) {
         const user = { name: userInfo.name!, image: userInfo.image! };
         const { id } = await prisma.user.create({ data: user });
+        logger.event('user.created', 'New player', { userId: id });
+        logger.flush();
 
         return toAdapterUser({ id, ...user });
     },

@@ -244,7 +244,7 @@ export const gameRouter = router({
                 logger.debug(`Player '${user.name}' is claiming the win`, { userId: user.id, gameId: game.id });
 
                 const loser = game.players.find(player => player.userId !== user.id);
-                await endGame(game.id, user.id, `${loser?.user.name ?? 'Their opponent'} ran out of time, ${user.name} won!`);
+                await endGame(game.id, user.id, `${loser?.user.name ?? 'Their opponent'} ran out of time, ${user.name} won!`, 'claimed');
             }).finally(() => logger.flush());
         }),
     forfeit: protectedProcedure
@@ -264,7 +264,7 @@ export const gameRouter = router({
                 logger.debug(`Player '${user.name}' is forfeiting`, { userId: user.id, gameId: game.id });
 
                 const winner = game.players.find(player => player.userId !== user.id);
-                await endGame(game.id, winner?.userId ?? null, `${user.name} has forfeited the game`);
+                await endGame(game.id, winner?.userId ?? null, `${user.name} has forfeited the game`, 'forfeit');
             }).finally(() => logger.flush());
         }),
 });

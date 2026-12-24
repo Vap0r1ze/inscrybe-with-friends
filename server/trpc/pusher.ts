@@ -4,6 +4,7 @@ import { authenticateUser, authorizeChannel } from '../pusher';
 import { entries } from '@/lib/utils';
 import { TRPCError } from '@trpc/server';
 import { prisma } from '../db';
+import { logger } from '../logger';
 
 const privateChannels = entries({
     game: 'game@{id}',
@@ -20,7 +21,7 @@ export const pusherRouter = router({
             socketId: z.string(),
             channelName: z.string(),
         }))
-        .query(async ({ input }) => {
+        .query(async ({ ctx, input }) => {
             const channel = privateChannels.find(c => input.channelName.match(c.pattern));
             if (!channel) throw new TRPCError({ code: 'BAD_REQUEST', message: 'Unkown private channel' });
             const match = input.channelName.match(channel.pattern)!;
@@ -32,6 +33,11 @@ export const pusherRouter = router({
                     const [, gameId] = match;
                     const game = await prisma.game.findFirst({ where: { id: gameId } });
                     if (!game) throw new TRPCError({ code: 'BAD_REQUEST', message: 'Game not found' });
+                    // Only watchers' pages ask for this, once each time they connect
+                    if (!game.endedAt) {
+                        logger.event('game.watched', 'Watching game', { gameId, userId: ctx.session?.user.id });
+                        logger.flush();
+                    }
                 }
             }
 
