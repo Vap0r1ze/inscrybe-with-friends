@@ -1,5 +1,5 @@
-import { waitUntil } from '@vercel/functions';
 import type { DeckType } from '@/lib/engine/Deck';
+import { waitUntil } from './wait-until';
 
 export type LogContext = Partial<{
     gameId: string;
@@ -28,6 +28,8 @@ type BotFields = { botId?: string, botLevel?: string };
  * so messages can be reworded freely but renaming an event or a field breaks its charts.
  */
 type EventFields = {
+    /** Someone arrived from outside the site. `ref` is the link's own `?ref=` tag. */
+    'page.visited': { page: string, referrer?: string, ref?: string };
     'user.created': { userId: string };
     'user.signedIn': { userId: string };
     'challenge.created': { userId: string, challenge: string };
@@ -125,9 +127,10 @@ export const logger = {
     /**
      * Sends buffered events to Axiom after the response goes out, so requests
      * never wait on it. Does nothing when Axiom isn't configured.
+     * Middleware passes its own `wait`.
      */
-    flush: () => {
+    flush: (wait = waitUntil) => {
         if (!ingestUrl || !logger.events.length) return;
-        waitUntil(send(logger.events.splice(0)));
+        wait(send(logger.events.splice(0)));
     },
 };
