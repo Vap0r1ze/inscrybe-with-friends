@@ -31,10 +31,13 @@ export type MusicMode = 'full' | 'muffled';
 let player: Tone.Player | null = null;
 let filter: Tone.Filter | null = null;
 let wanted: MusicMode | null = null;
+/** Something open on top of the page, like the settings, muffles whatever it plays. */
+let covered = false;
 let stopTimer: ReturnType<typeof setTimeout> | undefined;
 
 /** The highest frequency there is lets everything through. */
-const getCutoff = (mode: MusicMode) => mode === 'muffled' ? MUFFLED_CUTOFF : Tone.getContext().sampleRate / 2;
+const getCutoff = () => covered || wanted === 'muffled' ? MUFFLED_CUTOFF : Tone.getContext().sampleRate / 2;
+const sweep = () => filter?.frequency.exponentialRampTo(getCutoff(), SWEEP);
 
 function update() {
     // Nobody is playing in a hidden tab, and phones would go on playing with the app closed
@@ -44,7 +47,7 @@ function update() {
         // It's a big file, so only load it once it can be heard
         if (!wanted || db === -Infinity) return;
         const { url, loopStart, loopEnd } = song;
-        filter = new Tone.Filter({ type: 'lowpass', frequency: getCutoff(wanted), rolloff: -24 }).toDestination();
+        filter = new Tone.Filter({ type: 'lowpass', frequency: getCutoff(), rolloff: -24 }).toDestination();
         const created = new Tone.Player({
             url,
             loop: true,
@@ -74,7 +77,7 @@ function dispose() {
 function start(mode: MusicMode) {
     clearTimeout(stopTimer);
     wanted = mode;
-    filter?.frequency.exponentialRampTo(getCutoff(mode), SWEEP);
+    sweep();
     update();
 }
 
@@ -102,4 +105,18 @@ export function useMusic(mode: MusicMode | null) {
             stop();
         };
     }, [mode]);
+}
+
+/** Cuts the highs of the page's music while `open`. Pages without music stay silent. */
+export function useMuffledMusic(open: boolean) {
+    useEffect(() => {
+        if (!open) return;
+        covered = true;
+        sweep();
+        return () => {
+            covered = false;
+            // On the way out of a page the next one sets it, and the music may be fading away
+            if (wanted) sweep();
+        };
+    }, [open]);
 }

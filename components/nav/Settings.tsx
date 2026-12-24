@@ -2,6 +2,7 @@ import styles from './Settings.module.css';
 import { useState } from 'react';
 import { ScreenEffects, VolumeType, useReducedMotion, useScreenEffects, useSettingsStore } from '@/hooks/useSettings';
 import { triggerSound } from '@/hooks/useAudio';
+import { useMuffledMusic } from '@/hooks/useMusic';
 import { Sprite } from '../sprites/Sprite';
 import { Spritesheets } from '@/lib/spritesheets';
 import { HoverBorder } from '../ui/HoverBorder';
@@ -17,6 +18,7 @@ const DISCORD_LINK = 'https://discord.gg/me2Me5ztMz';
 
 export function Settings() {
     const [open, setOpen] = useState(false);
+    useMuffledMusic(open);
 
     return <>
         <div
