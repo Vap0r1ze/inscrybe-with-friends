@@ -23,12 +23,12 @@ vi.mock('@/server/db', () => {
                 findFirst: async ({ where }: { where: { userId: string } }) => game.players.find(p => p.userId === where.userId) ?? null,
                 findMany: async () => [{ userId: 'alice', side: 'player' }, { userId: 'bob', side: 'opposing' }],
             },
-            gamePacket: { create: async () => new Promise(resolve => setTimeout(resolve, 5)) },
+            gamePacket: { create: async () => new Promise(resolve => setTimeout(resolve, 5)), count: async () => 1 },
         },
     };
 });
 vi.mock('@/server/pusher', () => ({
-    triggerFightPacket: async (user: string, _gameId: string, packet: FightPacket) => void (user === 'alice' && sent.push(packet)),
+    triggerFightPacket: async (user: string, _gameId: string, _n: number, packet: FightPacket) => void (user === 'alice' && sent.push(packet)),
     triggerSpectatorPacket: async () => {},
     triggerGameEnd: async () => {},
     triggerSpectatorGameEnd: async () => {},

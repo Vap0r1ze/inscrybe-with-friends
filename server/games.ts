@@ -4,7 +4,7 @@ import { createHmac, randomUUID } from 'crypto';
 import { prisma } from './db';
 import { GameBot, kv } from './kv';
 import { GameEnding, LogContext, Seat, logger } from './logger';
-import { triggerFightPacket, triggerGameEnd, triggerSpectatorGameEnd, triggerSpectatorPacket } from './pusher';
+import { NumberedPacket, triggerFightPacket, triggerGameEnd, triggerSpectatorGameEnd, triggerSpectatorPacket } from './pusher';
 import { FightHost, createFightHost, createTick } from '@/lib/engine/Host';
 import { FIGHT_SIDES, FightSide, createFight, getMover } from '@/lib/engine/Fight';
 import { FightPacket, handleMessage, startGame, translatePacket } from '@/lib/engine/Tick';
@@ -126,6 +126,7 @@ export async function createGame(
 
     const tick = newTick(host, { ...ctx, gameId });
     const initPacket = await startGame(tick);
+    host.updates = 1;
 
     await prisma.game.create({
         data: {
@@ -190,14 +191,17 @@ function logCards(
     }
 }
 
+/** The number of the game's last packet. */
+export const countUpdates = async (gameId: string, host: FightHost) => host.updates ?? await prisma.gamePacket.count({ where: { gameId } });
+
 /**
  * Plays one side's move: saves it, shows it to everyone, and ends the game if it was the last.
- * Returns false if the game is already over. Throws if the move isn't allowed.
+ * Returns what that side sees of it, or null if the game is already over. Throws if the move isn't allowed.
  */
-export async function playMove(gameId: string, sides: Record<FightSide, string>, side: FightSide, message: PlayerMessage): Promise<boolean> {
+export async function playMove(gameId: string, sides: Record<FightSide, string>, side: FightSide, message: PlayerMessage): Promise<NumberedPacket | null> {
     return await withGameLock(gameId, async () => {
         const [host, bot] = await Promise.all([kv.getHost(gameId), kv.getGameBot(gameId)]);
-        if (!host) return false;
+        if (!host) return null;
         const mover = getMover(host);
         const by = seatOf(side, bot);
         let packet: FightPacket;
@@ -210,7 +214,9 @@ export async function playMove(gameId: string, sides: Record<FightSide, string>,
             logger.event('move.rejected', `Move rejected: ${reason}`, { gameId, userId: sides[side], by, reason }, isRule ? 'info' : 'error');
             throw err;
         }
+        const n = await countUpdates(gameId, host) + 1;
         const outboundPackets = await handlePacket(gameId, packet, { sideUsers: sides });
+        host.updates = n;
         await kv.setHost(gameId, host);
         logger.event('game.move', `Handling game message: ${JSON.stringify(message)}`, { gameId, userId: sides[side], by });
         logCards(gameId, host, packet, sides, bot);
@@ -218,8 +224,8 @@ export async function playMove(gameId: string, sides: Record<FightSide, string>,
 
         // Wait for these, or the next move's packets could overtake them
         const sent = await Promise.allSettled([
-            ...entries(outboundPackets).map(([to, outbound]) => triggerFightPacket(sides[to], gameId, outbound)),
-            triggerSpectatorPacket(gameId, translatePacket(packet, SPECTATOR_SIDE, true, true)),
+            ...entries(outboundPackets).map(([to, outbound]) => triggerFightPacket(sides[to], gameId, n, outbound)),
+            triggerSpectatorPacket(gameId, n, translatePacket(packet, SPECTATOR_SIDE, true, true)),
         ]);
         for (const result of sent) if (result.status === 'rejected') logger.error(`Couldn't send a move: ${result.reason}`, { gameId });
 
@@ -239,7 +245,7 @@ export async function playMove(gameId: string, sides: Record<FightSide, string>,
 
             await endGame(gameId, winner?.id ?? null, winner ? `${winner.name} won!` : 'The game ended in a draw due to an internal error!', winner ? 'played' : 'broken');
         }
-        return true;
+        return { n, packet: outboundPackets[side] };
     });
 }
 

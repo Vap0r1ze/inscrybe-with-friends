@@ -7,14 +7,13 @@ import { useGameStore } from '@/hooks/useGameStore';
 import { useMusic } from '@/hooks/useMusic';
 import { isCatchingUp, useClientStore } from '@/hooks/useClientStore';
 import { FIGHT_SIDES, createFight, getMover } from '@/lib/engine/Fight';
-import { FightPacket } from '@/lib/engine/Tick';
 import { clone, formatLongDuration } from '@/lib/utils';
 import { CLAIM_AFTER, CLAIM_WARNING } from '@/lib/constants';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import classNames from 'classnames';
 import { Text } from '@/components/ui/Text';
 import { subscribeGameEnd, subscribeGamePacket, subscribeRematch, subscribeSpectating, waitForUserEvents } from '@/lib/pusher';
-import type { RematchMessage } from '@/server/pusher';
+import type { NumberedPacket, RematchMessage } from '@/server/pusher';
 import { PageTitle } from '@/components/SiteHead';
 import { Client } from '@/components/client/Client';
 import { Button } from '@/components/inputs/Button';
@@ -44,7 +43,9 @@ function GameView({ gameId }: { gameId: string }) {
     const clientReady = useClientStore(state => !!state.clients[gameId]) && !game.isError;
 
     const [debug, setDebug] = useState(false);
-    const [endMessage, setEndMessage] = useState<string | null>(null);
+    const [sentEnd, setEndMessage] = useState<string | null>(null);
+    const missedEnd = useClientStore(state => state.clients[gameId]?.endMessage);
+    const endMessage = sentEnd ?? missedEnd ?? null;
     const [showResult, setShowResult] = useState(false);
     const active = useClientStore(state => {
         const client = state.clients[gameId];
@@ -75,14 +76,18 @@ function GameView({ gameId }: { gameId: string }) {
             const fightData = clone(data.fight);
             const fight = willPlayInit ? createFight(fightData.opts, ['player'], fightData.decks) : fightData;
             useClientStore.getState().newClient(data.id, fight);
+            useClientStore.getState().setClient(data.id, client => ({ ...client, received: willPlayInit ? 0 : data.updates }));
             client = useClientStore.getState().clients[data.id]!;
         }
 
-        if (willPlayInit) useGameStore.getState().handleCloudPacket(data.id, data.initPacket!);
+        const onPacket = (packet: NumberedPacket) => useGameStore.getState().receiveCloudPacket(data.id, packet);
+        const catchUp = () => void useGameStore.getState().catchUp(data.id);
+        if (willPlayInit) onPacket({ n: 1, packet: data.initPacket! });
+        // Moves were made while this page was closed
+        else if ((client.received ?? 0) < data.updates) catchUp();
 
-        const onPacket = (packet: FightPacket) => useGameStore.getState().handleCloudPacket(data.id, packet);
-        if (spectating) return subscribeSpectating(data.id, { onPacket, onEnd: setEndMessage, onRematch });
-        const unsubscribe = subscribeGamePacket(data.id, onPacket);
+        if (spectating) return subscribeSpectating(data.id, { onPacket, onConnect: catchUp, onEnd: setEndMessage, onRematch });
+        const unsubscribe = subscribeGamePacket(data.id, onPacket, catchUp);
         // Only now, or its moves could be missed
         if (data.vsBot) waitForUserEvents().then(() => takeBotTurn.mutate({ gameId: data.id }));
         return unsubscribe;

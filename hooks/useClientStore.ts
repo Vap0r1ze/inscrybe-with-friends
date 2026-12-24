@@ -39,6 +39,10 @@ export interface FightClient {
     /** How fast this client's events play, instead of the player's animation speed. */
     speed?: number;
     queueConsumer?: symbol | null;
+    /** The number of the last packet queued, in online games. */
+    received?: number;
+    /** How the game ended, if its page missed the message. */
+    endMessage?: string;
 }
 
 interface UpcomingMove {

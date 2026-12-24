@@ -16,6 +16,8 @@ export interface FightHost {
     seed?: string;
     /** Random effects rolled so far, see `rollRandom`. */
     rolls?: number;
+    /** Packets saved so far, which numbers each one. Missing on online games from before they were numbered. */
+    updates?: number;
     waitingFor: {
         side: FightSide;
         req: ActionReq;

@@ -10,9 +10,21 @@ import { shuffleDecks } from '@/lib/engine/random';
 import { Event, translateEvent } from '@/lib/engine/Events';
 import { pick } from 'lodash';
 import { trpcProxy } from '@/lib/trpc';
+import type { NumberedPacket } from '@/server/pusher';
 
 /** Seconds between moves in an online game at 1x, so each one can be read. */
 const MOVE_PAUSE = 0.25;
+/** How long a packet that came early waits for the ones before it, in case they're just late. */
+const GAP_WAIT = 300;
+/** Waits before asking for missed packets again, if that failed. */
+const CATCH_UP_RETRIES = [1000, 3000];
+
+const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+/** Packets that came before an earlier one, by game and number. */
+const early = new Map<string, Map<number, FightPacket>>();
+/** Games being caught up now. */
+const catchingUp = new Map<string, Promise<void>>();
 
 interface LocalGame {
     host: FightHost,
@@ -45,6 +57,10 @@ interface GameStore {
     setCloudGame(gameId: string, mutator: (state: CloudGame) => CloudGame): void,
     deleteCloudGame(gameId: string): void,
     handleCloudPacket(gameId: string, packet: FightPacket): void,
+    /** Plays packets in order and only once, however they arrive. Gets any that are missing. */
+    receiveCloudPacket(gameId: string, numbered: NumberedPacket): void,
+    /** Gets and plays the packets this page missed, if any. */
+    catchUp(gameId: string): Promise<void>,
 
     sendPlayerMessage(gameId: string, message: PlayerMessage): Promise<void>,
 }
@@ -131,6 +147,50 @@ export const useGameStore = create(
                 if (!game.playedInit) get().setCloudGame(gameId, oldGame => ({ ...oldGame, playedInit: true }));
                 useClientStore.getState().addPacket(gameId, packet, { pause: MOVE_PAUSE, skipOnYourTurn: !game.spectating });
             },
+            receiveCloudPacket: (gameId, { n, packet }) => {
+                const getReceived = () => useClientStore.getState().clients[gameId]?.received;
+                const received = getReceived();
+                if (received == null || n <= received) return;
+
+                const waiting = early.get(gameId) ?? new Map<number, FightPacket>();
+                early.set(gameId, waiting.set(n, packet));
+                for (let next = received + 1; waiting.has(next); next++) {
+                    useClientStore.getState().setClient(gameId, client => ({ ...client, received: next }));
+                    get().handleCloudPacket(gameId, waiting.get(next)!);
+                }
+                const last = getReceived()!;
+                for (const n of waiting.keys()) if (n <= last) waiting.delete(n);
+                if (!waiting.size) return void early.delete(gameId);
+
+                setTimeout(async () => {
+                    // One that's already running may have asked too soon
+                    await catchingUp.get(gameId);
+                    if (early.has(gameId)) get().catchUp(gameId);
+                }, GAP_WAIT);
+            },
+            catchUp: (gameId) => {
+                const running = catchingUp.get(gameId);
+                if (running) return running;
+                const run = async () => {
+                    for (let attempt = 0; ; attempt++) {
+                        const after = useClientStore.getState().clients[gameId]?.received;
+                        if (after == null) return;
+                        try {
+                            const { packets, endMessage } = await trpcProxy.game.missed.query({ gameId, after });
+                            for (const packet of packets) get().receiveCloudPacket(gameId, packet);
+                            if (endMessage) useClientStore.getState().setClient(gameId, client => ({ ...client, endMessage }));
+                            return;
+                        } catch (err) {
+                            // Still offline: reconnecting tries again
+                            if (attempt >= CATCH_UP_RETRIES.length) return console.error(err);
+                            await wait(CATCH_UP_RETRIES[attempt]);
+                        }
+                    }
+                };
+                const promise = run().finally(() => catchingUp.delete(gameId));
+                catchingUp.set(gameId, promise);
+                return promise;
+            },
 
             // All
             sendPlayerMessage: (gameId, message) => {
@@ -145,6 +205,10 @@ export const useGameStore = create(
                     return trpcProxy.game.actionMessage.mutate({
                         gameId,
                         data: message,
+                    }).then(played => get().receiveCloudPacket(gameId, played), error => {
+                        // It may be out of date, or the move went through and only the answer got lost
+                        get().catchUp(gameId);
+                        throw error;
                     });
                 }
                 throw new Error('Missing game!');

@@ -16,7 +16,7 @@ vi.mock('@/server/db', () => ({
     prisma: { gamePacket: { create: async ({ data }: { data: unknown }) => {
         packets.push(data);
         await onPacket.run();
-    } } },
+    }, count: async () => 1 } },
 }));
 
 const { kv } = await import('@/server/kv');

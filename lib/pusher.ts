@@ -1,7 +1,6 @@
 import PusherClient from 'pusher-js';
 import { trpcProxy } from './trpc';
-import type { ChallengeAcceptedMessage, GameEndMessage, RematchMessage, UserGamePacket } from '@/server/pusher';
-import { FightPacket } from './engine/Tick';
+import type { ChallengeAcceptedMessage, GameEndMessage, NumberedPacket, RematchMessage, UserGamePacket } from '@/server/pusher';
 import { isLocalDevelopment } from './environment';
 
 type EventListener = (data: any) => void;
@@ -12,6 +11,10 @@ export type RealtimeClient = {
     subscribe(channel: string): RealtimeChannel;
     unsubscribe(channel: string): void;
     signin(): void;
+    connection: {
+        bind(event: 'connected', listener: () => void): void;
+        unbind(event: 'connected', listener: () => void): void;
+    };
     user: {
         bind(event: string, listener: EventListener): void;
         unbind(event: string, listener: EventListener): void;
@@ -19,6 +22,9 @@ export type RealtimeClient = {
         signinDonePromise: Promise<void> | null;
     };
 };
+
+/** Sent by Pusher on a channel each time it starts receiving, so again after a reconnect. */
+const SUBSCRIBED = 'pusher:subscription_succeeded';
 
 class LocalEventTarget {
     private source?: EventSource;
@@ -29,6 +35,9 @@ class LocalEventTarget {
     connect(url: string) {
         if (this.source || typeof EventSource === 'undefined') return;
         const source = this.source = new EventSource(url);
+        source.addEventListener('open', () => {
+            for (const event of ['connected', SUBSCRIBED]) for (const listener of this.listeners.get(event) ?? []) listener(null);
+        });
         this.signinDonePromise = new Promise(resolve => source.addEventListener('open', () => resolve(), { once: true }));
         for (const event of this.listeners.keys()) this.bindSource(event);
     }
@@ -63,6 +72,7 @@ class LocalEventTarget {
 class LocalRealtimeClient implements RealtimeClient {
     private readonly channels = new Map<string, LocalEventTarget>();
     readonly user = new LocalEventTarget();
+    readonly connection = this.user;
 
     signin() {
         this.user.connect('/api/realtime?user=self');
@@ -122,12 +132,19 @@ export const signInToPusher = () => getClient().signin();
 /** Waits until packets sent to this user reach the page. */
 export const waitForUserEvents = async () => void await getClient().user.signinDonePromise;
 
-export function subscribeGamePacket(gameId: string, onPacket: (packet: FightPacket) => void) {
+/** `onConnect` runs whenever packets start coming in, since any sent before that are lost. */
+export function subscribeGamePacket(gameId: string, onPacket: (packet: NumberedPacket) => void, onConnect: () => void) {
+    const { user, connection } = getClient();
     const listener = (data: UserGamePacket) => {
-        if (data.gameId === gameId) onPacket(data.packet);
+        if (data.gameId === gameId) onPacket(data);
     };
-    getClient().user.bind('game-packet', listener);
-    return () => void getClient().user.unbind('game-packet', listener);
+    const onConnected = () => void waitForUserEvents().then(onConnect);
+    user.bind('game-packet', listener);
+    connection.bind('connected', onConnected);
+    return () => {
+        user.unbind('game-packet', listener);
+        connection.unbind('connected', onConnected);
+    };
 }
 
 export function subscribeGameEnd(gameId: string, onEnd: (message: string) => void) {
@@ -157,13 +174,16 @@ export function subscribeRematch(gameId: string, onRematch: (message: RematchMes
 
 // Watchers get the game's packets, end and rematch from the game's own channel
 export function subscribeSpectating(gameId: string, handlers: {
-    onPacket: (packet: FightPacket) => void,
+    onPacket: (packet: NumberedPacket) => void,
+    /** Runs whenever packets start coming in, since any sent before that are lost. */
+    onConnect?: () => void,
     onEnd: (message: string) => void,
     onRematch: (message: RematchMessage) => void,
 }) {
     const channelName = `private-game@${gameId}`;
     const channel = getClient().subscribe(channelName);
-    channel.bind('game-packet', (data: UserGamePacket) => handlers.onPacket(data.packet));
+    channel.bind('game-packet', (data: UserGamePacket) => handlers.onPacket(data));
+    channel.bind(SUBSCRIBED, () => handlers.onConnect?.());
     channel.bind('game-end', (data: GameEndMessage) => handlers.onEnd(data.message));
     channel.bind('rematch', (data: RematchMessage) => handlers.onRematch(data));
     return () => getClient().unsubscribe(channelName);

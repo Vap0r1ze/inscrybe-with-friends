@@ -49,9 +49,10 @@ export function triggerRematch(toUsers: string[], message: RematchMessage) {
     ]);
 }
 
-export function triggerSpectatorPacket(gameId: string, packet: FightPacket) {
+export function triggerSpectatorPacket(gameId: string, n: number, packet: FightPacket) {
     return publishChannel(gameChannel(gameId), 'game-packet', {
         gameId,
+        n,
         packet,
     } satisfies UserGamePacket);
 }
@@ -63,9 +64,10 @@ export function triggerSpectatorGameEnd(gameId: string, message: string) {
     } satisfies GameEndMessage);
 }
 
-export function triggerFightPacket(toUser: string, gameId: string, packet: FightPacket) {
+export function triggerFightPacket(toUser: string, gameId: string, n: number, packet: FightPacket) {
     return publishUser(toUser, 'game-packet', {
         gameId,
+        n,
         packet,
     } satisfies UserGamePacket);
 }
@@ -91,9 +93,14 @@ export type RematchMessage = {
     newGameId?: string;
 };
 
-export type UserGamePacket = {
-    gameId: string;
+/** A packet with its place in the game: the opening is 1. */
+export type NumberedPacket = {
+    n: number;
     packet: FightPacket;
+};
+
+export type UserGamePacket = NumberedPacket & {
+    gameId: string;
 };
 
 export type GameEndMessage = {

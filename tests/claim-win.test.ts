@@ -33,7 +33,7 @@ vi.mock('@/server/db', () => ({
             findFirst: async ({ where }: { where: { userId: string } }) => game.players.find(p => p.userId === where.userId) ?? null,
             findMany: async () => game.players,
         },
-        gamePacket: { create: async () => {}, findFirst: async () => lastMove },
+        gamePacket: { create: async () => {}, count: async () => 1, findFirst: async () => lastMove },
     },
 }));
 vi.mock('@/server/pusher', () => ({
