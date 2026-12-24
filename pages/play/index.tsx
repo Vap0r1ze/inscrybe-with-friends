@@ -15,7 +15,7 @@ import { useMusic } from '@/hooks/useMusic';
 
 export default function Play() {
     const router = useRouter();
-    useMusic(true);
+    useMusic('full');
     const queryOpts = { refetchOnWindowFocus: false } as const;
     const decks = useDeckPick();
     const { deckId, problems } = decks;

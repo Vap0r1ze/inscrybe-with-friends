@@ -37,7 +37,7 @@ const SAVE_ERROR_CODES = ['FORBIDDEN', 'NOT_FOUND', 'CONFLICT'];
 type MobileTab = 'deck' | 'cards';
 
 export default function EditDecks() {
-    useMusic(true);
+    useMusic('full');
     const [mobileTab, setMobileTab] = useState<MobileTab>('deck');
     const [addedPrintId, setAddedPrintId] = useState<string | null>(null);
     const addedTimer = useRef<ReturnType<typeof setTimeout>>(undefined);

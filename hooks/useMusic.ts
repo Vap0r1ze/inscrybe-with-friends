@@ -20,10 +20,21 @@ const song = {
 const VOLUME_RAMP = 0.05;
 /** Seconds the music takes to fade away when it stops. */
 const FADE_OUT = 2;
+/** Seconds the highs take to go or come back. */
+const SWEEP = 1;
+/** Hz above which muffled music is cut. */
+const MUFFLED_CUTOFF = 700;
+
+/** muffled: the same song with its highs cut, for the pages between fights. */
+export type MusicMode = 'full' | 'muffled';
 
 let player: Tone.Player | null = null;
-let wanted = false;
+let filter: Tone.Filter | null = null;
+let wanted: MusicMode | null = null;
 let stopTimer: ReturnType<typeof setTimeout> | undefined;
+
+/** The highest frequency there is lets everything through. */
+const getCutoff = (mode: MusicMode) => mode === 'muffled' ? MUFFLED_CUTOFF : Tone.getContext().sampleRate / 2;
 
 function update() {
     // Nobody is playing in a hidden tab, and phones would go on playing with the app closed
@@ -33,6 +44,7 @@ function update() {
         // It's a big file, so only load it once it can be heard
         if (!wanted || db === -Infinity) return;
         const { url, loopStart, loopEnd } = song;
+        filter = new Tone.Filter({ type: 'lowpass', frequency: getCutoff(wanted), rolloff: -24 }).toDestination();
         const created = new Tone.Player({
             url,
             loop: true,
@@ -45,7 +57,7 @@ function update() {
                 console.error(error);
                 if (player === created) dispose();
             },
-        }).toDestination();
+        }).connect(filter);
         player = created;
         return;
     }
@@ -54,17 +66,20 @@ function update() {
 
 function dispose() {
     player?.dispose();
+    filter?.dispose();
     player = null;
+    filter = null;
 }
 
-function start() {
+function start(mode: MusicMode) {
     clearTimeout(stopTimer);
-    wanted = true;
+    wanted = mode;
+    filter?.frequency.exponentialRampTo(getCutoff(mode), SWEEP);
     update();
 }
 
 function stop() {
-    wanted = false;
+    wanted = null;
     if (!player) return;
     player.volume.linearRampTo(-Infinity, FADE_OUT);
     clearTimeout(stopTimer);
@@ -72,13 +87,13 @@ function stop() {
 }
 
 /**
- * Loops the song while `playing`, at the music volume. Going between two pages that play it doesn't interrupt it.
+ * Loops the song at the music volume, or fades it out when `mode` is null. Going between two pages that play it doesn't interrupt it.
  * TODO: a song for the menus, separate from the one for fights
  */
-export function useMusic(playing: boolean) {
+export function useMusic(mode: MusicMode | null) {
     useEffect(() => {
-        if (!playing) return;
-        start();
+        if (!mode) return;
+        start(mode);
         const unsubscribe = useSettingsStore.subscribe(update);
         document.addEventListener('visibilitychange', update);
         return () => {
@@ -86,5 +101,5 @@ export function useMusic(playing: boolean) {
             document.removeEventListener('visibilitychange', update);
             stop();
         };
-    }, [playing]);
+    }, [mode]);
 }

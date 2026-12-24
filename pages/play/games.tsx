@@ -6,10 +6,12 @@ import { Text } from '@/components/ui/Text';
 import { ChallengeRow, EndedGameRow, LiveGameRow, useGameActions, useRematchUpdates } from '@/components/play/GameRows';
 import { trpc } from '@/lib/trpc';
 import { ReactNode, useState } from 'react';
+import { useMusic } from '@/hooks/useMusic';
 
 type Tab = 'all' | 'live' | 'challenges' | 'finished';
 
 export default function Games() {
+    useMusic('muffled');
     const queryOpts = { refetchOnWindowFocus: false } as const;
     const games = trpc.game.listOwn.useQuery(void 0, queryOpts);
     const home = trpc.challenges.home.useQuery(void 0, queryOpts);

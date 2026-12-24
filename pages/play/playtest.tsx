@@ -68,7 +68,7 @@ function PlayTestPage() {
 
     const noDecks = !decks.length;
 
-    useMusic(!!game);
+    useMusic(game ? 'full' : null);
 
     const onChangeRuleset = (id: string) => {
         setRuleset(id);

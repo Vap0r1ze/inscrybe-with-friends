@@ -144,7 +144,9 @@ function GameView({ gameId }: { gameId: string }) {
     const winner = data?.players.find(p => p.id === data.winnerId);
     const message = endMessage ?? (data?.endedAt ? (winner ? `${winner.name} won!` : 'The game is over') : null);
     const over = !!message || outOfLives;
-    useMusic(!!data?.fight && clientReady && !over);
+    const fighting = !!data?.fight && clientReady && !over;
+    // Muffled while loading and once it's over
+    useMusic(fighting ? 'full' : data || game.isLoading ? 'muffled' : null);
 
     if (game.isLoading) return <div className={styles.center}><Text size={12}>Getting game data...</Text></div>;
     if (!data) return <div className={styles.center}>

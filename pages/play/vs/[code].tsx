@@ -12,6 +12,7 @@ import { useMediaQuery } from '@mantine/hooks';
 import { useRouter } from 'next/router';
 import { useEffect, useState } from 'react';
 import { useDeckPick } from '@/hooks/useDeckPick';
+import { useMusic } from '@/hooks/useMusic';
 import { useSignIn } from '@/hooks/useSignIn';
 import { getChallengePreview } from '@/server/challenge-preview';
 import type { GetServerSideProps } from 'next';
@@ -25,6 +26,7 @@ export const getServerSideProps: GetServerSideProps = async ({ params, req }) =>
 
 export default function ChallengePage() {
     const router = useRouter();
+    useMusic('muffled');
     const code = typeof router.query.code === 'string' ? router.query.code.toUpperCase() : '';
     const [watching, setWatching] = useState(false);
 
