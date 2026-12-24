@@ -9,6 +9,7 @@ import { Box } from '@/components/ui/Box';
 import { useClientStore } from '@/hooks/useClientStore';
 import { useDeckSync } from '@/hooks/useDeckStore';
 import { useGameStore } from '@/hooks/useGameStore';
+import { useFightMusic } from '@/hooks/useMusic';
 import { useStore } from '@/hooks/useStore';
 import { FIGHT_SIDES, FightSide, createFight, translateFight } from '@/lib/engine/Fight';
 import { createFightHost } from '@/lib/engine/Host';
@@ -66,6 +67,8 @@ function PlayTestPage() {
     }, [deckStore, ruleset]);
 
     const noDecks = !decks.length;
+
+    useFightMusic(!!game);
 
     const onChangeRuleset = (id: string) => {
         setRuleset(id);

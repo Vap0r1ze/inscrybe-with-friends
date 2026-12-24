@@ -1,6 +1,6 @@
 import { random } from '@/lib/utils';
 import { throttle } from 'lodash';
-import { useSettingsStore } from './useSettings';
+import { VolumeType, useSettingsStore } from './useSettings';
 import { isClient } from '@/lib/utils';
 import * as Tone from 'tone';
 import { Action } from '@/lib/engine/Actions';
@@ -8,11 +8,12 @@ import { Event } from '@/lib/engine/Events';
 import { Fight } from '@/lib/engine/Fight';
 import { eventSound } from './eventPresentation';
 
-// Music
+/** The volume a player set, in dB, plus `gain`. Halving a slider is -6 dB, and 0 is silent. */
+export function getVolumeDb(type: VolumeType, gain = 0) {
+    return Tone.gainToDb(useSettingsStore.getState().getVolume(type)) + gain;
+}
 
-// TODO
-
-// SFX
+// SFX (music is in useMusic)
 
 declare global {
     interface Window {
@@ -68,12 +69,12 @@ const gains: Record<string, number> = {
 
 /** Plays a sound once. `rate` below 1 slows it down, and lowers its pitch with it, like slowed tape. */
 function playSound(sound: Sound, rate = 1) {
-    const volume = useSettingsStore.getState().getVolume('sfx');
-    if (volume <= 0) return;
     const options = files[sound];
     const file = Array.isArray(options) ? random(options) : options;
+    const volume = getVolumeDb('sfx', gains[file]);
+    if (volume === -Infinity) return;
     const player = new Tone.Player(buffers.get(file)).toDestination();
-    player.volume.value = Tone.gainToDb(volume) + (gains[file] ?? 0);
+    player.volume.value = volume;
     player.playbackRate = rate;
     player.onstop = () => player.dispose();
     player.start();
