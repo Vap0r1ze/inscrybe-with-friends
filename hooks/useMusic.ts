@@ -8,7 +8,7 @@ import { useSettingsStore } from './useSettings';
  * MP3 adds a little silence at both ends of a file, so the loop stays between them.
  * The loop has to be exactly as long as the song is without the extra.
  */
-const fightMusic = {
+const song = {
     url: '/audio/fight_music.mp3',
     loopStart: 0.5,
     loopEnd: 0.5 + 4884924 / 44100,
@@ -18,7 +18,7 @@ const fightMusic = {
 
 /** Seconds a volume change takes, so it doesn't click. */
 const VOLUME_RAMP = 0.05;
-/** Seconds the music takes to fade away when a fight ends. */
+/** Seconds the music takes to fade away when it stops. */
 const FADE_OUT = 2;
 
 let player: Tone.Player | null = null;
@@ -27,12 +27,12 @@ let stopTimer: ReturnType<typeof setTimeout> | undefined;
 
 function update() {
     // Nobody is playing in a hidden tab, and phones would go on playing with the app closed
-    const db = document.hidden ? -Infinity : getVolumeDb('music', fightMusic.gain);
+    const db = document.hidden ? -Infinity : getVolumeDb('music', song.gain);
 
     if (!player) {
         // It's a big file, so only load it once it can be heard
         if (!wanted || db === -Infinity) return;
-        const { url, loopStart, loopEnd } = fightMusic;
+        const { url, loopStart, loopEnd } = song;
         const created = new Tone.Player({
             url,
             loop: true,
@@ -71,8 +71,11 @@ function stop() {
     stopTimer = setTimeout(dispose, FADE_OUT * 1000);
 }
 
-/** Loops the fight music while `playing`, at the music volume. */
-export function useFightMusic(playing: boolean) {
+/**
+ * Loops the song while `playing`, at the music volume. Going between two pages that play it doesn't interrupt it.
+ * TODO: a song for the menus, separate from the one for fights
+ */
+export function useMusic(playing: boolean) {
     useEffect(() => {
         if (!playing) return;
         start();

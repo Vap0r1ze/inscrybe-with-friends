@@ -8,6 +8,7 @@ import { Sprite } from '@/components/sprites/Sprite';
 import { Spritesheets } from '@/lib/spritesheets';
 import { useDeckSync } from '@/hooks/useDeckStore';
 import { useLeaveGuard } from '@/hooks/useLeaveGuard';
+import { useMusic } from '@/hooks/useMusic';
 import { PrintList } from '@/components/ui/PrintList';
 import { CardSelection } from '@/components/client/animations/CardSelection';
 import { useCardScrub } from '@/hooks/useCardScrub';
@@ -36,6 +37,7 @@ const SAVE_ERROR_CODES = ['FORBIDDEN', 'NOT_FOUND', 'CONFLICT'];
 type MobileTab = 'deck' | 'cards';
 
 export default function EditDecks() {
+    useMusic(true);
     const [mobileTab, setMobileTab] = useState<MobileTab>('deck');
     const [addedPrintId, setAddedPrintId] = useState<string | null>(null);
     const addedTimer = useRef<ReturnType<typeof setTimeout>>(undefined);

@@ -11,9 +11,11 @@ import { ChallengeRow, EndedGameRow, LiveGameRow, useGameActions, useRematchUpda
 import { DeckPicker, DeckProblems } from '@/components/play/DeckPicker';
 import { useRouter } from 'next/router';
 import { useDeckPick } from '@/hooks/useDeckPick';
+import { useMusic } from '@/hooks/useMusic';
 
 export default function Play() {
     const router = useRouter();
+    useMusic(true);
     const queryOpts = { refetchOnWindowFocus: false } as const;
     const decks = useDeckPick();
     const { deckId, problems } = decks;

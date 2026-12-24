@@ -4,7 +4,7 @@ import { trpc } from '@/lib/trpc';
 import { useEffect, useMemo, useState } from 'react';
 import { useDeckPick } from '@/hooks/useDeckPick';
 import { useGameStore } from '@/hooks/useGameStore';
-import { useFightMusic } from '@/hooks/useMusic';
+import { useMusic } from '@/hooks/useMusic';
 import { isCatchingUp, useClientStore } from '@/hooks/useClientStore';
 import { FIGHT_SIDES, createFight, getMover } from '@/lib/engine/Fight';
 import { FightPacket } from '@/lib/engine/Tick';
@@ -144,7 +144,7 @@ function GameView({ gameId }: { gameId: string }) {
     const winner = data?.players.find(p => p.id === data.winnerId);
     const message = endMessage ?? (data?.endedAt ? (winner ? `${winner.name} won!` : 'The game is over') : null);
     const over = !!message || outOfLives;
-    useFightMusic(!!data?.fight && clientReady && !over);
+    useMusic(!!data?.fight && clientReady && !over);
 
     if (game.isLoading) return <div className={styles.center}><Text size={12}>Getting game data...</Text></div>;
     if (!data) return <div className={styles.center}>
