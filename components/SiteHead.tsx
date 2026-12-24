@@ -8,13 +8,31 @@ const DESCRIPTION = 'A web fangame for playing Inscryption with friends, or by y
 // Only the home page mentions Inscryption
 const PAGE_DESCRIPTION = 'Play Inscrybe with friends, or by yourself against bots.';
 
-// The site name for search results. Only on the home page, where Google reads it
+// Tells search engines the site's name and that it is a game. Only on the home page, where Google reads it
 const STRUCTURED_DATA = {
     '@context': 'https://schema.org',
-    '@type': 'WebSite',
-    name: TITLE,
-    alternateName: ['Inscrybe w/ Friends', 'inscrybe.vap.dev'],
-    url: `${SITE_URL}/`,
+    '@graph': [
+        {
+            '@type': 'WebSite',
+            name: TITLE,
+            alternateName: ['Inscrybe w/ Friends', 'inscrybe.vap.dev'],
+            url: `${SITE_URL}/`,
+        },
+        {
+            '@type': ['VideoGame', 'WebApplication'],
+            name: TITLE,
+            description: DESCRIPTION,
+            url: `${SITE_URL}/`,
+            image: `${SITE_URL}/icon-squircle-480.png`,
+            applicationCategory: 'GameApplication',
+            operatingSystem: 'Any',
+            gamePlatform: 'Web browser',
+            genre: 'Card game',
+            playMode: ['MultiPlayer', 'SinglePlayer'],
+            isAccessibleForFree: true,
+            offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
+        },
+    ],
 };
 
 // Previews need full image addresses. Per-deployment Vercel addresses can be private, so use the lasting ones.
@@ -62,6 +80,7 @@ export function SiteHead({ pathname, challenge }: { pathname: string, challenge?
         <meta key="og:image:height" property="og:image:height" content={`${preview.height}`} />
         <meta key="og:image:alt" property="og:image:alt" content={preview.alt} />
         <meta key="twitter:card" name="twitter:card" content="summary_large_image" />
+        {pathname === '/' && <link key="canonical" rel="canonical" href={`${SITE_URL}/`} />}
         {pathname === '/' && <script
             key="structured-data"
             type="application/ld+json"

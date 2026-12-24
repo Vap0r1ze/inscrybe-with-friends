@@ -79,7 +79,7 @@
     }
 }
 
-/* Pages scroll inside the screen, so the screen effects, scanlines and version tag stay put */
+/* Pages scroll inside the screen, so the screen effects and scanlines stay put */
 .main {
     grid-area: main;
     overflow-x: hidden;
@@ -88,14 +88,6 @@
 
 .nav {
     grid-area: nav;
-}
-
-.version {
-    position: absolute;
-    bottom: 0;
-    right: 0;
-    color: var(--ui-dark);
-    text-shadow: 0 0 1em var(--flow), 0 0 1em var(--flow), 0 0 1em var(--flow), 0 0 1em var(--flow), 0 0 1em var(--flow), 0 0 1em var(--flow), 0 0 1em var(--flow), 0 0 1em var(--flow), 0 0 1em var(--flow);
 }
 
 /* Replays shrink on short windows, but only to sizes where a game pixel is a whole number of screen pixels

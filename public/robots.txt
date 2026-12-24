@@ -1,2 +1,4 @@
 User-agent: *
 Allow: /
+
+Sitemap: https://inscrybe.vap.dev/sitemap.xml

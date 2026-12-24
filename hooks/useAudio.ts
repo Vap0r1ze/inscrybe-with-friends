@@ -1,6 +1,6 @@
 import { random } from '@/lib/utils';
 import { throttle } from 'lodash';
-import { useSettingsStore } from './useSettings';
+import { VolumeType, useSettingsStore } from './useSettings';
 import { isClient } from '@/lib/utils';
 import * as Tone from 'tone';
 import { Action } from '@/lib/engine/Actions';
@@ -8,11 +8,12 @@ import { Event } from '@/lib/engine/Events';
 import { Fight } from '@/lib/engine/Fight';
 import { eventSound } from './eventPresentation';
 
-// Music
+/** The volume a player set, in dB, plus `gain`. Halving a slider is -6 dB, and 0 is silent. */
+export function getVolumeDb(type: VolumeType, gain = 0) {
+    return Tone.gainToDb(useSettingsStore.getState().getVolume(type)) + gain;
+}
 
-// TODO
-
-// SFX
+// SFX (music is in useMusic)
 
 declare global {
     interface Window {
@@ -42,27 +43,38 @@ const buffers = isClient ? new Tone.ToneAudioBuffers({
     baseUrl: '/audio/',
 }) : null as never;
 
-const volumes: Partial<Record<Sound, number>> = {
-    blip: 0.7,
-    bellRing: 1,
-    hammer: 0.8,
-    attack: 0.9,
-    death: 0.9,
-    sac: 0.9,
-    select: 1.2,
-    rulebookOpen: 0.9,
-    rulebookFlip: 0.9,
-    error: 0.9,
-    points: 0.6,
+/**
+ * How much each file is raised or lowered, in dB, so sounds of one group play equally loud.
+ * Levels are the loudest 0.4s in LUFS, at full volume.
+ */
+const gains: Record<string, number> = {
+    // Big moments: -17
+    'sacrifice.mp3': -4.6,
+    'death.mp3': -3.4,
+    'attack_nature.mp3': -1.9,
+    'crunch_blip_2.wav': -2.9,
+    // Things to notice: -21
+    'toneless_ring.mp3': 4.6,
+    'lose_life.mp3': 2.7,
+    'toneless_negate.mp3': 3.3,
+    // Interface: -25
+    'beep.mp3': 10.4,
+    'crunch_blip.wav': -3.9,
+    'spend.mp3': 4.3,
+    'rulebook_open.mp3': -2.4,
+    'rulebook_flip_1.mp3': -4.2,
+    'rulebook_flip_2.mp3': -2.7,
+    'rulebook_flip_3.mp3': 2.1,
 };
 
 /** Plays a sound once. `rate` below 1 slows it down, and lowers its pitch with it, like slowed tape. */
 function playSound(sound: Sound, rate = 1) {
-    const file = files[sound];
-    const volume = useSettingsStore.getState().getVolume('sfx') * (volumes[sound] ?? 1);
-    if (volume <= 0) return;
-    const player = new Tone.Player(buffers.get(Array.isArray(file) ? random(file) : file)).toDestination();
-    player.volume.value = 20 * Math.log(volume);
+    const options = files[sound];
+    const file = Array.isArray(options) ? random(options) : options;
+    const volume = getVolumeDb('sfx', gains[file]);
+    if (volume === -Infinity) return;
+    const player = new Tone.Player(buffers.get(file)).toDestination();
+    player.volume.value = volume;
     player.playbackRate = rate;
     player.onstop = () => player.dispose();
     player.start();
