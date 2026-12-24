@@ -5,7 +5,6 @@ import styles from './app.module.css';
 import { SessionProvider } from 'next-auth/react';
 import { AppType } from 'next/app';
 import { ReactNode } from 'react';
-import { Version } from '@/components/ui/Version';
 import { Rulebook } from '@/components/Rulebook';
 import { Tooltip } from '@/components/ui/Tooltip';
 import * as Tone from 'tone';
@@ -69,7 +68,6 @@ const Screen: AppType<{ session: any }> = ({ Component, pageProps, ...appProps }
                 <Component {...pageProps} />
             </SessionProvider>
             <Filters />
-            <div className={styles.version}><Version /></div>
         </div>;
     }
 

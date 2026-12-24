@@ -7,6 +7,11 @@
     min-height: 100vh;
 }
 
+.landing {
+    gap: 12em;
+    padding: 8em;
+}
+
 .logo {
     width: 64em;
     height: 64em;
@@ -33,16 +38,59 @@
     color: var(--ui-dark);
 }
 
+.intro {
+    max-width: 260em;
+    text-align: center;
+    text-wrap: balance;
+}
+
 .home .play {
     width: 96em;
     height: 26em;
     --lip: 3em;
 }
 
-.home .play:active {
+main.home .play:active {
     --lip: 1em;
     margin-bottom: 2em;
     transform: translateY(2em);
+}
+
+.features {
+    display: grid;
+    grid-template-columns: repeat(3, 112em);
+    gap: 12em;
+}
+
+.feature {
+    display: flex;
+    flex-direction: column;
+    gap: 4em;
+    text-align: center;
+    text-wrap: balance;
+}
+
+.feature h2 {
+    font-weight: normal;
+    font-size: 1em;
+}
+
+.feature p {
+    color: var(--ui-dark);
+}
+
+.credit {
+    color: var(--ui-dark);
+    text-align: center;
+    text-wrap: balance;
+}
+
+.credit a {
+    text-decoration: underline;
+}
+
+.credit a:hover {
+    color: var(--ui);
 }
 
 .home .back {
@@ -60,5 +108,17 @@
 @media (max-width: 400px) {
     .signInError {
         font-size: calc(2em / 3);
+    }
+}
+
+/* Phones: 2px per game pixel, like the play pages, with the features in a column */
+@media (max-width: 600px) {
+    .landing {
+        font-size: calc(2em / 3);
+    }
+
+    .features {
+        grid-template-columns: minmax(0, 160em);
+        gap: 8em;
     }
 }
