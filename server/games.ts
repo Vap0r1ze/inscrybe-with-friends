@@ -128,7 +128,7 @@ export async function createGame(
     const initPacket = await startGame(tick);
     host.updates = 1;
 
-    await prisma.game.create({
+    const { players } = await prisma.game.create({
         data: {
             id: gameId,
             vsBot: !!bot,
@@ -138,7 +138,9 @@ export async function createGame(
                 deckId: decks[side].id,
             })) } },
         },
+        select: { players: { select: { side: true, user: { select: { name: true } } } } },
     });
+    const nameOf = (side: FightSide) => players.find(player => player.side === side)?.user.name;
 
     await kv.setHost(gameId, host);
     await kv.setTurnStart(gameId, Date.now());
@@ -153,10 +155,12 @@ export async function createGame(
         against: bot ? 'bot' : 'player',
         ...(bot && { botId: sides[bot.side], botLevel: getLevelName(bot.settings) }),
         firstId: sides[FIRST_SIDE],
+        firstName: nameOf(FIRST_SIDE),
         firstDeckId: decks[FIRST_SIDE].id,
         firstCards: cards[FIRST_SIDE].main,
         firstSideCards: cards[FIRST_SIDE].side,
         secondId: sides[SECOND_SIDE],
+        secondName: nameOf(SECOND_SIDE),
         secondDeckId: decks[SECOND_SIDE].id,
         secondCards: cards[SECOND_SIDE].main,
         secondSideCards: cards[SECOND_SIDE].side,
