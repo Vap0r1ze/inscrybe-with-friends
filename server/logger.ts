@@ -1,5 +1,5 @@
+import { waitUntil } from '@vercel/functions';
 import type { DeckType } from '@/lib/engine/Deck';
-import { waitUntil } from './wait-until';
 
 export type LogContext = Partial<{
     gameId: string;
@@ -127,10 +127,9 @@ export const logger = {
     /**
      * Sends buffered events to Axiom after the response goes out, so requests
      * never wait on it. Does nothing when Axiom isn't configured.
-     * Middleware passes its own `wait`.
      */
-    flush: (wait = waitUntil) => {
+    flush: () => {
         if (!ingestUrl || !logger.events.length) return;
-        wait(send(logger.events.splice(0)));
+        waitUntil(send(logger.events.splice(0)));
     },
 };
