@@ -4,6 +4,7 @@ import type { ChallengePreview } from '@/server/challenge-preview';
 
 const SITE_URL = 'https://inscrybe.vap.dev';
 const TITLE = 'Inscrybe';
+const HOME_TITLE = `${TITLE}: play multiplayer Inscryption`;
 const DESCRIPTION = 'A web fangame for playing Inscryption with friends, or by yourself against bots.';
 // Only the home page mentions Inscryption
 const PAGE_DESCRIPTION = 'Play Inscrybe with friends, or by yourself against bots.';
@@ -67,8 +68,9 @@ export function SiteHead({ pathname, challenge }: { pathname: string, challenge?
     const description = pathname === '/' ? DESCRIPTION : PAGE_DESCRIPTION;
     const preview = linkPreview(description, challenge);
     const name = pageNames[pathname];
+    const defaultTitle = pathname === '/' ? HOME_TITLE : TITLE;
     return <Head>
-        <title key="title">{name ? `${name} · ${TITLE}` : TITLE}</title>
+        <title key="title">{name ? `${name} · ${TITLE}` : defaultTitle}</title>
         <meta key="description" name="description" content={description} />
         {isPlayPage(pathname) && <meta key="robots" name="robots" content="noindex" />}
         <meta key="og:type" property="og:type" content="website" />
