@@ -59,4 +59,5 @@ export const statPages: Record<SpecialStat, RulebookPage> = {
     },
     mirror: { title: 'Mirror Power', description: 'This card\'s [power|Power] is the same as the opposing card\'s.' },
     moxes: { title: 'Green Gem Power', description: 'This card\'s [power|Power] is the number of cards on your side of the board that provide a Green [mox|Gem].' },
+    moxCards: { title: 'Mox Power', description: 'This card\'s [power|Power] is the number of [tribe:mox|Mox] cards on your side of the board.' },
 };

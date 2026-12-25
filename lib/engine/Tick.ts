@@ -1,5 +1,5 @@
 import { Action, ActionRes, PlayerMessage, isActionInvalid } from './Actions';
-import { Card, getCardPower, initCardFromPrint } from './Card';
+import { Card, getCardPower, getSigilParams, initCardFromPrint } from './Card';
 import { getBloods, getMoxes, getRoomOnSac } from './field';
 import { Event, eventSettlers, isEventInvalid, translateEvent } from './Events';
 import { FIGHT_SIDES, Fight, FightFeatures, FightSide } from './Fight';
@@ -336,7 +336,7 @@ function settleEvents(tick: FightTick) {
             // A write before this one can change who the event targets (Airborne makes an attack direct)
             if (!isStillTarget(tick, event, sigilPos)) continue;
             cardCtx.pos = sigilPos[0];
-            runSigilHook('preSettleWrite', cardCtx, sigilPos[1], event, ruleset.sigilParams[sigilPos[1]]);
+            runSigilHook('preSettleWrite', cardCtx, sigilPos[1], event, getSigilParams(ruleset, cardCtx.card?.print, sigilPos[1]));
         }
         if (canWrite) updateTargets(targets, getTargets(tick.fight, event));
         if (signals.event) {
@@ -360,7 +360,7 @@ function settleEvents(tick: FightTick) {
         for (const sigilPos of preSettleSigils?.preSettleRead ?? NONE) {
             if (!isStillTarget(tick, event, sigilPos)) continue;
             cardCtx.pos = sigilPos[0];
-            runSigilHook('preSettleRead', cardCtx, sigilPos[1], event, ruleset.sigilParams[sigilPos[1]]);
+            runSigilHook('preSettleRead', cardCtx, sigilPos[1], event, getSigilParams(ruleset, cardCtx.card?.print, sigilPos[1]));
         }
 
         fillEvent(tick, event);
@@ -377,7 +377,7 @@ function settleEvents(tick: FightTick) {
 
         for (const sigilPos of postSettleSigils?.postSettle ?? NONE) {
             cardCtx.pos = sigilPos[0];
-            runSigilHook('postSettle', cardCtx, sigilPos[1], event, ruleset.sigilParams[sigilPos[1]]);
+            runSigilHook('postSettle', cardCtx, sigilPos[1], event, getSigilParams(ruleset, cardCtx.card?.print, sigilPos[1]));
         }
 
         let waitingFor: FightHost['waitingFor'] | null = null;

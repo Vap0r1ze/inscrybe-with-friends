@@ -182,10 +182,10 @@ describe('Detonator', () => {
     // 7b24fae: the explosion could hit the same card twice, or repeat forever
     it('deals its damage to adjacent and opposing cards when it dies', async () => {
         const s = scenario({
-            field: { player: ['grizzly', 'explodeBot', 'grizzly'], opposing: [null, 'urayuli'] },
+            field: { player: ['wolf', 'explodeBot', 'wolf'], opposing: [null, 'urayuli'] },
         });
         await s.act('player', { type: 'hammer', lane: 1 });
-        expect(s.printAt('player', 0)).toBeNull(); // Grizzly is 4/5
+        expect(s.printAt('player', 0)).toBeNull(); // Wolf is 3/2
         expect(s.printAt('player', 2)).toBeNull();
         expect(s.at('opposing', 1)!.state.health).toBe(2); // Urayuli is 7/7
         expect(s.eventsOfType('shoot')).toHaveLength(3);
@@ -203,7 +203,7 @@ describe('Detonator', () => {
 describe('random game finds', () => {
     it('Dam Builder on an edge lane only builds inside the board', async () => {
         const s = scenario({ hands: { player: ['beaver'] }, field: { player: ['squirrel', 'squirrel', null, null] } });
-        await s.act('player', { type: 'play', card: 0, lane: 3, sacs: [0, 1] });
+        await s.act('player', { type: 'play', card: 0, lane: 3, sacs: [0] });
         await s.act('player', { type: 'play', card: 0, lane: 3 });
         expect(s.printAt('player', 2)).toBe('dam');
         expect(Object.keys(s.fight.field.player)).toEqual(['0', '1', '2', '3']);

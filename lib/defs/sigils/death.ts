@@ -39,6 +39,10 @@ export const deathSigils = {
             },
         },
     }),
+    twoSacs: defineSigil({
+        name: 'Noble Sacrifice',
+        description: 'This card counts as 2 [blood|Blood] rather than 1 [blood|Blood] when sacrificed.',
+    }),
     threeSacs: defineSigil({
         name: 'Worthy Sacrifice',
         description: 'This card counts as 3 [blood|Blood] rather than 1 [blood|Blood] when sacrificed.',

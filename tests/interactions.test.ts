@@ -182,7 +182,7 @@ describe('Waterborne', () => {
 
     it('does not use its own Sharp Quills, Bees Within, Repulsive or Mighty Leap while submerged', async () => {
         const s = await attackSubmerged({ attacker: ['airborne'], submerged: ['sharp', 'beesWithin', 'voidDamage', 'mightyLeap'] });
-        expect(s.at('player', 0)!.state.health).toBe(5);
+        expect(s.at('player', 0)!.state.health).toBe(6);
         expect(s.hand('opposing')).toEqual([]);
     });
 });

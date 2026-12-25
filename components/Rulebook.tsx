@@ -9,6 +9,8 @@ import { Spritesheets } from '@/lib/spritesheets';
 import { CardSprite } from './sprites/CardSprite';
 import { RulebookIndex } from './RulebookIndex';
 import { RulesetId, rulesets } from '@/lib/defs/prints';
+import { isSigil } from '@/lib/defs/sigils';
+import { getSigilParams } from '@/lib/engine/Card';
 import { useBattleSheet } from '@/hooks/useBattleTheme';
 import { memo, useEffect } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -126,13 +128,13 @@ function useEntryIcon(entry: Entry | null, ruleset: RulesetId) {
     if (entry.type === 'sigil') {
         const sigil = entry.id;
         return sigil.startsWith('activated')
-            ? <SigilButton sigil={sigil} />
+            ? <SigilButton sigil={sigil} params={isSigil(sigil) ? getSigilParams(rulesets[ruleset], entry.card, sigil) : undefined} />
             : <Sprite sheet={Spritesheets.sigils} name={sigil} />;
     }
     if (entry.type === 'print') {
         const print = rulesets[ruleset].prints[entry.id];
         if (!print) return null;
-        return <CardSprite print={print} />;
+        return <CardSprite print={print} ruleset={ruleset} />;
     }
     if (entry.type === 'stat') return <Sprite sheet={Spritesheets.statIcons} name={entry.id} />;
     const icons = entry.type === 'base' && RESOURCE_ICONS[entry.id];

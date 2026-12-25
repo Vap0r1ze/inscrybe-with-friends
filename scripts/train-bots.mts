@@ -3,7 +3,7 @@
 // The first round plays random decks. Later ones play decks drafted with the ratings so far, since a card that's good
 // among random ones can be worse than what a drafted deck would hold instead.
 // Run it again after changing cards, sigils or how bots think.
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import lodash from 'lodash';
 import randGen from 'seed-random';
 import { CardRatings, DECK_THEMES, DeckTheme, THEME_SIDE_CARDS, draftDeck, getThemePool, randomDeck } from '../lib/bot/decks';
@@ -82,5 +82,6 @@ for (let round = Number(process.env.ROUND ?? 0); round < rounds; round++) {
         console.log(`  best: ${rated.slice(0, 5).map(([id]) => id).join(', ')}; worst: ${rated.slice(-5).map(([id]) => id).join(', ')}`);
         return [side, fromEntries(rated)];
     })));
-    writeFileSync(OUT, `${JSON.stringify({ [RULESET]: ratings } satisfies CardRatings, null, 4)}\n`);
+    const saved: CardRatings = JSON.parse(readFileSync(OUT, 'utf8'));
+    writeFileSync(OUT, `${JSON.stringify({ ...saved, [RULESET]: ratings } satisfies CardRatings, null, 4)}\n`);
 }

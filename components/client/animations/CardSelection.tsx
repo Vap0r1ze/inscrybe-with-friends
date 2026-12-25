@@ -48,7 +48,8 @@ export const CardSelection = memo(function CardSelection({
     ref,
 }: CardSelectionProps) {
     const clientRuleset = useClient(false, client => client.fight.opts.ruleset);
-    const prints = rulesets[ruleset ?? clientRuleset!].prints;
+    const shownRuleset = ruleset ?? clientRuleset!;
+    const { prints } = rulesets[shownRuleset];
 
     const reducedMotion = useReducedMotionConfig();
 
@@ -105,7 +106,7 @@ export const CardSelection = memo(function CardSelection({
                     data-peek={peek === i || null}
                     onClick={() => onCardClick(i)}
                 >
-                    <CardSprite className={styles.cardSprite} print={prints[card.print]} state={card.state} />
+                    <CardSprite className={styles.cardSprite} print={prints[card.print]} ruleset={shownRuleset} state={card.state} />
                     {!disabled && hoverBorder && value != i && <HoverBorder color="--ui" />}
                 </motion.div>;
             })}

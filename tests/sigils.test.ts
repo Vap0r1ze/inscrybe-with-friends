@@ -26,7 +26,7 @@ sigil('airborne', () => {
         const s = scenario({ field: { player: ['hawk'], opposing: ['grizzly'] } });
         await ringBell(s);
         expect(s.fight.points.player).toBe(3);
-        expect(s.at('opposing', 0)!.state.health).toBe(5);
+        expect(s.at('opposing', 0)!.state.health).toBe(6);
     });
 
     it('is not hurt by Sharp Quills on the card it flies over', async () => {
@@ -36,7 +36,8 @@ sigil('airborne', () => {
     });
 
     it('does not trigger Bees Within on the card it flies over', async () => {
-        const s = scenario({ field: { player: ['sparrow'], opposing: ['beehive'] } });
+        const s = scenario({ field: { player: ['sparrow'], opposing: ['stoat'] } });
+        s.addSigils('opposing', 0, 'beesWithin');
         await ringBell(s);
         expect(s.hand('opposing')).toEqual([]);
     });
@@ -77,14 +78,14 @@ sigil('bellist', () => {
 
 sigil('damBuilder', () => {
     it('creates a Dam on each adjacent empty space when played', async () => {
-        const s = scenario({ hands: { player: ['beaver'] }, field: { player: [null, null, 'squirrel', 'squirrel'] } });
-        await playWithSacs(s, 0, 1, [2, 3]);
+        const s = scenario({ hands: { player: ['beaver'] }, field: { player: [null, null, null, 'squirrel'] } });
+        await playWithSacs(s, 0, 1, [3]);
         expect(s.fight.field.player.map(c => c?.print ?? null)).toEqual(['dam', 'beaver', 'dam', null]);
     });
 
     it('skips adjacent spaces that are taken', async () => {
-        const s = scenario({ hands: { player: ['beaver'] }, field: { player: ['stoat', null, 'squirrel', 'squirrel'] } });
-        await playWithSacs(s, 0, 1, [2, 3]);
+        const s = scenario({ hands: { player: ['beaver'] }, field: { player: ['stoat', null, null, 'squirrel'] } });
+        await playWithSacs(s, 0, 1, [3]);
         expect(s.fight.field.player.map(c => c?.print ?? null)).toEqual(['stoat', 'beaver', 'dam', null]);
     });
 });
@@ -176,7 +177,7 @@ sigil('stone', () => {
         const s = scenario({ field: { player: ['adder'], opposing: ['practiceMage'] } });
         await ringBell(s);
         expect(s.printAt('opposing', 0)).toBe('practiceMage');
-        expect(s.at('opposing', 0)!.state.health).toBe(1);
+        expect(s.at('opposing', 0)!.state.health).toBe(2);
     });
 
     it('is immune to Stinky', () => {
@@ -259,7 +260,7 @@ sigil('gainBattery', () => {
     it('gives an Energy Cell when played', async () => {
         const s = scenario({ hands: { player: ['energyBot'] }, energy: { player: 2 } });
         await s.act('player', { type: 'play', card: 0, lane: 0 });
-        expect(s.fight.players.player.energy).toEqual([1, 3]);
+        expect(s.fight.players.player.energy).toEqual([2, 3]);
     });
 });
 
@@ -379,7 +380,7 @@ sigil('sniper', () => {
         expect(s.host.waitingFor?.req.type).toBe('snipe');
         await s.respond('player', { type: 'snipe', lane: 2 });
         expect(s.at('opposing', 2)!.state.health).toBe(2);
-        expect(s.at('opposing', 0)!.state.health).toBe(5);
+        expect(s.at('opposing', 0)!.state.health).toBe(6);
     });
 });
 
@@ -417,6 +418,15 @@ sigil('skeletonStrafe', () => {
         await ringBell(s);
         expect(s.fight.field.player.map(c => c?.print ?? null)).toEqual(['skeleton', 'ghostShip', null, null]);
     });
+
+    it('leaves a 2/1 in imfComp and a 1/1 in vanilla', async () => {
+        for (const [ruleset, power] of [['imfComp', 2], ['vanilla', 1]] as const) {
+            const s = scenario({ ruleset, field: { player: ['ghostShip'] } });
+            await ringBell(s);
+            expect(s.powerAt('player', 0)).toBe(power);
+            expect(s.at('player', 0)!.state.health).toBe(1);
+        }
+    });
 });
 
 sigil('squirrelStrafe', () => {
@@ -441,6 +451,19 @@ sigil('strafePush', () => {
     });
 });
 
+sigil('twoSacs', () => {
+    it('counts as 2 blood when sacrificed', async () => {
+        const s = scenario({ hands: { player: ['wolf'] }, field: { player: ['meatbot'] } });
+        await playWithSacs(s, 0, 0, [0]);
+        expect(s.printAt('player', 0)).toBe('wolf');
+    });
+
+    it('is not enough for a 3 blood card', async () => {
+        const s = scenario({ hands: { player: ['grizzly'] }, field: { player: ['meatbot'] } });
+        await expect(playWithSacs(s, 0, 0, [0])).rejects.toThrow();
+    });
+});
+
 sigil('threeSacs', () => {
     it('counts as 3 blood when sacrificed', async () => {
         const s = scenario({ hands: { player: ['grizzly'] }, field: { player: ['blackGoat'] } });
@@ -454,7 +477,7 @@ sigil('bistrike', () => {
         const s = scenario({ field: { player: [null, 'mantis'], opposing: [null, 'grizzly'] } });
         await ringBell(s);
         expect(s.fight.points.player).toBe(2);
-        expect(s.at('opposing', 1)!.state.health).toBe(5);
+        expect(s.at('opposing', 1)!.state.health).toBe(6);
     });
 });
 
@@ -463,7 +486,7 @@ sigil('tristrike', () => {
         const s = scenario({ field: { player: [null, 'mantisGod'], opposing: [null, 'grizzly'] } });
         await ringBell(s);
         expect(s.fight.points.player).toBe(2);
-        expect(s.at('opposing', 1)!.state.health).toBe(4);
+        expect(s.at('opposing', 1)!.state.health).toBe(5);
     });
 });
 
@@ -583,6 +606,14 @@ sigil('activatedStatsUp', () => {
         expect(s.fight.players.player.bones).toBe(0);
         expect(s.powerAt('player', 0)).toBe(1);
         expect(s.at('player', 0)!.state.health).toBe(2);
+    });
+
+    it('costs Gourmage 2 bones in imfComp, and 3 in vanilla', async () => {
+        for (const [ruleset, left] of [['imfComp', 1], ['vanilla', 0]] as const) {
+            const s = scenario({ ruleset, field: { player: ['gourmage'] }, bones: { player: 3 } });
+            await s.act('player', { type: 'activate', lane: 0, sigil: 'activatedStatsUp' });
+            expect(s.fight.players.player.bones).toBe(left);
+        }
     });
 
     it('is refused without enough bones', async () => {

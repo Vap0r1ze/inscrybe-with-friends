@@ -49,7 +49,7 @@ export const PrintList = memo(function PrintList({ onSelect, editable, stacked, 
                     {showNames && <RulebookSpot className={styles.printName} tag={`print:${id}`}>
                         <Text fit>{print.name}</Text>
                     </RulebookSpot>}
-                    <CardSprite print={print} />
+                    <CardSprite print={print} ruleset={ruleset} />
                     {(!!counts?.[id] || invalid?.has(id)) && <div className={classNames(styles.count, {
                         [styles.countNamed]: showNames,
                         [styles.countInvalid]: invalid?.has(id),

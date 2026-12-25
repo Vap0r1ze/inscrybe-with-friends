@@ -2,17 +2,21 @@ import { RULESET_IDS, RulesetId, rulesets } from '@/lib/defs/prints';
 import { isSigil, sigilInfos } from '@/lib/defs/sigils';
 import { RulebookPage, basePages, statPages, tribePages } from '@/lib/defs/rulebook';
 import { entries, join } from '@/lib/utils';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
+import { CardPrint, getSigilParams } from '@/lib/engine/Card';
 import { create } from 'zustand';
 import { triggerSound } from './useAudio';
 
 export type Entry = {
     type: typeof ENTRY_TYPES[number];
     id: string;
+    /** For sigils: the card whose own params the text shows. */
+    card?: string;
 };
 export type EntryMatch = {
     type: string;
     id: string;
+    card?: string;
     text?: string;
 };
 export type EntrySegment = {
@@ -39,7 +43,7 @@ const ENTRY_TYPES = ['base', 'sigil', 'print', 'tribe', 'stat', 'index'] as cons
 /** Tabs of the list of every page, opened as `index:rules`. */
 export const INDEX_TABS = ['rules', 'sigils', 'cards'] as const;
 export type IndexTab = typeof INDEX_TABS[number];
-const ENTRY_PATTERN = /(?:(?<type>\w+):)?(?<id>\w+)(?:\|(?<text>[\w ]+))?/;
+const ENTRY_PATTERN = /(?:(?<type>\w+):)?(?<id>\w+)(?:@(?<card>\w+))?(?:\|(?<text>[\w ]+))?/;
 const PAGES: Partial<Record<Entry['type'], Partial<Record<string, RulebookPage>>>> = {
     base: basePages,
     tribe: tribePages,
@@ -67,7 +71,7 @@ export const useRulebook = create<RulebookStore>(
         currentRuleset: RULESET_IDS[0],
         open: (entry) => set(({ entry: current, history }) => {
             if (!current) return { entry };
-            if (current.type === entry.type && current.id === entry.id) return {};
+            if (current.type === entry.type && current.id === entry.id && current.card === entry.card) return {};
             return { entry, history: [...history, current] };
         }),
         showTab: (tab) => set({ entry: { type: 'index', id: tab } }),
@@ -80,6 +84,19 @@ export const useRulebook = create<RulebookStore>(
         close: () => set({ entry: null, history: [], indexScroll: {} }),
     }),
 );
+
+/** Makes the rulebook show this ruleset's cards for as long as the component is mounted. */
+export function useRulebookRuleset(ruleset: RulesetId) {
+    useEffect(() => {
+        useRulebook.setState({ currentRuleset: ruleset });
+        return () => useRulebook.setState({ currentRuleset: RULESET_IDS[0] });
+    }, [ruleset]);
+}
+
+/** The tag for a card's sigil. It names the card too if the card has its own params for the sigil. */
+export function getSigilTag(sigil: string, printId: string, print: CardPrint) {
+    return Object.hasOwn(print.sigilParams ?? {}, sigil) ? `sigil:${sigil}@${printId}` : `sigil:${sigil}`;
+}
 
 export function openInRulebook(entryTag: string) {
     console.debug(`Looking up [${entryTag}]`);
@@ -111,6 +128,7 @@ export function parseEntryTag(entryTag: string): Entry | null {
     const entry: Entry = {
         type: match.type as Entry['type'],
         id: match.id,
+        card: match.card,
     };
     if (!isEntryValid(entry)) {
         console.log('Invalid entry: %o', entry);
@@ -164,7 +182,7 @@ export function getEntryData(entry: Entry | null, ruleset: RulesetId): EntryData
                 const paramIdx = +frag.slice(1, -1);
                 const paramType = info.params?.[paramIdx];
                 if (!paramType) break format;
-                const paramValues = rulesets[ruleset].sigilParams[sigil as never];
+                const paramValues = getSigilParams(rulesets[ruleset], entry.card, sigil);
                 if (paramType === 'number') return [{ type: 'value', text: `${paramValues[paramIdx]}` }];
                 if (paramType === 'print') return [{ type: 'link', tag: `print:${paramValues[paramIdx]}` }];
             }
@@ -189,10 +207,11 @@ export function getEntryData(entry: Entry | null, ruleset: RulesetId): EntryData
         ]);
         const pushSigils = (ids: readonly string[] = []) => {
             for (const sigil of ids) {
-                const sigilData = getEntryData({ type: 'sigil', id: sigil }, ruleset);
+                const tag = getSigilTag(sigil, entry.id, print);
+                const sigilData = getEntryData(parseEntryTag(tag), ruleset);
                 if (!sigilData) continue;
                 segmentParts.push([
-                    { type: 'link', tag: `sigil:${sigil}` },
+                    { type: 'link', tag },
                     { type: 'quote', content: sigilData.description },
                 ]);
             }

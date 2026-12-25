@@ -10,7 +10,7 @@ import { chooseMove } from '@/lib/bot/search';
 import { zBotSettings } from '@/lib/bot/settings';
 import { getDirectDamage } from '@/lib/bot/threat';
 import { getSeatView } from '@/lib/bot/view';
-import { rulesets } from '@/lib/defs/prints';
+import { RULESET_IDS, rulesets } from '@/lib/defs/prints';
 import { getDeckProblems } from '@/lib/defs/deckRules';
 import { FightSide } from '@/lib/engine/Fight';
 import { FightHost } from '@/lib/engine/Host';
@@ -316,10 +316,12 @@ describe('bot decks', () => {
 
     // Fails when cards were added or removed since: run pnpm bots:train
     it('has a rating for every card it can draft', () => {
-        const ratings: Record<string, object> = cardRatings.imfComp;
-        for (const theme of DECK_THEMES)
-            for (const side of THEME_SIDE_CARDS[theme])
-                expect(Object.keys(ratings[side]).sort()).toEqual(getThemePool('imfComp', theme, side).sort());
+        for (const ruleset of RULESET_IDS) {
+            const ratings: Record<string, object> = cardRatings[ruleset];
+            for (const theme of DECK_THEMES)
+                for (const side of THEME_SIDE_CARDS[theme])
+                    expect(Object.keys(ratings[side]).sort()).toEqual(getThemePool(ruleset, theme, side).sort());
+        }
     });
 
     it('leaves out cards that need another kind of deck', () => {

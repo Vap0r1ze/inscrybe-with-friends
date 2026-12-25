@@ -26,6 +26,7 @@ const NEEDS: Partial<Record<Sigil, DeckTheme>> = {
     gemsDraw: 'mox',
     activatedStatsUp: 'bone',
     activatedDrawSkeleton: 'bone',
+    twoSacs: 'blood',
     threeSacs: 'blood',
     manyLives: 'blood',
 };

@@ -9,6 +9,7 @@ import { HoverBorder } from '../ui/HoverBorder';
 import { CardSprite } from '../sprites/CardSprite';
 import { rulesets } from '@/lib/defs/prints';
 import { Sigil } from '@/lib/defs/sigils';
+import { useRulebookRuleset } from '@/hooks/useRulebook';
 import { useSet } from '@/hooks/useSet';
 import { FieldPos } from '@/lib/engine/Card';
 import { getBloods, getCircuit, getRoomOnSac } from '@/lib/engine/field';
@@ -29,7 +30,9 @@ import { useWatching } from './WatchContext';
 
 export const Board = memo(function Board() {
     const battleTheme = useBattleSheet();
-    const prints = useFight(fight => rulesets[fight.opts.ruleset].prints);
+    const ruleset = useFight(fight => fight.opts.ruleset);
+    const { prints } = rulesets[ruleset];
+    useRulebookRuleset(ruleset);
     const field = useFight(fight => fight.field);
     const hand = useFight(fight => fight.hands.player);
     const replay = useReplay();
@@ -159,6 +162,7 @@ export const Board = memo(function Board() {
                                 <PlayedCard lane={i} uid={card.uid} key={card.uid ?? 'player'}>
                                     <CardSprite
                                         print={prints[card.print]}
+                                        ruleset={ruleset}
                                         state={card.state}
                                         onActivate={onActivateLane[i]}
                                         fieldPos={fieldPos.player[i]}/>
@@ -203,6 +207,7 @@ export const Board = memo(function Board() {
                                 <PlayedCard lane={i} uid={card.uid} opposing key={card.uid ?? 'opposing'}>
                                     {card && <CardSprite
                                         print={prints[card.print]}
+                                        ruleset={ruleset}
                                         state={card.state}
                                         noCost
                                         fieldPos={fieldPos.opposing[i]}

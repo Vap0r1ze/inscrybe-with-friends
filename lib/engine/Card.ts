@@ -12,6 +12,7 @@ export type SpecialStat =
     | 'hand'
     | 'bells'
     | 'moxes'
+    | 'moxCards'
     | 'mirror';
 
 export type Stat = SpecialStat | number;
@@ -35,6 +36,11 @@ export interface Ruleset<Strict = false> {
     sideDecks: Record<string, Readonly<SideDeck>>;
     sigilParams: Strict extends true ? OmitNever<SigilParamMap> : Record<string, SigilParamMap[keyof SigilParamMap][number][]>;
     deckRules: Readonly<DeckRules>;
+}
+/** The params a card's sigil works with: the card's own, or else the ruleset's. */
+export function getSigilParams({ prints, sigilParams }: Ruleset, printId: string | undefined, sigil: Sigil) {
+    const own = printId == null ? undefined : prints[printId]?.sigilParams as Ruleset['sigilParams'] | undefined;
+    return own?.[sigil] ?? sigilParams[sigil];
 }
 /** What a main deck needs to be playable, checked by getDeckProblems. */
 export interface DeckRules {
@@ -76,6 +82,8 @@ export interface CardPrint {
     tribes?: Tribe[];
 
     sigils?: Sigil[];
+    /** Used for this card's sigils instead of the ruleset's params. */
+    sigilParams?: Partial<OmitNever<SigilParamMap>>;
     traits?: Trait[];
 
     evolution?: string;
@@ -171,6 +179,8 @@ export function getCardPower(prints: Record<string, CardPrint>, fight: Fight<'pl
     if (card.state.power === 'ants') {
         const antCount = fight.field[side].filter(card => card ? prints[card.print].tribes?.includes('ant') : false).length;
         power += Math.min(2, antCount);
+    } else if (card.state.power === 'moxCards') {
+        power += fight.field[side].filter(card => card && prints[card.print].tribes?.includes('mox')).length;
     } else if (card.state.power === 'hand') {
         power += fight.players[side].handSize;
     } else if (card.state.power === 'bells') {

@@ -32,4 +32,10 @@ describe('rulebook', () => {
                 if (segment.type === 'link') expect(open(segment.tag), `link [${segment.tag}]`).not.toBeNull();
         });
     }
+
+    it('shows a card\'s own sigil params', () => {
+        const bones = (tag: string) => getEntryData(parseEntryTag(tag), 'imfComp')!.description.find(segment => segment.type === 'value');
+        expect(bones('sigil:activatedStatsUp')).toEqual({ type: 'value', text: '3' });
+        expect(bones('sigil:activatedStatsUp@gourmage')).toEqual({ type: 'value', text: '2' });
+    });
 });

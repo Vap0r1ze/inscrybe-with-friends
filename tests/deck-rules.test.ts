@@ -6,7 +6,7 @@ import { rulesets } from '@/lib/defs/prints';
 const { sideDecks } = rulesets.imfComp;
 const side = getSideDeckPrintIds(sideDecks.squirrels);
 const commons = (n: number) => Array<string>(n).fill('stoat');
-const RARES = ['cat', 'urayuli', 'mantisGod', 'ouroboros', 'magpie', 'moleMan'];
+const RARES = ['pharoahsPets', 'urayuli', 'mantisGod', 'ouroboros', 'magpie', 'moleMan'];
 const types = (main: string[], sideCards = side) => getDeckProblems('imfComp', { main, side: sideCards }).map(p => p.type);
 
 describe('imfComp deck rules', () => {
@@ -20,7 +20,7 @@ describe('imfComp deck rules', () => {
     it('allows 5 rares, one copy each', () => {
         expect(types([...commons(15), ...RARES.slice(0, 5)])).toEqual([]);
         expect(types([...commons(15), ...RARES])).toEqual(['rares']);
-        expect(types([...commons(18), 'cat', 'cat'])).toEqual(['copies']);
+        expect(types([...commons(18), 'urayuli', 'urayuli'])).toEqual(['copies']);
     });
 
     it('refuses banned and unknown cards', () => {

@@ -66,6 +66,7 @@ export const SigilSprites: Spritesheet = {
         antSpawner: [1, 8],
         stone: [2, 8],
         boneless: [3, 8],
+        twoSacs: [4, 8],
 
         vampiric: [0, 7],
     },

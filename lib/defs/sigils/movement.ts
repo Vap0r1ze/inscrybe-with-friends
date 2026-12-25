@@ -1,3 +1,4 @@
+import type { Card } from '../../engine/Card';
 import { ReaderCardContext } from '../../engine/Effects';
 import { cardCanPush } from '../../engine/utils';
 import { defineSigil, isOwnerTurnEnd } from './define';
@@ -14,22 +15,11 @@ function strafe(ctx: ReaderCardContext) {
     ctx.createEvent('move', { from: ctx.fieldPos, to: [side, toLane], turnAround });
 }
 
-/** Strafe that leaves a card (the sigil's `print` param) in the space it moved out of. */
-function strafeLeavingCard(name: string) {
-    return defineSigil({
-        name,
-        description: 'At the end of the owner\'s turn, this card moves in the sigil\'s direction and plays a(n) {0} in the space behind it.',
-        params: ['print'],
-        runAt: 'field',
-        postSettle: {
-            phase(event, [print]) {
-                if (!isOwnerTurnEnd(this, event)) return;
-                strafe(this);
-                // Settles after the move, so the space is empty by then (unless the move failed).
-                this.createEvent('play', { pos: this.fieldPos, card: this.initCard(print) });
-            },
-        },
-    });
+/** Moves the card, and plays another in the space it moved out of. */
+function strafeLeaving(ctx: ReaderCardContext, card: Card) {
+    strafe(ctx);
+    // Settles after the move, so the space is empty by then (unless the move failed).
+    ctx.createEvent('play', { pos: ctx.fieldPos, card });
 }
 
 // Sigils that move cards at the end of their owner's turn.
@@ -59,6 +49,34 @@ export const movementSigils = {
             },
         },
     }),
-    skeletonStrafe: strafeLeavingCard('Skeleton Crew'),
-    squirrelStrafe: strafeLeavingCard('Squirrel Shedder'),
+    skeletonStrafe: defineSigil({
+        name: 'Skeleton Crew',
+        description: 'At the end of the owner\'s turn, this card moves in the sigil\'s direction and plays a {1}/{2} {0} in the space behind it.',
+        // The card it leaves, then that card's power and health
+        params: ['print', 'number', 'number'],
+        runAt: 'field',
+        postSettle: {
+            phase(event, [print, power, health]) {
+                if (!isOwnerTurnEnd(this, event)) return;
+                const card = this.initCard(print);
+                const { state } = card;
+                // Growth tells the card what its full health is
+                state.growth = [health - state.health, typeof state.power === 'number' ? power - state.power : 0];
+                state.power = power;
+                state.health = health;
+                strafeLeaving(this, card);
+            },
+        },
+    }),
+    squirrelStrafe: defineSigil({
+        name: 'Squirrel Shedder',
+        description: 'At the end of the owner\'s turn, this card moves in the sigil\'s direction and plays a(n) {0} in the space behind it.',
+        params: ['print'],
+        runAt: 'field',
+        postSettle: {
+            phase(event, [print]) {
+                if (isOwnerTurnEnd(this, event)) strafeLeaving(this, this.initCard(print));
+            },
+        },
+    }),
 };

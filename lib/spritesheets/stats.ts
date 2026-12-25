@@ -13,6 +13,7 @@ export const StatSprites: Spritesheet = {
         bells: [2, 0],
         ants: [3, 0],
         moxes: [4, 0],
+        moxCards: [4, 0],
     },
 };
 
@@ -26,5 +27,6 @@ export const StatIconSprites: Spritesheet = {
         bells: [23, 8, 7, 6],
         ants: [34, 2, 6, 12],
         moxes: [45, 8, 7, 6],
+        moxCards: [45, 8, 7, 6],
     },
 };

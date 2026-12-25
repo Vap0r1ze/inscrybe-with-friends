@@ -53,13 +53,14 @@ const RESOURCES = ['blood', 'bones', 'energy', 'mox'];
 const baseLinks = entries(basePages).map(([id, page]): [string, string] => [id, page.title]);
 
 function Rules({ ruleset }: { ruleset: RulesetId }) {
+    const usedStats = new Set(Object.values(rulesets[ruleset].prints).map(print => print.power));
     return <>
         <Heading>Basics</Heading>
         <Links pages={baseLinks.filter(([id]) => !RESOURCES.includes(id))} />
         <Heading>Resources</Heading>
         <Links ruleset={ruleset} pages={baseLinks.filter(([id]) => RESOURCES.includes(id))} />
         <Heading>Special power</Heading>
-        <Links ruleset={ruleset} pages={entries(statPages).map(([id, page]) => [`stat:${id}`, page.title])} />
+        <Links ruleset={ruleset} pages={entries(statPages).filter(([id]) => usedStats.has(id)).map(([id, page]) => [`stat:${id}`, page.title])} />
         <Heading>Tribes</Heading>
         <Links pages={entries(tribePages).map(([id, page]) => [`tribe:${id}`, page!.title])} />
     </>;

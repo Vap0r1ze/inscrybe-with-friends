@@ -1,16 +1,16 @@
 import { rulesets } from '../defs/prints';
 import { Sigil, sigils } from '../defs/sigils';
 import { Action, PlayerMessage } from './Actions';
-import type { Card } from './Card';
+import { type Card, getSigilParams } from './Card';
 import { DECK_TYPES } from './Deck';
 import type { Fight, FightSide } from './Fight';
 import { getBloods, getMoxes, getRoomOnSac } from './field';
 
 /** Whether a card has an ability its owner can use now. Using a card runs all of its activated sigils at once. */
 function canActivate(fight: Fight, side: FightSide, lane: number, card: Card): boolean {
-    const { sigilParams } = rulesets[fight.opts.ruleset];
+    const ruleset = rulesets[fight.opts.ruleset];
     const activated = card.state.sigils.filter(sigil => sigils[sigil].canActivate);
-    return activated.length > 0 && activated.every(sigil => sigils[sigil].canActivate!(fight, [side, lane], sigilParams[sigil]));
+    return activated.length > 0 && activated.every(sigil => sigils[sigil].canActivate!(fight, [side, lane], getSigilParams(ruleset, card.print, sigil)));
 }
 
 /**

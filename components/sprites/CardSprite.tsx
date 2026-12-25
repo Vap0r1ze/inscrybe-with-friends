@@ -2,7 +2,7 @@ import styles from './Card.module.css';
 import classNames from 'classnames';
 import { memo, useContext } from 'react';
 import { useShallow } from 'zustand/shallow';
-import { CardPrint, CardState, FieldPos, getCardPower, getMaxHealth } from '@/lib/engine/Card';
+import { CardPrint, CardState, FieldPos, getCardPower, getMaxHealth, getSigilParams } from '@/lib/engine/Card';
 import { CircuitSlot, getCircuit } from '@/lib/engine/field';
 import { CostSprite } from './CostSprite';
 import { StatSprite } from './StatSprite';
@@ -12,7 +12,8 @@ import { Sigil } from '@/lib/defs/sigils';
 import { SigilButton } from '../inputs/SigilButton';
 import { RulebookSpot } from '../ui/RulebookSpot';
 import { ClientContext, useClientStore } from '@/hooks/useClientStore';
-import { rulesets } from '@/lib/defs/prints';
+import { getSigilTag } from '@/hooks/useRulebook';
+import { RulesetId, rulesets } from '@/lib/defs/prints';
 
 const horizonalSigils: Sigil[] = [
     'squirrelStrafe',
@@ -29,6 +30,7 @@ const waterborneSigils: Sigil[] = [
 
 export interface CardSpriteProps {
     print: CardPrint;
+    ruleset: RulesetId;
     state?: CardState;
     noCost?: boolean;
     className?: string;
@@ -38,6 +40,7 @@ export interface CardSpriteProps {
 export const CardSprite = memo(function CardSprite({
     className,
     print,
+    ruleset,
     state,
     noCost,
     fieldPos,
@@ -57,6 +60,8 @@ export const CardSprite = memo(function CardSprite({
     const face = print.face ?? 'common';
 
     const { rowSigils, stampedSigils } = splitSigils(print.sigils ?? [], state?.sigils);
+
+    const paramsOf = (sigil: Sigil) => getSigilParams(rulesets[ruleset], portrait, sigil);
 
     let back = 'common_back';
     if ((state?.sigils ?? print.sigils)?.some(sigil => waterborneSigils.includes(sigil))) back = 'submerged_back';
@@ -113,18 +118,18 @@ export const CardSprite = memo(function CardSprite({
                         marginLeft: `${(rowSigils.length % 2) ? 0 : 1}em`,
                         // Keeps an odd row on whole game pixels in the even card
                         marginRight: `${(rowSigils.length % 2) && i === rowSigils.length - 1 ? 1 : 0}em`,
-                    }} tag={`sigil:${sigil}`}>
+                    }} tag={getSigilTag(sigil, portrait, print)}>
                         {added
-                            ? <SigilStamp sigil={sigil} onActivate={onActivate} />
-                            : <SigilIcon sigil={sigil} onActivate={onActivate} />}
+                            ? <SigilStamp sigil={sigil} params={paramsOf(sigil)} onActivate={onActivate} />
+                            : <SigilIcon sigil={sigil} params={paramsOf(sigil)} onActivate={onActivate} />}
                     </RulebookSpot>)}
                 </div>
                 {stampedSigils.length > 0 && <div className={styles.stamps}>
                     {stampedSigils.map((sigil, i) => <RulebookSpot key={i} className={classNames(styles.sigil, {
                         [styles.backward]: state?.backward && horizonalSigils.includes(sigil),
                         [styles.upsideDown]: isOpposing && verticalSigils.includes(sigil),
-                    })} tag={`sigil:${sigil}`}>
-                        <SigilStamp sigil={sigil} onActivate={onActivate} />
+                    })} tag={getSigilTag(sigil, portrait, print)}>
+                        <SigilStamp sigil={sigil} params={paramsOf(sigil)} onActivate={onActivate} />
                     </RulebookSpot>)}
                 </div>}
                 {!noCost && print.cost && <div className={styles.cost}>
@@ -173,20 +178,21 @@ function splitSigils(printed: Sigil[], current?: Sigil[]) {
 
 interface SigilIconProps {
     sigil: Sigil;
+    params?: readonly unknown[];
     scale?: number;
     onActivate?: (sigil: Sigil) => void;
 }
-function SigilIcon({ sigil, scale, onActivate }: SigilIconProps) {
+function SigilIcon({ sigil, params, scale, onActivate }: SigilIconProps) {
     return sigil.startsWith('activated')
-        ? <SigilButton sigil={sigil} onClick={() => onActivate?.(sigil)} />
+        ? <SigilButton sigil={sigil} params={params} onClick={() => onActivate?.(sigil)} />
         : <Sprite sheet={Spritesheets.sigils} name={sigil} scale={scale} />;
 }
 
-function SigilStamp({ sigil, onActivate }: SigilIconProps) {
+function SigilStamp({ sigil, params, onActivate }: SigilIconProps) {
     return <div className={styles.stamp}>
         <Sprite className={styles.stampFrame} sheet={Spritesheets.cardMarks} name="stamp" />
         <div className={styles.stampGlyph}>
-            <SigilIcon sigil={sigil} scale={0.9} onActivate={onActivate} />
+            <SigilIcon sigil={sigil} params={params} scale={0.9} onActivate={onActivate} />
         </div>
     </div>;
 }

@@ -2,7 +2,7 @@ import { Spritesheet } from '.';
 
 export const ActivatedSigilSprites: Spritesheet = {
     path: '/assets/gbc/activated_sigils.png',
-    size: [116, 23],
+    size: [116, 34],
     tiled: {
         tileSize: [22, 10],
         borderWidth: { out: 1, in: 1 },
@@ -17,5 +17,17 @@ export const ActivatedSigilSprites: Spritesheet = {
         activatedSacrificeDraw: [1, 1],
         activatedStatsUp: [2, 1],
         activatedStatsUpEnergy: [3, 1],
+
+        // For other costs or amounts than the ones drawn above, see getSigilButtonSprite
+        activatedStatsUp_3_1: [4, 1],
+        activatedDiceRollEnergy_2: [0, 2],
+        activatedDrawSkeleton_2: [1, 2],
+        activatedEnergyToBones_1_1: [2, 2],
     },
 };
+
+/** The picture for a sigil with these params, or its usual one if they don't have their own. */
+export function getSigilButtonSprite(sigil: string, params: readonly unknown[] = []) {
+    const name = [sigil, ...params.filter(param => typeof param === 'number')].join('_');
+    return Object.hasOwn(ActivatedSigilSprites.sprites, name) ? name : sigil;
+}

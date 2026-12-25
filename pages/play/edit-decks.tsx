@@ -1,4 +1,5 @@
 import styles from './edit-decks.module.css';
+import { useRulebookRuleset } from '@/hooks/useRulebook';
 import { RULESET_IDS, RulesetId, isRulesetId, rulesets } from '@/lib/defs/prints';
 import { DeckProblem, countRares, getDeckProblems } from '@/lib/defs/deckRules';
 import { entries } from '@/lib/utils';
@@ -46,6 +47,7 @@ export default function EditDecks() {
     const [deleteFailed, setDeleteFailed] = useState(false);
     const [deckNameInput, setDeckName] = useState('');
     const [selectedRuleset, setSelectedRuleset] = useState<RulesetId>(RULESET_IDS[0]);
+    useRulebookRuleset(selectedRuleset);
     // TODO: unpair side-decks from rulesets, (add 'custom' option for when side deck isnt part of ruleset)
     const [defaultSideDeck] = Object.values(rulesets[selectedRuleset].sideDecks);
     const [menuOpen, setMenuOpen] = useState(false);

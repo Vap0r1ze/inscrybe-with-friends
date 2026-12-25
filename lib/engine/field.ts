@@ -23,6 +23,7 @@ export function getBloods(prints: Record<string, CardPrint>, cards: (Card | null
         const print = prints[card.print];
         if (print.noSac) continue;
         if (card.state.sigils.includes('threeSacs')) bloods += 3;
+        else if (card.state.sigils.includes('twoSacs')) bloods += 2;
         else bloods += 1;
     }
     return bloods;
