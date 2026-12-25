@@ -1,4 +1,4 @@
-import { getSideDeckPrintIds } from '../engine/Card';
+import { DeckRules, getSideDeckPrintIds } from '../engine/Card';
 import { DeckCards } from '../engine/Deck';
 import { isRulesetId, rulesets } from './prints';
 
@@ -12,18 +12,24 @@ export type DeckProblem = {
     message: string;
 };
 
+/** With the ruleset's limits off, decks still need a card, and can't be so big that games get slow. */
+const UNLIMITED: DeckRules = { minCards: 1, maxCards: 200, maxRares: Infinity, maxRareCopies: Infinity };
+
 export function countRares(ruleset: string, cards: DeckCards) {
     if (!isRulesetId(ruleset)) return 0;
     const { prints } = rulesets[ruleset];
     return cards.main.filter(id => Object.hasOwn(prints, id) && prints[id].rare).length;
 }
 
-/** Everything that stops a deck from being played under its ruleset. Empty when the deck is valid. */
-export function getDeckProblems(ruleset: string, cards: DeckCards): DeckProblem[] {
+/**
+ * Everything that stops a deck from being played under its ruleset. Empty when the deck is valid.
+ * `restricted` is off in games without deck restrictions, which skips the size and rare limits.
+ */
+export function getDeckProblems(ruleset: string, cards: DeckCards, restricted = true): DeckProblem[] {
     if (!isRulesetId(ruleset)) return [{ type: 'ruleset', message: 'This deck\'s ruleset doesn\'t exist anymore' }];
 
     const { name, prints, sideDecks, deckRules } = rulesets[ruleset];
-    const { minCards, maxCards, maxRares, maxRareCopies } = deckRules;
+    const { minCards, maxCards, maxRares, maxRareCopies } = restricted ? deckRules : UNLIMITED;
     const problems: DeckProblem[] = [];
 
     const missing = minCards - cards.main.length;

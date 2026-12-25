@@ -7,6 +7,7 @@ import { prisma } from '../db';
 import { assertPlayable, findDeck } from '../decks';
 import { kv } from '../kv';
 import { logger } from '../logger';
+import { DEFAULT_GAME_SETTINGS, zGameSettings } from '@/lib/gameSettings';
 import { getLevelName, getLevelRank } from '@/lib/bot/levels';
 
 export const botRouter = router({
@@ -25,14 +26,15 @@ export const botRouter = router({
         .input(z.object({
             botId: z.string(),
             deckId: z.string(),
+            settings: zGameSettings.default(DEFAULT_GAME_SETTINGS),
         }))
         .mutation(async ({ ctx, input }) => {
             const userId = ctx.session.user.id;
             const deck = await findDeck(userId, input.deckId);
             if (!deck) throw new TRPCError({ code: 'BAD_REQUEST', message: 'Pick one of your saved decks' });
-            assertPlayable(deck, 'Your');
+            assertPlayable(deck, 'Your', input.settings);
             try {
-                const gameId = await startBotGame(input.botId, userId, deck);
+                const gameId = await startBotGame(input.botId, userId, deck, input.settings);
                 await kv.setLastDeck(userId, deck.id);
                 return { gameId };
             } finally {

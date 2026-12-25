@@ -18,7 +18,7 @@ export const LeftInfo = memo(function LeftInfo() {
     const watching = useWatching();
     const turnSide = useFight(fight => fight.turn.side);
     const battleTheme = useBattleSheet();
-    const { enabled, hammering, ringBell, toggleHammer } = useTurnButtons();
+    const { enabled, canHammer, hammering, ringBell, toggleHammer } = useTurnButtons();
 
     return <div className={styles.left}>
         <Sprite className={styles.bg} sheet={battleTheme} name="boardLeft" />
@@ -31,7 +31,7 @@ export const LeftInfo = memo(function LeftInfo() {
                 </div>)}
             </div> : watching ? <PlayerPlates className={styles.plates} /> : <>
                 <SpriteButton className={styles.button} sheet={battleTheme} name="bell" disabled={!enabled} onClick={ringBell} />
-                <SpriteButton className={styles.button} sheet={battleTheme} name="hammer" disabled={!enabled} selected={hammering} onClick={toggleHammer} />
+                <SpriteButton className={styles.button} sheet={battleTheme} name="hammer" disabled={!canHammer} selected={hammering} onClick={toggleHammer} />
             </>}
             <Status side="player" />
         </div>

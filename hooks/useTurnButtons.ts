@@ -5,6 +5,8 @@ import { useClientActions, useClientProp, useFight } from './useClientStore';
 export function useTurnButtons() {
     // Off while a choice (like Hoarder's pick) is pending: the turn can't end or change until it's answered.
     const enabled = useFight(fight => fight.turn.side === 'player' && fight.turn.phase === 'play' && !fight.waitingFor);
+    // With no limit it's -1
+    const hasHammer = useFight(fight => fight.opts.hammersPerTurn !== 0);
     const [hammering, setHammering] = useClientProp('hammering');
     const { sendAction } = useClientActions();
 
@@ -16,5 +18,5 @@ export function useTurnButtons() {
         if (!hammering) triggerSound('select');
     };
 
-    return { enabled, hammering, ringBell, toggleHammer };
+    return { enabled, canHammer: enabled && hasHammer, hammering, ringBell, toggleHammer };
 }

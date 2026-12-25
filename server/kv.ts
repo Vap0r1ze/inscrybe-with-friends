@@ -2,6 +2,7 @@ import { isLocalDevelopment } from '@/lib/environment';
 import { FightSide } from '@/lib/engine/Fight';
 import { FightHost } from '@/lib/engine/Host';
 import type { BotSettings } from '@/lib/bot/search';
+import type { GameSettings } from '@/lib/gameSettings';
 import { zFightSides } from '@/lib/online/z';
 import { RedisClientType, createClient } from 'redis';
 import { Cache, memoryCache } from './memory-cache';
@@ -52,6 +53,8 @@ export type Challenge = {
     fromId: string;
     deckId: string;
     createdAt: number;
+    /** Missing in challenges from before games had settings. */
+    settings?: GameSettings;
     // A rematch is aimed at one person and keeps fixed sides
     toId?: string;
     sides?: Record<FightSide, string>;

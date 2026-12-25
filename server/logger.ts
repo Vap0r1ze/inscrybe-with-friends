@@ -44,6 +44,8 @@ type EventFields = {
     'game.started': {
         gameId: string,
         ruleset: string,
+        /** The settings that weren't on their default, in words. */
+        settings: string[],
         against: Seat,
         userId?: string,
         challenge?: string,

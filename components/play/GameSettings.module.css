@@ -1,0 +1,77 @@
+.open.open {
+    justify-content: space-between;
+    gap: 6em;
+    height: var(--button-row);
+    padding: 0 4em;
+}
+
+.summary {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--ui-dark);
+}
+
+.summary.changed {
+    color: var(--flow);
+}
+
+.setting {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 112em;
+    align-items: center;
+    gap: 6em;
+}
+
+.label {
+    display: flex;
+    flex-direction: column;
+    gap: 1em;
+}
+
+.hint {
+    color: var(--flow-light);
+}
+
+.changes {
+    display: flex;
+    flex-direction: column;
+    gap: 2em;
+}
+
+.options {
+    display: flex;
+    gap: 3em;
+}
+
+.options .option {
+    flex: 1 1 0;
+    min-width: 0;
+    height: var(--button-toolbar);
+}
+
+.actions {
+    display: flex;
+    gap: 4em;
+    margin-top: 2em;
+}
+
+.actions .action {
+    flex: 1 1 0;
+    height: var(--button-main);
+}
+
+.options .picked,
+.actions .picked {
+    background: var(--flow);
+    color: var(--ui);
+}
+
+/* Phones: the choices go below the label */
+@media (max-width: 600px) {
+    .setting {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 2em;
+    }
+}

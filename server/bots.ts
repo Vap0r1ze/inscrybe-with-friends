@@ -14,6 +14,7 @@ import { getSeatView } from '@/lib/bot/view';
 import { getDeckProblems } from '@/lib/defs/deckRules';
 import { isRulesetId } from '@/lib/defs/prints';
 import { FightSide, getMover } from '@/lib/engine/Fight';
+import type { GameSettings } from '@/lib/gameSettings';
 import { zDeckCards } from '@/lib/online/z';
 
 /** The game as it is now, if the bot has a move to make in it. */
@@ -71,6 +72,7 @@ export async function startBotGame(
     botId: string,
     userId: string,
     deck: GameDeck & { ruleset: string },
+    settings: GameSettings,
     rematch?: { side: FightSide, deckId: string | null },
 ) {
     const bot = await prisma.bot.findFirst({
@@ -96,7 +98,7 @@ export async function startBotGame(
         side === 'player' ? { player: botDeck, opposing: deck } : { player: deck, opposing: botDeck },
         bot.ruleset,
         { userId },
-        { gameId, bot: { side, settings: zBotSettings.parse(bot.settings) } },
+        { gameId, settings, bot: { side, settings: zBotSettings.parse(bot.settings) } },
     );
     return gameId;
 }

@@ -140,7 +140,7 @@ export const Hand = memo(function Hand({ ended = false, notice }: HandProps) {
             </div>
             {watching ? <PlayerPlates className={styles.plates} /> : <div className={styles.buttons}>
                 <SpriteButton sheet={battleTheme} name="bell" disabled={!turnButtons.enabled} onClick={turnButtons.ringBell} />
-                <WideSpriteButton className={styles.hammer} sheet={battleTheme} name="hammer" cap={3} disabled={!turnButtons.enabled} selected={turnButtons.hammering} onClick={turnButtons.toggleHammer} />
+                <WideSpriteButton className={styles.hammer} sheet={battleTheme} name="hammer" cap={3} disabled={!turnButtons.canHammer} selected={turnButtons.hammering} onClick={turnButtons.toggleHammer} />
             </div>}
         </div>
         {notice && !choices && <div className={styles.notice}>{notice}</div>}

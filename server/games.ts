@@ -15,7 +15,8 @@ import { Event, translateEvent } from '@/lib/engine/Events';
 import type { PlayerMessage } from '@/lib/engine/Actions';
 import { GameStart } from '@/lib/engine/replay';
 import { RulesetId } from '@/lib/defs/prints';
-import { defaultFightOptions, zDeckCards } from '@/lib/online/z';
+import { DEFAULT_GAME_SETTINGS, GameSettings, describeChanges, toFightOptions, zGameSettings } from '@/lib/gameSettings';
+import { zDeckCards } from '@/lib/online/z';
 import { clone, entries, fromEntries, minutesSince } from '@/lib/utils';
 
 // Watchers see the board from the 'player' side, with both hands hidden
@@ -109,15 +110,16 @@ export async function createGame(
     decks: Record<FightSide, GameDeck>,
     ruleset: RulesetId | undefined,
     ctx: LogContext = {},
-    { gameId = randomUUID(), bot }: { gameId?: string, bot?: GameBot } = {},
+    { gameId = randomUUID(), bot, settings = DEFAULT_GAME_SETTINGS }: { gameId?: string, bot?: GameBot, settings?: GameSettings } = {},
 ) {
     const cards = {
         player: zDeckCards.parse(decks.player.cards),
         opposing: zDeckCards.parse(decks.opposing.cards),
     };
-    const fight = createFight(defaultFightOptions(ruleset), ['player', 'opposing'], cards);
+    const fight = createFight(toFightOptions(settings, ruleset), ['player', 'opposing'], cards);
     const start: GameStart = {
         opts: fight.opts,
+        settings,
         deckSizes: fromEntries(FIGHT_SIDES.map(side => [side, { ...fight.players[side].deckSizes }])),
     };
     const host = createFightHost(fight, gameSeed(gameId));
@@ -152,6 +154,7 @@ export async function createGame(
         ...ctx,
         gameId,
         ruleset: fight.opts.ruleset,
+        settings: describeChanges(settings),
         against: bot ? 'bot' : 'player',
         ...(bot && { botId: sides[bot.side], botLevel: getLevelName(bot.settings) }),
         firstId: sides[FIRST_SIDE],
@@ -167,6 +170,13 @@ export async function createGame(
     });
     logCards(gameId, host, initPacket, sides, bot, true);
     return gameId;
+}
+
+/** The settings a game was started with, for its rematch. */
+export async function getGameSettings(gameId: string): Promise<GameSettings> {
+    const opening = await prisma.gamePacket.findFirst({ where: { gameId }, orderBy: { createdAt: 'asc' }, select: { packet: true } });
+    const { start } = (opening?.packet ?? {}) as { start?: GameStart };
+    return zGameSettings.catch(DEFAULT_GAME_SETTINGS).parse(start?.settings);
 }
 
 const seatOf = (side: FightSide, bot: GameBot | null | undefined): Seat => bot?.side === side ? 'bot' : 'player';

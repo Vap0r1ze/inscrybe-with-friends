@@ -3,6 +3,7 @@ import { clone, fromEntries } from '../utils';
 import { DECK_TYPES, DeckCards, DeckType } from './Deck';
 import { Event, settleEvent } from './Events';
 import { FIGHT_SIDES, Fight, FightOptions, FightSide, createFight } from './Fight';
+import type { GameSettings } from '../gameSettings';
 import { oppositeSide } from './utils';
 
 /** What a game began with. Saved in its first packet, since the packets only hold what happened after. */
@@ -10,6 +11,8 @@ export interface GameStart {
     opts: FightOptions;
     /** null for a side whose sizes weren't saved and can't be worked out. */
     deckSizes: Record<FightSide, Record<DeckType, number> | null>;
+    /** What the players picked, for rematches. Missing in games from before they could. */
+    settings?: GameSettings;
 }
 
 /**

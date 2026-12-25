@@ -2,10 +2,12 @@ import styles from './[code].module.css';
 import { PageTitle } from '@/components/SiteHead';
 import { Button } from '@/components/inputs/Button';
 import { DeckPicker, DeckProblems } from '@/components/play/DeckPicker';
+import { ChangedSettings } from '@/components/play/GameSettings';
 import { Avatar } from '@/components/ui/Avatar';
 import { Box } from '@/components/ui/Box';
 import { Text } from '@/components/ui/Text';
 import { subscribeChallengeAccepted } from '@/lib/pusher';
+import type { GameSettings } from '@/lib/gameSettings';
 import { trpc } from '@/lib/trpc';
 import { formatDuration } from '@/lib/utils';
 import { useMediaQuery } from '@mantine/hooks';
@@ -75,7 +77,7 @@ export default function ChallengePage() {
     return <div className={styles.page}>
         <PageTitle name={data.isMine ? 'Waiting for your friend' : `${data.from.name}'s challenge`} />
         {data.isMine
-            ? <Waiting code={code} from={data.from} expiresAt={data.expiresAt} />
+            ? <Waiting code={code} from={data.from} settings={data.settings} expiresAt={data.expiresAt} />
             : (watching || data.forSomeoneElse)
                 ? <Box className={styles.panel}>
                     <Text size={16}>{data.forSomeoneElse ? `${data.from.name} is waiting on a rematch` : `${data.from.name}'s challenge`}</Text>
@@ -87,6 +89,7 @@ export default function ChallengePage() {
                     from={data.from}
                     me={me}
                     ruleset={data.ruleset}
+                    settings={data.settings}
                     onWatch={() => setWatching(true)}
                 />}
     </div>;
@@ -108,7 +111,7 @@ function Versus({ left, right }: { left?: User | null; right?: User | null }) {
     </div>;
 }
 
-function Waiting({ code, from, expiresAt }: { code: string; from: User; expiresAt: number }) {
+function Waiting({ code, from, settings, expiresAt }: { code: string; from: User; settings: GameSettings; expiresAt: number }) {
     const router = useRouter();
     const [link, setLink] = useState('');
     const [copied, setCopied] = useState(false);
@@ -129,6 +132,7 @@ function Waiting({ code, from, expiresAt }: { code: string; from: User; expiresA
     return <Box className={styles.panel}>
         <Text size={16}>Waiting for your friend</Text>
         <Versus left={from} right={null} />
+        <ChangedSettings settings={settings} />
         <Text size={12}>Challenge link</Text>
         <input className={styles.link} readOnly value={link} onFocus={e => e.target.select()} aria-label="Challenge link" />
         <div className={styles.row}>
@@ -145,15 +149,16 @@ function Waiting({ code, from, expiresAt }: { code: string; from: User; expiresA
     </Box>;
 }
 
-function Accept({ code, from, me, ruleset, onWatch }: {
+function Accept({ code, from, me, ruleset, settings, onWatch }: {
     code: string;
     from: User;
     me?: User;
     ruleset: string;
+    settings: GameSettings;
     onWatch: () => void;
 }) {
     const router = useRouter();
-    const decks = useDeckPick(ruleset);
+    const decks = useDeckPick(ruleset, void 0, settings.deckRestrictions);
     const { deckId, problems } = decks;
 
     const accept = trpc.challenges.accept.useMutation({
@@ -163,6 +168,7 @@ function Accept({ code, from, me, ruleset, onWatch }: {
     return <Box className={styles.panel}>
         <Text size={16}>{from.name} challenges you!</Text>
         <Versus left={from} right={me} />
+        <ChangedSettings settings={settings} />
         <Text size={12}>Your deck</Text>
         <DeckPicker decks={decks} empty="No decks for these rules" />
         <DeckProblems problems={problems} />

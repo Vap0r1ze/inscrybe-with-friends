@@ -7,10 +7,11 @@ import { Challenge, kv } from '../kv';
 import { logger } from '../logger';
 import { assertPlayable, findDeck } from '../decks';
 import { startBotGame } from '../bots';
-import { createGame } from '../games';
+import { createGame, getGameSettings } from '../games';
 import { triggerChallengeAccepted, triggerRematch } from '../pusher';
 import { FightSide } from '@/lib/engine/Fight';
 import { isRulesetId } from '@/lib/defs/prints';
+import { DEFAULT_GAME_SETTINGS, zGameSettings } from '@/lib/gameSettings';
 import { zFightSide } from '@/lib/online/z';
 import { minutesSince } from '@/lib/utils';
 
@@ -27,6 +28,8 @@ async function newCode() {
         if (!await kv.getChallenge(code) && !await kv.getChallengeGame(code)) return code;
     }
 }
+
+const settingsOf = (challenge: Challenge) => challenge.settings ?? DEFAULT_GAME_SETTINGS;
 
 function expiresAt(challenge: Challenge) {
     return challenge.createdAt + 24 * 60 * 60 * 1000;
@@ -52,6 +55,7 @@ export const challengesRouter = router({
     create: protectedProcedure
         .input(z.object({
             deckId: z.string(),
+            settings: zGameSettings.default(DEFAULT_GAME_SETTINGS),
         }))
         .mutation(async ({ ctx, input }) => {
             const userId = ctx.session.user.id;
@@ -61,13 +65,14 @@ export const challengesRouter = router({
 
             const deck = await findDeck(userId, input.deckId);
             if (!deck) throw new TRPCError({ code: 'BAD_REQUEST', message: 'Pick one of your saved decks' });
-            assertPlayable(deck, 'Your');
+            assertPlayable(deck, 'Your', input.settings);
 
             const challenge: Challenge = {
                 code: await newCode(),
                 fromId: userId,
                 deckId: deck.id,
                 createdAt: Date.now(),
+                settings: input.settings,
             };
             await kv.setChallenge(challenge);
             await kv.setLastDeck(userId, deck.id);
@@ -104,6 +109,7 @@ export const challengesRouter = router({
                 isMine: challenge.fromId === userId,
                 forSomeoneElse: !!challenge.toId && challenge.toId !== userId,
                 ruleset: deck.ruleset,
+                settings: settingsOf(challenge),
                 expiresAt: expiresAt(challenge),
             };
         }),
@@ -131,8 +137,9 @@ export const challengesRouter = router({
                 if (!myDeck) throw new TRPCError({ code: 'BAD_REQUEST', message: 'Pick one of your saved decks' });
                 if (myDeck.ruleset !== theirDeck.ruleset)
                     throw new TRPCError({ code: 'BAD_REQUEST', message: 'Your deck is for a different ruleset' });
-                assertPlayable(myDeck, 'Your');
-                assertPlayable(theirDeck, 'Their');
+                const settings = settingsOf(challenge);
+                assertPlayable(myDeck, 'Your', settings);
+                assertPlayable(theirDeck, 'Their', settings);
 
                 // A coin flip picks who goes first ('player' does); rematches already swapped it
                 const sides: Record<FightSide, string> = challenge.sides ?? (Math.random() < 0.5
@@ -145,6 +152,7 @@ export const challengesRouter = router({
                     { player: deckOf(sides.player), opposing: deckOf(sides.opposing) },
                     isRulesetId(theirDeck.ruleset) ? theirDeck.ruleset : undefined,
                     { challenge: challenge.code },
+                    { settings },
                 );
                 logger.event('challenge.accepted', 'Challenge accepted', { userId, challenge: challenge.code, gameId });
 
@@ -210,10 +218,11 @@ export const challengesRouter = router({
                     code: challenge.code,
                     fromId: challenge.fromId,
                     ruleset: deck?.ruleset,
+                    settings: settingsOf(challenge),
                 },
             };
         }),
-    // Offer a rematch: same decks, sides swapped so the other player goes first. Bots accept right away
+    // Offer a rematch: same decks and settings, sides swapped so the other player goes first. Bots accept right away
     rematch: protectedProcedure
         .input(z.object({
             gameId: z.string(),
@@ -234,11 +243,12 @@ export const challengesRouter = router({
 
             const deck = me.deckId ? await findDeck(userId, me.deckId) : null;
             if (!deck) throw new TRPCError({ code: 'BAD_REQUEST', message: 'Your deck from that game doesn\'t exist anymore' });
-            assertPlayable(deck, 'Your');
+            const settings = await getGameSettings(game.id);
+            assertPlayable(deck, 'Your', settings);
 
             if (game.vsBot) {
                 try {
-                    const newGameId = await startBotGame(them.userId, userId, deck, { side: zFightSide.parse(me.side), deckId: them.deckId });
+                    const newGameId = await startBotGame(them.userId, userId, deck, settings, { side: zFightSide.parse(me.side), deckId: them.deckId });
                     // Only watchers need telling: the player gets it from this call
                     await triggerRematch([], { gameId: game.id, code: null, newGameId });
                     return { code: null, newGameId };
@@ -253,6 +263,7 @@ export const challengesRouter = router({
                 fromId: userId,
                 deckId: deck.id,
                 createdAt: Date.now(),
+                settings,
                 toId: them.userId,
                 sides: { player: sideOf('opposing'), opposing: sideOf('player') },
                 rematchOf: game.id,

@@ -4,6 +4,7 @@ import { randomCode } from './codes';
 import { prisma } from './db';
 import { DeckCards, SHARE_CODE_LENGTH } from '@/lib/engine/Deck';
 import { getDeckProblems } from '@/lib/defs/deckRules';
+import type { GameSettings } from '@/lib/gameSettings';
 import { zDeckCards } from '@/lib/online/z';
 
 export async function findDeck(ownerId: string, deckId: string) {
@@ -35,9 +36,9 @@ export async function shareDeck(where: Prisma.DeckWhereUniqueInput) {
     }
 }
 
-// Decks can be saved while they break their ruleset's deck rules, but not played
-export function assertPlayable(deck: { ruleset: string, cards: DeckCards }, whose: 'Your' | 'Their') {
-    const [problem] = getDeckProblems(deck.ruleset, deck.cards);
+// Decks can be saved while they break their ruleset's deck rules, but only played with deck restrictions off
+export function assertPlayable(deck: { ruleset: string, cards: DeckCards }, whose: 'Your' | 'Their', { deckRestrictions }: GameSettings) {
+    const [problem] = getDeckProblems(deck.ruleset, deck.cards, deckRestrictions);
     if (!problem) return;
     throw new TRPCError({
         code: 'BAD_REQUEST',

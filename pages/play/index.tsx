@@ -9,15 +9,18 @@ import { Spritesheets } from '@/lib/spritesheets';
 import { trpc } from '@/lib/trpc';
 import { ChallengeRow, EndedGameRow, LiveGameRow, useGameActions, useRematchUpdates } from '@/components/play/GameRows';
 import { DeckPicker, DeckProblems } from '@/components/play/DeckPicker';
+import { GameSettingsButton } from '@/components/play/GameSettings';
 import { useRouter } from 'next/router';
 import { useDeckPick } from '@/hooks/useDeckPick';
+import { useGameSettings } from '@/hooks/useGameSettings';
 import { useMusic } from '@/hooks/useMusic';
 
 export default function Play() {
     const router = useRouter();
     useMusic('full');
     const queryOpts = { refetchOnWindowFocus: false } as const;
-    const decks = useDeckPick();
+    const settings = useGameSettings(state => state.settings);
+    const decks = useDeckPick(void 0, void 0, settings.deckRestrictions);
     const { deckId, problems } = decks;
     const home = trpc.challenges.home.useQuery(void 0, queryOpts);
     const games = trpc.game.listOwn.useQuery(void 0, queryOpts);
@@ -26,7 +29,7 @@ export default function Play() {
         onSuccess: ({ code }) => router.push(`/play/vs/${code}`),
     });
     const onChallenge = () => {
-        if (deckId) createChallenge.mutate({ deckId });
+        if (deckId) createChallenge.mutate({ deckId, settings });
     };
 
     const bots = trpc.bots.list.useQuery(void 0, queryOpts);
@@ -52,6 +55,7 @@ export default function Play() {
                 <Text size={16}>New Game</Text>
                 <Text size={12}>Your deck</Text>
                 <DeckPicker decks={decks} empty="Make a deck in Edit Decks first" />
+                <GameSettingsButton />
                 <Button
                     className={styles.challenge}
                     onClick={onChallenge}
@@ -68,7 +72,7 @@ export default function Play() {
                             key={bot.id}
                             className={styles.botTile}
                             disabled={!deckId || !!problems.length || playBot.isPending}
-                            onClick={() => deckId && playBot.mutate({ botId: bot.id, deckId })}
+                            onClick={() => deckId && playBot.mutate({ botId: bot.id, deckId, settings })}
                         >
                             <Avatar name={bot.name} userId={bot.id} size={18} />
                             <span className={styles.botText}>
