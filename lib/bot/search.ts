@@ -18,7 +18,7 @@ export interface BotSettings {
     width: number;
     /** How many versions of the hidden cards it plans on. */
     guesses: number;
-    /** Also plays out the opponent's next turn for its best lines. */
+    /** Also plays out the opponent's next turn, and then its own, for its best lines. */
     reply: boolean;
     /** How easily it settles for a worse move, in points of board score. 0 always plays the best one it found. */
     temperature: number;
@@ -148,27 +148,35 @@ function searchTurn(root: FightHost, side: FightSide, { depth, width, weights }:
     return lines.sort((a, b) => b.score - a.score);
 }
 
-// The opponent's reply is searched less, since their hand is a guess anyway
+// Turns after this one are searched less, since the cards they're played with are a guess anyway
 const REPLY_SETTINGS = { depth: 5, width: 1 };
 const REPLY_LINES = 6;
 /** How much the board after the reply counts, next to the board before it. */
 const REPLY_WEIGHT = 0.5;
+/** How much the board after the bot's own next turn counts, next to all of that. More of it, or more turns, didn't help. */
+const NEXT_TURN_WEIGHT = 0.5;
 
-/** The line's score once the opponent has drawn a card and played their best turn. */
+/** The best way found to play the turn that `side` is about to start, drawing from `pile` if it can. */
+function searchNextTurn(host: FightHost, side: FightSide, settings: BotSettings, pile: DeckType): Line | null {
+    let start: FightHost | null = host;
+    if (getMover(host) === side && host.fight.turn.phase === 'draw') {
+        const draws = getLegalMoves(host.fight, side);
+        const draw = draws.find(move => move.type === 'action' && move.action.type === 'draw' && move.action.deck === pile) ?? draws[0];
+        start = tryMove(host, side, draw);
+    }
+    if (!start || getMover(start) !== side) return null;
+    return searchTurn(start, side, { ...settings, ...REPLY_SETTINGS })[0] ?? null;
+}
+
+/** The line's score once the opponent has played their best turn, and `side` its next one. */
 function scoreReply(line: Line, side: FightSide, settings: BotSettings, pile: DeckType): number {
     if (getLoser(line.end.fight)) return line.score;
-    const them = oppositeSide(side);
-    let host: FightHost | null = line.end;
-    if (getMover(host) === them && host.fight.turn.phase === 'draw') {
-        const draws = getLegalMoves(host.fight, them);
-        const draw = draws.find(move => move.type === 'action' && move.action.type === 'draw' && move.action.deck === pile) ?? draws[0];
-        host = tryMove(host, them, draw);
-    }
-    if (!host || getMover(host) !== them) return line.score;
-
-    const [reply] = searchTurn(host, them, { ...settings, ...REPLY_SETTINGS });
+    const reply = searchNextTurn(line.end, oppositeSide(side), settings, pile);
     if (!reply) return line.score;
-    return -REPLY_WEIGHT * reply.score + (1 - REPLY_WEIGHT) * line.score;
+    const score = -REPLY_WEIGHT * reply.score + (1 - REPLY_WEIGHT) * line.score;
+    if (getLoser(reply.end.fight)) return score;
+    const next = searchNextTurn(reply.end, side, settings, 'main');
+    return next ? NEXT_TURN_WEIGHT * next.score + (1 - NEXT_TURN_WEIGHT) * score : score;
 }
 
 /** Scores each first move by the best line that starts with it, on one guess of the hidden cards. */

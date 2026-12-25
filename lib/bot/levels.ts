@@ -4,7 +4,7 @@ import type { BotSettings } from './search';
 /** How the difficulty levels think. Their decks are picked separately, so a level plays the same whatever its deck. */
 export const BOT_LEVELS = {
     easy: { depth: 2, width: 2, guesses: 1, reply: false, temperature: 4 },
-    normal: { depth: 6, width: 3, guesses: 1, reply: false, temperature: 3 },
+    normal: { depth: 6, width: 3, guesses: 1, reply: false, temperature: 2 },
     hard: { depth: 8, width: 8, guesses: 1, reply: false, temperature: 1 },
     master: { depth: 8, width: 8, guesses: 4, reply: true, temperature: 0 },
 } satisfies Record<string, BotSettings>;
