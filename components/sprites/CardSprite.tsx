@@ -69,7 +69,7 @@ export const CardSprite = memo(function CardSprite({
 
     if (fieldPower != null) power = fieldPower;
 
-    const powerClassName = classNames(styles.stat, {
+    const powerClassName = classNames({
         [styles.dynamicStat]: power !== staticPower,
         [styles.isDynamicStat]: isDynamicPower,
     });
@@ -104,6 +104,7 @@ export const CardSprite = memo(function CardSprite({
                 {print.noSac && <div className={styles.noSac}>
                     <Sprite sheet={Spritesheets.cardMarks} name="noSac" />
                 </div>}
+                {rowSigils.length === 0 && <RulebookSpot className={styles.noSigils} tag={`print:${portrait}`} />}
                 <div className={styles.sigils}>
                     {rowSigils.map(({ sigil, added }, i) => <RulebookSpot key={i} className={classNames(styles.sigil, {
                         [styles.backward]: state?.backward && horizonalSigils.includes(sigil),
@@ -135,7 +136,7 @@ export const CardSprite = memo(function CardSprite({
                             <StatSprite stat={power} />
                         </RulebookSpot>
                         : <StatSprite className={powerClassName} stat={power} />}
-                    <StatSprite className={classNames(styles.stat, {
+                    <StatSprite className={classNames({
                         [styles.warningStat]: health < getMaxHealth(print, state),
                     })} stat={health} />
                 </div>

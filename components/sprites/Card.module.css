@@ -111,6 +111,20 @@
     transform: rotateX(180deg);
 }
 
+/* With no sigils to hold, a finger can hold anywhere below the portrait to open the card's own page */
+.noSigils {
+    display: none;
+    position: absolute;
+    inset: 30em 0 0;
+    pointer-events: auto;
+}
+
+@media (pointer: coarse) {
+    .noSigils {
+        display: block;
+    }
+}
+
 .noSac {
     position: absolute;
     top: 33em;
@@ -126,10 +140,6 @@
     left: 3em;
     right: 3em;
     bottom: 3em;
-}
-
-.stat {
-    pointer-events: auto;
 }
 
 .dynamicStat {
