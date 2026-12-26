@@ -9,6 +9,7 @@ import { isCatchingUp, useClientStore } from '@/hooks/useClientStore';
 import { FIGHT_SIDES, createFight, getMover } from '@/lib/engine/Fight';
 import { clone, formatLongDuration } from '@/lib/utils';
 import type { GameSettings } from '@/lib/gameSettings';
+import { isDeletedPlayer } from '@/lib/deletedPlayers';
 import { CLAIM_AFTER, CLAIM_WARNING } from '@/lib/constants';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import classNames from 'classnames';
@@ -252,7 +253,7 @@ function ResultPanel({ gameId, message, players, side, onBack }: {
     return <Box className={styles.panel}>
         <Text size={16}>{message}</Text>
         {isPlayer && !offer && (
-            <Button className={styles.primary} onClick={() => offerRematch.mutate({ gameId })} disabled={offerRematch.isPending || rematch.isLoading}>
+            <Button className={styles.primary} onClick={() => offerRematch.mutate({ gameId })} disabled={offerRematch.isPending || rematch.isLoading || isDeletedPlayer(them?.id)}>
                 <Text size={12}>Rematch</Text>
             </Button>
         )}

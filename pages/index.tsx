@@ -2,6 +2,7 @@ import styles from './index.module.css';
 import { Button } from '@/components/inputs/Button';
 import { Text } from '@/components/ui/Text';
 import cursors from '@/styles/cursors.module.css';
+import Link from 'next/link';
 import classNames from 'classnames';
 
 const features = [
@@ -35,6 +36,9 @@ export default function Home() {
                 <a className={cursors.clickable} href="https://store.steampowered.com/app/1092790/Inscryption/" target="_blank">Inscryption</a>{' '}
                 by <a className={cursors.clickable} href="https://www.danielmullinsgames.com/" target="_blank">Daniel Mullins</a>.
             </Text>
+        </p>
+        <p className={styles.credit}>
+            <Text><Link className={cursors.clickable} href="/privacy">Privacy Policy</Link></Text>
         </p>
     </main>;
 }

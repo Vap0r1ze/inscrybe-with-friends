@@ -62,7 +62,7 @@ const Screen: AppType<{ session: any }> = ({ Component, pageProps, ...appProps }
     useClickCursor();
 
     // Standalone screens get the same pixel scale and screen effects as the game
-    if (['/', '/404', '/auth/signin', '/auth/error', '/auth/internal-error'].includes(appProps.router.pathname)) {
+    if (['/', '/404', '/privacy', '/delete-account', '/auth/signin', '/auth/error', '/auth/internal-error'].includes(appProps.router.pathname)) {
         return <div className={styles.screen} onClick={() => Tone.start()}>
             <SessionProvider>
                 <Component {...pageProps} />

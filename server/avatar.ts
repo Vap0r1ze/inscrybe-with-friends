@@ -23,6 +23,10 @@ async function cacheAvatar(userId: string, image: string, freshFor: number) {
     ]);
 }
 
+export async function forgetAvatar(userId: string) {
+    await Promise.all([redis.del(avatarKey(userId)), redis.del(freshKey(userId))]);
+}
+
 // Save an avatar we just learned, such as at sign-in
 export async function saveAvatar(userId: string, image: string) {
     await prisma.user.update({ where: { id: userId }, data: { image } });

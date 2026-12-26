@@ -305,3 +305,18 @@ export async function endGame(gameId: string, winnerId: string | null, message: 
         triggerSpectatorGameEnd(gameId, message),
     ]);
 }
+
+/** Ends a game as a loss for one of its players. Returns false if it was already over. */
+export async function forfeitGame(gameId: string, user: { id: string, name: string }) {
+    return await withGameLock(gameId, async () => {
+        const game = await prisma.game.findFirst({ where: { id: gameId }, include: { players: true } });
+        if (!game) throw new TRPCError({ code: 'NOT_FOUND', message: 'Game not found' });
+        if (game.endedAt) return false;
+
+        logger.debug(`Player '${user.name}' is forfeiting`, { userId: user.id, gameId });
+
+        const winner = game.players.find(player => player.userId !== user.id);
+        await endGame(gameId, winner?.userId ?? null, `${user.name} has forfeited the game`, 'forfeit');
+        return true;
+    });
+}

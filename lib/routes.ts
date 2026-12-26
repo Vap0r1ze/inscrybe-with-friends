@@ -31,5 +31,7 @@ export const pageNames: Partial<Record<string, string>> = {
     '/auth/signin': 'Sign In',
     '/auth/error': 'Sign-In Failed',
     '/auth/internal-error': 'Sign-In Failed',
+    '/privacy': 'Privacy Policy',
+    '/delete-account': 'Delete Account',
     '/404': 'Page Not Found',
 };

@@ -1,5 +1,7 @@
 import { isAdmin, protectedProcedure, publicProcedure, router } from '@/server/trpc';
+import { deleteAccount } from '../account';
 import { prisma } from '../db';
+import { logger } from '../logger';
 import { TRPCError } from '@trpc/server';
 
 export const userRouter = router({
@@ -13,6 +15,12 @@ export const userRouter = router({
             });
             if (!user) throw new TRPCError({ code: 'UNAUTHORIZED' });
             return user;
+        }),
+    // Deletes your account for good
+    delete: protectedProcedure
+        .mutation(async ({ ctx }) => {
+            const { id, name } = ctx.session.user;
+            await deleteAccount({ id, name }).finally(() => logger.flush());
         }),
     isAdmin: protectedProcedure
         .query(({ ctx }) => isAdmin(ctx.session.user.id)),

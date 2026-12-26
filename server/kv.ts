@@ -127,6 +127,15 @@ export const kv = {
     getLastDeck: async (userId: string) => await redis.get(k.userLastDeck(userId)),
     setLastDeck: async (userId: string, deckId: string) => void await redis.set(k.userLastDeck(userId), deckId),
 
+    /** Drops what is saved for a user. Their open challenges have to be cancelled first. */
+    forgetUser: async (userId: string) => {
+        await redis.multi()
+            .del(k.userChallenges(userId))
+            .del(k.userRematchOffers(userId))
+            .del(k.userLastDeck(userId))
+            .exec();
+    },
+
     getGameRematch: async (gameId: string) => await redis.get(k.gameRematch(gameId)),
     setGameRematch: async (gameId: string, code: string | null) => {
         if (code) await redis.set(k.gameRematch(gameId), code, { PX: CHALLENGE_TTL });

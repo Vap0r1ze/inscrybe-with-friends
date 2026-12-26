@@ -7,13 +7,14 @@ import { Challenge, kv } from '../kv';
 import { logger } from '../logger';
 import { assertPlayable, findDeck } from '../decks';
 import { startBotGame } from '../bots';
+import { cancelChallenge } from '../challenges';
 import { createGame, getGameSettings } from '../games';
 import { triggerChallengeAccepted, triggerRematch } from '../pusher';
 import { FightSide } from '@/lib/engine/Fight';
 import { isRulesetId } from '@/lib/defs/prints';
 import { DEFAULT_GAME_SETTINGS, zGameSettings } from '@/lib/gameSettings';
 import { zFightSide } from '@/lib/online/z';
-import { minutesSince } from '@/lib/utils';
+import { isDeletedPlayer } from '@/lib/deletedPlayers';
 
 // Open challenges per person (rematches don't count)
 const MAX_OPEN = 3;
@@ -186,21 +187,7 @@ export const challengesRouter = router({
             if (challenge.fromId !== ctx.session.user.id)
                 throw new TRPCError({ code: 'FORBIDDEN', message: 'This isn\'t your challenge' });
 
-            await kv.deleteChallenge(challenge);
-            logger.event('challenge.cancelled', 'Challenge cancelled', {
-                userId: ctx.session.user.id,
-                challenge: challenge.code,
-                rematch: !!challenge.rematchOf,
-                ageMinutes: minutesSince(challenge.createdAt),
-            });
-            logger.flush();
-            if (challenge.rematchOf) {
-                await kv.setGameRematch(challenge.rematchOf, null);
-                await triggerRematch([challenge.fromId, challenge.toId!].filter(Boolean), {
-                    gameId: challenge.rematchOf,
-                    code: null,
-                });
-            }
+            await cancelChallenge(challenge).finally(() => logger.flush());
         }),
     // The open rematch offer for a finished game, if any
     getRematch: protectedProcedure
@@ -236,6 +223,7 @@ export const challengesRouter = router({
             const me = game.players.find(p => p.userId === userId);
             const them = game.players.find(p => p.userId !== userId);
             if (!me || !them) throw new TRPCError({ code: 'FORBIDDEN', message: 'You are not a player in this game' });
+            if (isDeletedPlayer(them.userId)) throw new TRPCError({ code: 'BAD_REQUEST', message: 'They deleted their account' });
 
             const existingCode = await kv.getGameRematch(game.id);
             const existing = existingCode ? await kv.getChallenge(existingCode) : null;

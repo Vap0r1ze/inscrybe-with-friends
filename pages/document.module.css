@@ -1,0 +1,81 @@
+/* Pages of text, like the privacy policy */
+.page {
+    display: flex;
+    flex-direction: column;
+    gap: 14em;
+    width: 100%;
+    max-width: 300em;
+    min-height: 100vh;
+    margin: 0 auto;
+    padding: 16em 8em 24em;
+}
+
+.header {
+    composes: clickable from '../styles/cursors.module.css';
+    display: flex;
+    align-items: center;
+    gap: 6em;
+}
+
+.logo {
+    width: 32em;
+    height: 32em;
+    background: url(/icon.png) no-repeat center / 100% 100%;
+    image-rendering: pixelated;
+}
+
+.page h1,
+.page h2 {
+    font-weight: normal;
+    font-size: 1em;
+}
+
+.section {
+    display: flex;
+    flex-direction: column;
+    gap: 5em;
+}
+
+.section ul {
+    display: flex;
+    flex-direction: column;
+    gap: 4em;
+    padding-left: 8em;
+    list-style: none;
+}
+
+.section li {
+    position: relative;
+}
+
+/* A one-dot bullet on the first line */
+.section li::before {
+    content: "";
+    position: absolute;
+    left: -7em;
+    top: 4em;
+    width: 2em;
+    height: 2em;
+    background: var(--ui-dark);
+}
+
+.muted {
+    color: var(--ui-dark);
+}
+
+.link {
+    composes: clickable from '../styles/cursors.module.css';
+    text-decoration: underline;
+}
+
+.page .action {
+    align-self: flex-start;
+    height: var(--button-main);
+    padding: 0 12em;
+}
+
+@media (max-width: 600px) {
+    .page {
+        font-size: calc(2em / 3);
+    }
+}

@@ -8,6 +8,7 @@ import { RouterOutputs, trpc } from '@/lib/trpc';
 import { formatDuration } from '@/lib/utils';
 import { CLAIM_AFTER, CLAIM_WARNING } from '@/lib/constants';
 import { useRouter } from 'next/router';
+import { isDeletedPlayer } from '@/lib/deletedPlayers';
 import { subscribeRematches } from '@/lib/pusher';
 import { ReactNode, useEffect, useState } from 'react';
 
@@ -126,7 +127,7 @@ export function EndedGameRow({ game, actions, now, rematchOffered }: { game: End
         secondaryTitle="Watch replay"
         onSecondary={() => router.push(`/play/replay/${game.id}`)}
         action="Rematch"
-        disabled={actions.rematching}
+        disabled={actions.rematching || isDeletedPlayer(game.opponent?.id)}
         onClick={() => actions.onRematch(game.id)}
     />;
 }

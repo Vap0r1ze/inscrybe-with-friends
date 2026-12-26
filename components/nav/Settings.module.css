@@ -41,6 +41,17 @@
 
 }
 
+.links {
+    display: flex;
+    justify-content: space-between;
+}
+
+.link {
+    all: unset;
+    composes: clickable from '../../styles/cursors.module.css';
+    text-decoration: underline;
+}
+
 .version {
     color: var(--ui-dark);
     text-align: center;

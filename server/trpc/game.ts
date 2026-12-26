@@ -13,7 +13,7 @@ import { FightPacket, translatePacket } from '@/lib/engine/Tick';
 import { entries, fromEntries } from '@/lib/utils';
 import { CLAIM_AFTER } from '@/lib/constants';
 import { logger } from '../logger';
-import { SPECTATOR_SIDE, countUpdates, endGame, getTurnStart, playMove, withGameLock } from '../games';
+import { SPECTATOR_SIDE, countUpdates, endGame, forfeitGame, getTurnStart, playMove, withGameLock } from '../games';
 import { startBotTurn } from '../bots';
 
 const publicUser = { select: { id: true, name: true } } as const;
@@ -291,15 +291,7 @@ export const gameRouter = router({
             const me = await prisma.gamePlayer.findFirst({ where: { gameId: input.gameId, userId: user.id } });
             if (!me) throw new TRPCError({ code: 'FORBIDDEN', message: 'You are not a player in this game' });
 
-            await withGameLock(input.gameId, async () => {
-                const game = await prisma.game.findFirst({ where: { id: input.gameId }, include: { players: true } });
-                if (!game) throw new TRPCError({ code: 'NOT_FOUND', message: 'Game not found' });
-                if (game.endedAt) throw new TRPCError({ code: 'BAD_REQUEST', message: 'This game is already over' });
-
-                logger.debug(`Player '${user.name}' is forfeiting`, { userId: user.id, gameId: game.id });
-
-                const winner = game.players.find(player => player.userId !== user.id);
-                await endGame(game.id, winner?.userId ?? null, `${user.name} has forfeited the game`, 'forfeit');
-            }).finally(() => logger.flush());
+            const forfeited = await forfeitGame(input.gameId, user).finally(() => logger.flush());
+            if (!forfeited) throw new TRPCError({ code: 'BAD_REQUEST', message: 'This game is already over' });
         }),
 });
