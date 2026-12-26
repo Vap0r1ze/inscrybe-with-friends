@@ -67,7 +67,7 @@ export function LiveGameRow({ game, actions, now }: { game: LiveGame; actions: G
     const left = game.claimAt == null ? Infinity : game.claimAt - now;
     const claimable = !game.yourTurn && left <= 0;
     const detail = game.yourTurn
-        ? left <= 0 ? 'Out of time' : left <= CLAIM_WARNING ? `${formatDuration(Math.max(left, 60_000))} to move` : 'Your turn'
+        ? left <= 0 ? 'Out of time' : left <= CLAIM_WARNING ? `${formatDuration(left)} to move` : 'Your turn'
         : claimable ? `No move in ${formatDuration(CLAIM_AFTER - left)}` : 'Their turn';
     return <GameRow
         name={game.opponent?.name}
@@ -111,7 +111,7 @@ export function EndedGameRow({ game, actions, now, rematchOffered }: { game: End
     const result = !game.winnerId ? 'Ended' : game.winnerId === game.opponent?.id ? 'You lost' : 'You won';
     const endedAt = new Date(game.endedAt!);
     const when = now != null
-        ? `${formatDuration(now - +endedAt)} ago`
+        ? now - +endedAt < 60_000 ? 'just now' : `${formatDuration(now - +endedAt)} ago`
         : isOverYearAgo(endedAt)
             ? `${dateFormat.format(endedAt)}, ${yearFormat.format(endedAt)}`
             : <>{dateFormat.format(endedAt)}<span className={styles.wideOnly}>, {timeFormat.format(endedAt)}</span></>;

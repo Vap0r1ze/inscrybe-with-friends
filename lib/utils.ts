@@ -105,8 +105,7 @@ export function formatLongDuration(ms: number) {
 }
 
 export function formatDuration(ms: number) {
-    const minutes = Math.max(0, Math.floor(ms / 60_000));
-    if (minutes < 1) return 'now';
+    const minutes = Math.max(1, Math.floor(ms / 60_000));
     if (minutes < 60) return `${minutes}m`;
     const hours = Math.floor(minutes / 60);
     if (hours < 24) return `${hours}h`;
