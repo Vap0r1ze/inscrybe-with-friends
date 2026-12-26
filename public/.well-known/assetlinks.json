@@ -1,0 +1,12 @@
+[
+    {
+        "relation": ["delegate_permission/common.handle_all_urls"],
+        "target": {
+            "namespace": "android_app",
+            "package_name": "dev.vap.inscrybe.dev",
+            "sha256_cert_fingerprints": [
+                "99:1A:21:64:F1:E5:61:81:FE:19:FB:16:2E:2F:F9:14:9A:61:51:90:3C:76:B8:BC:C4:96:F8:52:31:16:B2:B8"
+            ]
+        }
+    }
+]
