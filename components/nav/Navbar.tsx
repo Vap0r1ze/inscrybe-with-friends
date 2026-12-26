@@ -2,8 +2,8 @@ import styles from './Navbar.module.css';
 import classNames from 'classnames';
 import Link from 'next/link';
 import { trpc } from '@/lib/trpc';
-import { Avatar } from '../ui/Avatar';
 import { Text } from '../ui/Text';
+import { AccountMenu } from './AccountMenu';
 import { Settings } from './Settings';
 import { RulebookButton } from './RulebookButton';
 import { Breadcrumbs } from './Breadcrumbs';
@@ -32,10 +32,7 @@ export function Navbar({ className }: NavbarProps) {
         <Breadcrumbs />
         {router.pathname === '/play' && <Tools />}
         <div style={{ flex: 1 }} />
-        {user && <div className={styles.user}>
-            <Avatar name={user.name} userId={user.id} light />
-            <Text size={12} className={styles.userName}>{user.name}</Text>
-        </div>}
+        {user && <AccountMenu user={user} />}
         {!user && !isPending && <Button className={styles.signIn} onClick={startSignIn}><Text>Sign In</Text></Button>}
         {isGamePage(router.pathname) && <Fullscreen />}
         <RulebookButton />

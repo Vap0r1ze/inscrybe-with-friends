@@ -29,6 +29,7 @@ export const pageNames: Partial<Record<string, string>> = {
     '/play/replay/[gameId]': 'Replay',
     '/play/animations': 'Animations',
     '/auth/signin': 'Sign In',
+    '/auth/signout': 'Sign Out',
     '/auth/error': 'Sign-In Failed',
     '/auth/internal-error': 'Sign-In Failed',
     '/privacy': 'Privacy Policy',

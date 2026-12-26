@@ -19,18 +19,6 @@
     margin-top: 1em;
 }
 
-.user {
-    display: flex;
-    align-items: center;
-    gap: 4em;
-    margin-top: 1em;
-}
-
-.user .userName {
-    /* A whole number of game pixels (the text is 12em) */
-    width: calc-size(max-content, round(up, size, 1em / 12));
-}
-
 /* As tall as the avatar: 13em plus the 1em/2em border */
 .nav .signIn {
     flex: none;
@@ -42,10 +30,5 @@
 @media (max-width: 600px) {
     .nav {
         gap: 4em;
-    }
-
-    /* Phones show only the avatar (doubled class to beat Text's own display rule) */
-    .user .userName {
-        display: none;
     }
 }
