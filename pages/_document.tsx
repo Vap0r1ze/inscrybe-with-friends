@@ -13,6 +13,9 @@ export default class Document extends NextDocument {
             <Html lang="en">
                 <Head>
                     <link rel="icon" href="/icon-squircle.png" sizes="any" />
+                    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+                    <link rel="manifest" href="/manifest.webmanifest" />
+                    <meta name="theme-color" content="#000000" />
                     <link rel="preload" href="/fonts/Marksman.woff" as="font" type="font/woff" crossOrigin="anonymous"/>
                 </Head>
                 <body>

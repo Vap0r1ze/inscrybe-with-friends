@@ -1,0 +1,18 @@
+{
+    "id": "/",
+    "name": "Inscrybe",
+    "short_name": "Inscrybe",
+    "description": "Play Inscrybe with friends, or by yourself against bots.",
+    "lang": "en",
+    "start_url": "/play",
+    "scope": "/",
+    "display": "standalone",
+    "background_color": "#020a11",
+    "theme_color": "#000000",
+    "categories": ["games"],
+    "icons": [
+        { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+        { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+        { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    ]
+}
