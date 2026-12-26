@@ -1,9 +1,11 @@
 import { NextAuthConfig } from 'next-auth';
 import { adapter } from './adapter';
-import { getDiscordImage, provider } from './provider';
+import { getDiscordImage, googleProvider, provider } from './provider';
 import { DiscordProfile } from './types';
 import { saveAvatar } from '@/server/avatar';
 import { logger } from '@/server/logger';
+
+const { GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET } = process.env;
 
 export const authConfig: NextAuthConfig = {
     providers: [
@@ -11,6 +13,9 @@ export const authConfig: NextAuthConfig = {
             clientId: process.env.DISCORD_CLIENT_ID,
             clientSecret: process.env.DISCORD_CLIENT_SECRET,
         }),
+        ...GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET
+            ? [googleProvider({ clientId: GOOGLE_CLIENT_ID, clientSecret: GOOGLE_CLIENT_SECRET })]
+            : [],
     ],
     adapter,
     callbacks: {
@@ -30,11 +35,12 @@ export const authConfig: NextAuthConfig = {
         },
     },
     events: {
-        // Auth.js only saves the profile when the account is created, so keep the avatar current here
         signIn: async ({ user, account, profile }) => {
-            if (account?.provider !== 'discord' || !profile || !user.id) return;
+            if (!user.id) return;
             logger.event('user.signedIn', 'User signed in', { userId: user.id });
             logger.flush();
+            // Auth.js only saves the profile when the account is created, so keep the avatar current here
+            if (account?.provider !== 'discord' || !profile) return;
             await saveAvatar(user.id, getDiscordImage(profile as unknown as DiscordProfile));
         },
     },

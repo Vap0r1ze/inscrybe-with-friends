@@ -14,6 +14,8 @@ const schema = z.object({
     REDIS_URL: url,
     DISCORD_CLIENT_ID: str,
     DISCORD_CLIENT_SECRET: str,
+    GOOGLE_CLIENT_ID: str,
+    GOOGLE_CLIENT_SECRET: str,
     PUSHER_APP_ID: str,
     PUSHER_SECRET: str,
     NEXT_PUBLIC_PUSHER_KEY: str,

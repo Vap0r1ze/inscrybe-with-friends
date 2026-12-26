@@ -18,12 +18,12 @@ export default function DeleteAccount() {
             <div className={styles.logo} aria-hidden />
             <h1><Text size={16}>Delete Account</Text></h1>
         </Link>
-        <p><Text>Delete your Inscrybe account here, or in the game under Settings.</Text></p>
+        <p><Text>Delete your Inscrybe account here, or in the game under Account Settings, which opens from your picture at the top.</Text></p>
 
         <section className={styles.section}>
             <h2><Text size={12}>Deleted right away</Text></h2>
             <ul>
-                <li><Text>Your username, profile picture and link to Discord</Text></li>
+                <li><Text>Your name, profile picture and link to Discord or Google</Text></li>
                 <li><Text>All of your decks, and their share codes</Text></li>
                 <li><Text>Your open challenges. Games you are still playing are forfeited</Text></li>
             </ul>

@@ -6,8 +6,8 @@ type Visit = { page: string, referrer?: string, ref?: string };
 // Things that load pages but aren't people, link previews in chat apps included
 const BOTS = /bot\b|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|headless|lighthouse|curl|wget|python|node|axios/i;
 
-// Signing in leaves for Discord and comes back, so this isn't a new visit. Links in Discord itself send no referrer
-const SIGN_IN_HOST = 'discord.com';
+// Signing in leaves for these and comes back, so this isn't a new visit. Links in Discord itself send no referrer
+const SIGN_IN_HOSTS = ['discord.com', 'accounts.google.com'];
 
 const REF_LENGTH = 40;
 
@@ -29,7 +29,7 @@ export function getVisit({ url = '/', headers }: Pick<IncomingMessage, 'url' | '
     if (!agent || BOTS.test(agent)) return null;
 
     const referrer = getHost(headers.referer);
-    if (referrer === SIGN_IN_HOST || (referrer && referrer === getHost(`https://${headers.host}`))) return null;
+    if (referrer && [...SIGN_IN_HOSTS, getHost(`https://${headers.host}`)].includes(referrer)) return null;
 
     const { pathname, searchParams } = new URL(url, 'https://site');
     return {

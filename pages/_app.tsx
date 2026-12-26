@@ -10,6 +10,7 @@ import { Tooltip } from '@/components/ui/Tooltip';
 import * as Tone from 'tone';
 import { trpc } from '@/lib/trpc';
 import { isClient } from '@/lib/utils';
+import { PickName } from '@/components/account/PickName';
 import { Navbar } from '@/components/nav/Navbar';
 import { signInToPusher } from '@/lib/pusher';
 import { isGamePage, isPlayPage, isPublicPlayPage } from '@/lib/routes';
@@ -36,6 +37,14 @@ function PlayScreen({ pathname, children }: { pathname: string, children: ReactN
     useSignIn(mustSignIn);
 
     if (isPending || mustSignIn) return <div></div>;
+
+    // Google doesn't tell us a name, so players who come from there still need one
+    if (session && !session.user.name) {
+        return <div className={styles.screen} onClick={() => Tone.start()}>
+            <PickName />
+            <Filters />
+        </div>;
+    }
 
     if (isClient && session) signInToPusher();
 

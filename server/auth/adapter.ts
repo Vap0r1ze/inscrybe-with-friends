@@ -53,24 +53,23 @@ export const adapter: Adapter = {
         return;
     },
     async linkAccount(account) {
-        const pks = {
-            userId: account.userId,
-            provider: account.provider,
-        };
-        const token: PrismaJson.ConnectionToken = {
-            refresh_token: account.refresh_token!,
-            access_token: account.access_token!,
-            expires_at: account.expires_at!,
-            scope: account.scope!,
-        };
-        const meta = {
-            connectionId: account.providerAccountId,
-            token,
-        };
-        await prisma.connection.upsert({
-            where: { userId_provider: pks },
-            update: meta,
-            create: { ...pks, ...meta },
+        // Auth.js also calls this when someone who is signed in signs in with another account. One player has one account for now
+        if (await prisma.connection.count({ where: { userId: account.userId } }))
+            throw new Error('This player already signs in with another account');
+
+        await prisma.connection.create({
+            data: {
+                userId: account.userId,
+                provider: account.provider,
+                connectionId: account.providerAccountId,
+                // Only Discord's are of use to us
+                token: account.provider === 'discord' ? {
+                    refresh_token: account.refresh_token!,
+                    access_token: account.access_token!,
+                    expires_at: account.expires_at!,
+                    scope: account.scope!,
+                } : undefined,
+            },
         });
     },
     async unlinkAccount({ providerAccountId, provider }) {

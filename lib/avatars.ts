@@ -22,3 +22,9 @@ export async function readAvatar(file: File) {
     picture.close();
     return canvas.toDataURL('image/png');
 }
+
+export const STARTER_AVATARS = '/assets/avatars/';
+const starters = ['adder', 'bat', 'bullfrog', 'cat', 'elk', 'raven', 'stoat', 'wolfCub'];
+
+/** A picture for new players who don't bring one from Discord. */
+export const getStarterAvatar = () => `${STARTER_AVATARS}${starters[Math.floor(Math.random() * starters.length)]}.png`;

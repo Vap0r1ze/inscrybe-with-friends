@@ -1,0 +1,56 @@
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: 2em;
+    min-width: 0;
+}
+
+.row {
+    display: flex;
+    gap: 4em;
+}
+
+.box {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    height: 19em;
+    padding: 0 4em;
+    background: #fff;
+    border: 1em solid var(--flow);
+    box-sizing: border-box;
+}
+
+.box input {
+    all: unset;
+    flex: 1;
+    min-width: 0;
+    font-size: 12em;
+}
+
+.row .save {
+    width: 32em;
+    height: 16em;
+}
+
+/* The button under the field instead of beside it */
+.stacked {
+    gap: 6em;
+}
+
+.stacked .row {
+    flex-direction: column;
+    gap: 6em;
+}
+
+.stacked .box {
+    flex: none;
+    height: 22em;
+    padding: 0 6em;
+}
+
+.stacked .save {
+    width: auto;
+    height: var(--button-main);
+}

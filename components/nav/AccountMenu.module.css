@@ -1,10 +1,6 @@
-.account {
-    position: relative;
-    margin-top: 1em;
-}
-
 .user {
     all: unset;
+    margin-top: 1em;
     composes: clickable from '../../styles/cursors.module.css';
     display: flex;
     align-items: center;
@@ -21,44 +17,9 @@
     width: calc-size(max-content, round(up, size, 1em / 12));
 }
 
-/* Looks like the Tools menu, but lines up with the right edge */
-.menu {
-    position: absolute;
-    z-index: 10;
-    top: calc(100% + 1em);
-    right: 0;
-    /* Wider than the avatar alone, which would wrap the text on phones */
-    width: max-content;
-    display: flex;
-    flex-direction: column;
-    background: var(--ui);
-    border: solid var(--flow);
-    border-width: 1em 1em 2em;
-}
-
-.item {
-    all: unset;
-    composes: clickable from '../../styles/cursors.module.css';
-    display: flex;
-    align-items: center;
-    height: 14em;
-    padding: 0 4em;
-    color: var(--flow);
-}
-
-.item:hover,
-.item:focus-visible {
-    background: var(--flow);
-    color: var(--ui);
-}
-
 @media (max-width: 600px) {
     /* Phones show only the avatar (doubled class to beat Text's own display rule) */
     .user .userName {
         display: none;
-    }
-
-    .item {
-        height: var(--button-row);
     }
 }

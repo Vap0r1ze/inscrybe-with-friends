@@ -1,5 +1,6 @@
-import { OAuthConfig, OAuthUserConfig } from 'next-auth/providers';
+import { OAuthConfig, OAuthUserConfig, OIDCConfig } from 'next-auth/providers';
 import { DiscordProfile } from './types';
+import { getStarterAvatar } from '@/lib/avatars';
 
 export function getDiscordImage(profile: Pick<DiscordProfile, 'id' | 'avatar' | 'discriminator'>) {
     if (profile.avatar) {
@@ -30,6 +31,19 @@ export function provider<P extends DiscordProfile>(
                 image: getDiscordImage(profile),
             };
         },
+        options,
+    };
+}
+
+/** Google tells us only an ID for the player: no name, email or picture. They pick a name after their first sign-in. */
+export function googleProvider(options: { clientId: string, clientSecret: string }): OIDCConfig<{ sub: string }> {
+    return {
+        id: 'google',
+        name: 'Google',
+        type: 'oidc',
+        issuer: 'https://accounts.google.com',
+        authorization: { params: { scope: 'openid' } },
+        profile: ({ sub }) => ({ id: sub, name: '', image: getStarterAvatar() }),
         options,
     };
 }

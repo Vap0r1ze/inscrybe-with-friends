@@ -1,5 +1,6 @@
-import { isLocalDevelopment } from '@/lib/environment';
+import { hasGoogleSignIn, isLocalDevelopment } from '@/lib/environment';
 import { localUsers } from '@/lib/local-users';
+import { trpc } from '@/lib/trpc';
 import { signIn } from 'next-auth/react';
 import { useRouter } from 'next/router';
 import { useEffect, useState } from 'react';
@@ -9,22 +10,47 @@ import { Avatar } from '@/components/ui/Avatar';
 import { SignInError } from '@/components/SignInError';
 import { Box } from '@/components/ui/Box';
 import { Text } from '@/components/ui/Text';
+import { SignInOptions } from '@/components/SignInOptions';
+
+/** Where to go after signing in. Only pages of this site, because anyone can put something else in the link. */
+function getReturnPage(callbackUrl: unknown) {
+    if (typeof callbackUrl !== 'string') return '/play';
+    const { origin } = window.location;
+    try {
+        const url = new URL(callbackUrl, origin);
+        return url.origin === origin ? url.pathname + url.search : '/play';
+    } catch {
+        return '/play';
+    }
+}
 
 export default function SignIn() {
-    const [pendingUser, setPendingUser] = useState<string>();
-    const [error, setError] = useState<string>();
+    return isLocalDevelopment ? <LocalSignIn /> : <HostedSignIn />;
+}
 
+function HostedSignIn() {
     const router = useRouter();
-    // Auth.js comes back here when Discord sign-in fails. Starting over right away would trap players who cancelled
+    const { data: session, isPending } = trpc.user.getSession.useQuery(void 0, { refetchOnWindowFocus: false });
+    // Auth.js comes back here when sign-in fails. Starting over right away would trap players who cancelled
     const errorCode = typeof router.query.error === 'string' ? router.query.error : null;
 
     useEffect(() => {
-        if (isLocalDevelopment || !router.isReady || errorCode) return;
-        signIn('discord', { callbackUrl: '/auth/success' });
-    }, [router.isReady, errorCode]);
+        if (!router.isReady || errorCode || isPending) return;
+        const returnPage = getReturnPage(router.query.callbackUrl);
+        // Signing in again while signed in would mean adding a second account, which players can't do
+        if (session) window.location.replace(returnPage);
+        else if (!hasGoogleSignIn) signIn('discord', { callbackUrl: returnPage });
+    }, [router.isReady, router.query.callbackUrl, errorCode, isPending, session]);
 
     if (errorCode) return <SignInError code={errorCode} />;
-    if (!isLocalDevelopment) return null;
+    if (isPending || session || !hasGoogleSignIn) return null;
+    return <SignInOptions callbackUrl={typeof router.query.callbackUrl === 'string' ? router.query.callbackUrl : '/play'} />;
+}
+
+function LocalSignIn() {
+    const router = useRouter();
+    const [pendingUser, setPendingUser] = useState<string>();
+    const [error, setError] = useState<string>();
 
     const selectUser = async (userId: string) => {
         if (pendingUser) return;
@@ -47,7 +73,7 @@ export default function SignIn() {
             window.close();
             return;
         }
-        window.location.assign('/play');
+        window.location.assign(getReturnPage(router.query.callbackUrl));
     };
 
     return <main className={styles.page}>

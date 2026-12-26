@@ -1,0 +1,72 @@
+.page {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16em;
+    min-height: 100vh;
+    padding: 8em;
+}
+
+.options {
+    display: flex;
+    flex-direction: column;
+    gap: 6em;
+    width: 160em;
+    max-width: 100%;
+}
+
+.page .option {
+    justify-content: flex-start;
+    gap: 8em;
+    height: var(--button-main);
+    padding: 0 8em;
+}
+
+.page .google {
+    background: #fff;
+    border-color: #747775;
+}
+
+.page .discord {
+    background: var(--discord);
+    border-color: var(--discord-darker);
+    color: #fff;
+}
+
+.icon {
+    width: 12em;
+    height: 12em;
+}
+
+.note {
+    color: var(--ui-dark);
+    max-width: 180em;
+    text-align: center;
+    text-wrap: balance;
+}
+
+.link {
+    text-decoration: underline;
+}
+
+.panel {
+    width: 180em;
+    max-width: 100%;
+}
+
+.page h1 {
+    font-weight: normal;
+    font-size: 1em;
+}
+
+/* Phones: 2px per game pixel, like the play pages */
+@media (max-width: 600px) {
+    .page {
+        font-size: calc(2em / 3);
+    }
+
+    .page .option {
+        height: 27em;
+    }
+}

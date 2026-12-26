@@ -79,7 +79,7 @@ I use the free-tier of everthing listed here
 ├─ public/ - Assets
 ├─ scripts/ - The local dev server, screenshots, and bot tools
 ├─ server/ - Serverside code
-│  ├─ auth/ - Sign-in with Discord
+│  ├─ auth/ - Sign-in with Discord and Google
 │  ├─ redis/ - Redis scripts to do some operations in one request
 │  ├─ trpc/ - API endpoints
 │  ├─ bots.ts - Plays the bots' turns in online games

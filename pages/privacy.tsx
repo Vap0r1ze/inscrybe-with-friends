@@ -25,8 +25,10 @@ export default function Privacy() {
         <Section title="What we save">
             <ul>
                 <li><Text>From Discord when you sign in: your user ID, username, profile picture and the sign-in tokens Discord gives us.</Text></li>
+                <li><Text>From Google when you sign in: only an ID for your account. We don&apos;t ask for your name, email address or picture.</Text></li>
+                <li><Text>The name you pick for yourself.</Text></li>
                 <li><Text>From playing: your decks, your games and every move in them, and when they happened.</Text></li>
-                <li><Text>Logs of what happens on the site, like sign-ins, games and errors. They can include your player ID and username, and are kept for 30 days.</Text></li>
+                <li><Text>Logs of what happens on the site, like sign-ins, games and errors. They can include your player ID and name, and are kept for 30 days.</Text></li>
             </ul>
             <p><Text>Discord also tells us your email address, to check that it is verified. We don&apos;t save it.</Text></p>
         </Section>
@@ -37,7 +39,7 @@ export default function Privacy() {
 
         <Section title="Who can see it">
             <ul>
-                <li><Text>Other players can see your username, profile picture and games. Anyone with a game&apos;s link can watch it.</Text></li>
+                <li><Text>Other players can see your name, profile picture and games. Anyone with a game&apos;s link can watch it.</Text></li>
                 <li><Text>The companies that run the site for us handle the data it needs: Vercel (hosting), Neon and Upstash (databases), Pusher (live games) and Axiom (logs).</Text></li>
             </ul>
         </Section>
@@ -52,7 +54,7 @@ export default function Privacy() {
 
         <Section title="Deleting your data">
             <p><Text>
-                We keep your account until you delete it, in Settings or on the <Link className={styles.link} href="/delete-account">account deletion page</Link>.
+                We keep your account until you delete it, in Account Settings or on the <Link className={styles.link} href="/delete-account">account deletion page</Link>.
                 That page lists what is removed and what stays.
             </Text></p>
         </Section>

@@ -1,8 +1,6 @@
 import styles from './Settings.module.css';
 import { useState } from 'react';
 import Link from 'next/link';
-import { trpc } from '@/lib/trpc';
-import { DeleteAccountModal } from '../account/DeleteAccount';
 import { ScreenEffects, VolumeType, useReducedMotion, useScreenEffects, useSettingsStore } from '@/hooks/useSettings';
 import { triggerSound } from '@/hooks/useAudio';
 import { useMuffledMusic } from '@/hooks/useMusic';
@@ -21,8 +19,6 @@ const DISCORD_LINK = 'https://discord.gg/me2Me5ztMz';
 
 export function Settings() {
     const [open, setOpen] = useState(false);
-    const [deleting, setDeleting] = useState(false);
-    const { data: session } = trpc.user.getSession.useQuery(void 0, { refetchOnWindowFocus: false });
     useMuffledMusic(open);
 
     return <>
@@ -47,10 +43,8 @@ export function Settings() {
             <div className={styles.links}>
                 <Link className={styles.link} href="/privacy"><Text>Privacy Policy</Text></Link>
                 <Version className={styles.version} />
-                {session && <button className={styles.link} onClick={() => { setOpen(false); setDeleting(true); }}><Text>Delete Account</Text></button>}
             </div>
         </Modal>}
-        {deleting && <DeleteAccountModal onClose={() => setDeleting(false)} />}
     </>;
 }
 

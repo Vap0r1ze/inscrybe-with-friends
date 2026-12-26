@@ -6,6 +6,10 @@ const nextConfig = phase => ({
         domains: ['cdn.discordapp.com'],
     },
     reactStrictMode: true,
+    env: {
+        // Google sign-in is offered once its keys are set. Decided at build time, so a deployment made before that has to be redone
+        NEXT_PUBLIC_GOOGLE_SIGN_IN: process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET ? 'true' : '',
+    },
 
     // Next starts a helper process to check dynamic routes. On Windows it crashes
     // once the console that started the server is gone, and Next restarts it forever.

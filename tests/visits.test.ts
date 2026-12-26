@@ -22,7 +22,8 @@ describe('getVisit', () => {
     it.each([
         ['a prefetch', { 'sec-purpose': 'prefetch;prerender' }],
         ['a page opened from the site itself', { referer: 'https://example.com/play' }],
-        ['a return from sign-in', { referer: 'https://discord.com/' }],
+        ['a return from Discord sign-in', { referer: 'https://discord.com/' }],
+        ['a return from Google sign-in', { referer: 'https://accounts.google.com/' }],
         ['a link preview', { 'user-agent': 'Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)' }],
         ['a search engine', { 'user-agent': 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)' }],
     ])('skips %s', (_, headers) => {

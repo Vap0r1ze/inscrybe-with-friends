@@ -7,7 +7,7 @@ import { logger } from './logger';
 import { DELETED_PLAYER_NAME, newDeletedPlayerId } from '@/lib/deletedPlayers';
 
 /**
- * Deletes a player for good, with their decks and Discord details. Their challenges are cancelled and their live games
+ * Deletes a player for good, with their decks and sign-in details. Their challenges are cancelled and their live games
  * forfeited. Finished games stay, with a stand-in in their place, so the other players keep their history and replays.
  * Their sessions stop working, because the player those belong to is gone.
  */
@@ -34,7 +34,7 @@ export async function deleteAccount(user: { id: string, name: string }) {
             await tx.gamePlayer.updateMany({ where: { userId: user.id }, data: { userId: id, deckId: null } });
             await tx.game.updateMany({ where: { winnerId: user.id }, data: { winnerId: id } });
         }
-        // Takes their decks and Discord connection with it
+        // Takes their decks and connections with it
         await tx.user.delete({ where: { id: user.id } });
     });
     await Promise.all([kv.forgetUser(user.id), forgetAvatar(user.id)]);

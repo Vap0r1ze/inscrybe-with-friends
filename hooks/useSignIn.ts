@@ -1,10 +1,17 @@
 import { signIn } from 'next-auth/react';
 import { useEffect } from 'react';
-import { isLocalDevelopment } from '@/lib/environment';
+import { hasGoogleSignIn, isLocalDevelopment } from '@/lib/environment';
+
+function getSignInPage() {
+    return `/auth/signin?${new URLSearchParams({ callbackUrl: window.location.pathname + window.location.search })}`;
+}
+
+/** With only one way to sign in there is nothing to pick, so that goes straight to Discord. */
+const hasSignInPage = isLocalDevelopment || hasGoogleSignIn;
 
 /** Goes to sign-in, and comes back to this page after. */
 export function startSignIn() {
-    if (isLocalDevelopment) window.location.assign('/auth/signin');
+    if (hasSignInPage) window.location.assign(getSignInPage());
     else signIn('discord');
 }
 
@@ -12,7 +19,7 @@ export function startSignIn() {
 export function useSignIn(needed: boolean) {
     useEffect(() => {
         if (!needed) return;
-        if (isLocalDevelopment) window.location.replace('/auth/signin');
+        if (hasSignInPage) window.location.replace(getSignInPage());
         else signIn('discord');
     }, [needed]);
 }

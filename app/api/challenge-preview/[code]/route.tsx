@@ -1,9 +1,10 @@
+import { STARTER_AVATARS } from '@/lib/avatars';
 import { getAvatar } from '@/server/avatar';
 import { getChallengePreview } from '@/server/challenge-preview';
 import { readFile } from 'fs/promises';
 import { ImageResponse } from 'next/og';
 import { NextRequest } from 'next/server';
-import { join } from 'path';
+import { basename, join } from 'path';
 
 // Screen pixels per game pixel, as in public/previews/challenge.png
 const PX = 6;
@@ -13,6 +14,8 @@ const px = (n: number) => n * PX;
 async function loadAvatar(userId: string) {
     try {
         const url = await getAvatar(userId);
+        if (url?.startsWith(STARTER_AVATARS))
+            return `data:image/png;base64,${await readFile(join(process.cwd(), 'public/assets/avatars', basename(url)), 'base64')}`;
         if (!url?.startsWith('https://')) return null;
         // Animated avatars are GIFs, and Discord also serves their first frame as a PNG
         const response = await fetch(`${url.replace(/\.gif$/, '.png')}?size=256`, { signal: AbortSignal.timeout(3000) });

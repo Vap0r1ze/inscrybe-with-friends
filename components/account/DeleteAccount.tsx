@@ -24,6 +24,6 @@ export function DeleteAccountModal({ onClose }: { onClose: () => void }) {
         onConfirm={() => deletion.mutate()}
         onCancel={onClose}
     >
-        Your decks and Discord details will be deleted, and games you are still playing will be forfeited. This can&apos;t be undone.
+        Your decks and sign-in details will be deleted, and games you are still playing will be forfeited. This can&apos;t be undone.
     </ConfirmModal>;
 }
