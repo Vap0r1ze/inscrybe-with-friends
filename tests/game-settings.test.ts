@@ -66,8 +66,12 @@ describe('decks without restrictions', () => {
         expect(types(Array(201).fill('stoat'))).toEqual(['cards']);
     });
 
-    it('still refuses banned cards and made-up side decks', () => {
-        expect(types(['stoat', 'starvation'])).toEqual(['banned']);
+    it('allows banned cards', () => {
+        expect(types(['stoat', 'mothman', 'mothman'])).toEqual([]);
+    });
+
+    it('still refuses unknown cards and made-up side decks', () => {
+        expect(types(['stoat', 'notACard'])).toEqual(['banned']);
         expect(types(['stoat'], Array(10).fill('cat'))).toEqual(['side']);
     });
 });

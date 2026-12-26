@@ -11,7 +11,7 @@ export const zGameSettings = z.object({
     hammersPerTurn: z.union([z.literal(0), z.literal(1), z.literal(-1)]),
     starvation: z.boolean(),
     fairHand: z.boolean(),
-    /** Whether decks must follow their ruleset's size and rare limits */
+    /** Whether decks must follow their ruleset's size and rare limits, and leave out banned cards */
     deckRestrictions: z.boolean(),
 });
 export type GameSettings = z.infer<typeof zGameSettings>;

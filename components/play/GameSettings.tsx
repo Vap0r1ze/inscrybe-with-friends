@@ -25,7 +25,7 @@ export function GameSettingsButton() {
             <Setting name="hammersPerTurn" label="Hammers per turn" options={[[0, 'None'], [1, '1'], [-1, 'No limit']]} />
             <Setting name="starvation" label="Starvation" hint="Punishes running out of cards" options={[[true, 'On'], [false, 'Off']]} />
             <Setting name="fairHand" label="Fair hands" hint="Start with a playable card" options={[[true, 'On'], [false, 'Off']]} />
-            <Setting name="deckRestrictions" label="Deck restrictions" hint="Deck size and rare limits" options={[[true, 'On'], [false, 'Off']]} />
+            <Setting name="deckRestrictions" label="Deck restrictions" hint="Size, rares and banned cards" options={[[true, 'On'], [false, 'Off']]} />
             <div className={styles.actions}>
                 <Button className={styles.action} disabled={!changes.length} onClick={() => change(DEFAULT_GAME_SETTINGS)}><Text size={12}>Reset</Text></Button>
                 <Button className={classNames(styles.action, styles.picked)} onClick={() => setOpen(false)}><Text size={12}>Done</Text></Button>

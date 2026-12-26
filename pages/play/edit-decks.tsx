@@ -54,6 +54,7 @@ export default function EditDecks() {
     const [previewingSide, setPreviewingSide] = useState(false);
     const [sharing, setSharing] = useState(false);
     const [importing, setImporting] = useState(false);
+    const [showBanned, setShowBanned] = useState(false);
     const [deck, { addCard, removeCard, setSide, setDeck }] = useDeck({
         main: [],
         side: getSideDeckPrintIds(defaultSideDeck),
@@ -230,6 +231,13 @@ export default function EditDecks() {
     // Nothing to validate until a deck is selected
     const problems = useMemo(() => hasDeckSelected ? getDeckProblems(selectedRuleset, deck) : [], [hasDeckSelected, selectedRuleset, deck]);
     const invalidPrints = useMemo(() => new Set(problems.flatMap(p => 'printId' in p ? [p.printId] : [])), [problems]);
+    // Banned cards go first, so turning them on shows them right away
+    const { bannedIds, allIds } = useMemo(() => {
+        const prints = entries(rulesets[selectedRuleset].prints);
+        const bannedIds = prints.filter(([, print]) => print.banned).map(([id]) => id);
+        return { bannedIds, allIds: [...bannedIds, ...prints.filter(([, print]) => !print.banned).map(([id]) => id)] };
+    }, [selectedRuleset]);
+    const markedPrints = useMemo(() => new Set([...invalidPrints, ...bannedIds]), [invalidPrints, bannedIds]);
     const addedPrint = addedPrintId ? rulesets[selectedRuleset].prints[addedPrintId] : null;
 
     const sideEntries = entries(rulesets[selectedRuleset].sideDecks);
@@ -335,10 +343,19 @@ export default function EditDecks() {
                 <PrintList editable prints={deck.main} invalid={invalidPrints} onSelect={onDeckPrintSelect} ruleset={selectedRuleset} />
             </div>
             <div className={styles.prints}>
-                <div className={classNames(styles.narrowOnly, styles.printsHint)}>
-                    <Text size={10}>Tap a card to add it</Text>
-                </div>
-                <PrintList editable showNames counts={printCounts} invalid={invalidPrints} onSelect={onPrintSelect} ruleset={selectedRuleset} />
+                <Box className={styles.printsBar}>
+                    <Text size={10}>Banned cards</Text>
+                    <div className={styles.toggle}>
+                        {[false, true].map(value => <Button
+                            key={String(value)}
+                            className={classNames(styles.toggleOption, { [styles.toggled]: showBanned === value })}
+                            onClick={() => setShowBanned(value)}
+                        >
+                            <Text size={10}>{value ? 'On' : 'Off'}</Text>
+                        </Button>)}
+                    </div>
+                </Box>
+                <PrintList editable showNames prints={showBanned ? allIds : undefined} counts={printCounts} invalid={markedPrints} onSelect={onPrintSelect} ruleset={selectedRuleset} />
             </div>
             {addedPrint && <div className={styles.added} role="status">
                 <Text size={10}>Added {addedPrint.name}</Text>

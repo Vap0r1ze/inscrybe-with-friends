@@ -6,7 +6,7 @@ export type DeckProblem = {
     type: 'ruleset' | 'side' | 'cards' | 'rares';
     message: string;
 } | {
-    /** A card that can't be in decks at all, or that the deck has too many copies of. */
+    /** A card that is banned or doesn't exist, or that the deck has too many copies of. */
     type: 'banned' | 'copies';
     printId: string;
     message: string;
@@ -23,7 +23,8 @@ export function countRares(ruleset: string, cards: DeckCards) {
 
 /**
  * Everything that stops a deck from being played under its ruleset. Empty when the deck is valid.
- * `restricted` is off in games without deck restrictions, which skips the size and rare limits.
+ * `restricted` is off in games without deck restrictions, which skips the size and rare limits
+ * and allows banned cards.
  */
 export function getDeckProblems(ruleset: string, cards: DeckCards, restricted = true): DeckProblem[] {
     if (!isRulesetId(ruleset)) return [{ type: 'ruleset', message: 'This deck\'s ruleset doesn\'t exist anymore' }];
@@ -46,8 +47,10 @@ export function getDeckProblems(ruleset: string, cards: DeckCards, restricted = 
     for (const id of cards.main) copies.set(id, (copies.get(id) ?? 0) + 1);
     for (const [printId, count] of copies) {
         const print = Object.hasOwn(prints, printId) ? prints[printId] : null;
-        if (!print || print.banned)
-            problems.push({ type: 'banned', printId, message: `${print?.name ?? 'An unknown card'} can't be in decks` });
+        if (!print)
+            problems.push({ type: 'banned', printId, message: 'An unknown card can\'t be in decks' });
+        else if (print.banned && restricted)
+            problems.push({ type: 'banned', printId, message: `${print.name} is banned` });
         else if (print.rare && count > maxRareCopies)
             problems.push({ type: 'copies', printId, message: `Has ${count} copies of ${print.name} (max ${maxRareCopies})` });
     }

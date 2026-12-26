@@ -227,6 +227,33 @@
     overflow: auto;
 }
 
+/* Stays in view over the cards while they scroll */
+.prints .printsBar {
+    position: sticky;
+    top: -2em;
+    z-index: 3;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin: -2em 0 4em;
+}
+
+.toggle {
+    display: flex;
+    gap: 3em;
+}
+
+.toggle .toggleOption {
+    width: 24em;
+    height: var(--button-toolbar);
+}
+
+.toggle .toggled {
+    background: var(--flow);
+    color: var(--ui);
+}
+
 /* Narrow desktops: a 3-wide card list and icon-only actions, so the name box keeps room */
 @media (min-width: 1024px) and (max-width: 1359px) {
     .editor {
@@ -356,10 +383,6 @@
         height: 21em;
         padding: 0 8em;
         color: var(--flow);
-    }
-
-    .printsHint {
-        padding: 2em 2em 6em;
     }
 
     .prints {
