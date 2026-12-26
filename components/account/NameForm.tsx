@@ -39,6 +39,7 @@ export function NameForm({ name: savedName, label, button, stacked, className }:
             <div className={styles.box}>
                 <input
                     id={id}
+                    className={styles.input}
                     value={name}
                     maxLength={MAX_NAME_LENGTH}
                     autoComplete="off"
