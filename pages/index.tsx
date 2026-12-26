@@ -4,6 +4,9 @@ import { Text } from '@/components/ui/Text';
 import cursors from '@/styles/cursors.module.css';
 import Link from 'next/link';
 import classNames from 'classnames';
+import { useEffect } from 'react';
+import { useRouter } from 'next/router';
+import { useInstalledApp } from '@/hooks/useInstalledApp';
 
 const features = [
     { name: 'Build a deck', text: 'Pick your cards, and a side deck to back them up.' },
@@ -12,6 +15,13 @@ const features = [
 ];
 
 export default function Home() {
+    const router = useRouter();
+    const installed = useInstalledApp();
+    useEffect(() => {
+        if (installed) router.replace('/play');
+    }, [installed, router]);
+    if (installed) return null;
+
     return <main className={classNames(styles.home, styles.landing)}>
         <div className={styles.logo} role="img" aria-label="Inscrybe logo" />
         <div className={styles.title}>

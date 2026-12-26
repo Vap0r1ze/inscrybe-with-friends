@@ -1,15 +1,18 @@
 import { useState } from 'react';
 import { signOut } from 'next-auth/react';
 import { trpc } from '@/lib/trpc';
+import { useInstalledApp } from '@/hooks/useInstalledApp';
 import { ConfirmModal } from '../ui/ConfirmModal';
 
 /** Asks before deleting the signed-in player's account. */
 export function DeleteAccountModal({ onClose }: { onClose: () => void }) {
+    const installed = useInstalledApp();
     const [leaving, setLeaving] = useState(false);
     const deletion = trpc.user.delete.useMutation({
         onSuccess: () => {
             setLeaving(true);
-            signOut({ callbackUrl: '/' });
+            // The app has no home page, and its Play menu would go straight to sign-in
+            signOut({ callbackUrl: installed ? '/delete-account' : '/' });
         },
     });
 

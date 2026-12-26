@@ -12,6 +12,7 @@ import { Fullscreen } from './Fullscreen';
 import { Tools } from './Tools';
 import { Button } from '../inputs/Button';
 import { startSignIn } from '@/hooks/useSignIn';
+import { useHomeHref } from '@/hooks/useInstalledApp';
 import { useRouter } from 'next/router';
 import { isGamePage } from '@/lib/routes';
 
@@ -24,9 +25,10 @@ export function Navbar({ className }: NavbarProps) {
     });
     const user = session?.user;
     const router = useRouter();
+    const homeHref = useHomeHref();
 
     return <div className={classNames(styles.nav, className)}>
-        <Link href="/" className={styles.logo} aria-label="Home" />
+        <Link href={homeHref} className={styles.logo} aria-label="Home" />
         <Breadcrumbs />
         {router.pathname === '/play' && <Tools />}
         <div style={{ flex: 1 }} />

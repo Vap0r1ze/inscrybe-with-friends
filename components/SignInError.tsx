@@ -2,6 +2,7 @@ import styles from '@/pages/index.module.css';
 import classNames from 'classnames';
 import { useRouter } from 'next/router';
 import { AuthErrors } from '@/lib/constants';
+import { useInstalledApp } from '@/hooks/useInstalledApp';
 import { Button } from './inputs/Button';
 import { Text } from './ui/Text';
 
@@ -12,6 +13,7 @@ export interface SignInErrorProps {
 /** Laid out like the home page. */
 export function SignInError({ code }: SignInErrorProps) {
     const router = useRouter();
+    const installed = useInstalledApp();
     const message = code ? AuthErrors[code] : undefined;
 
     return <main className={classNames(styles.home, styles.signInError)}>
@@ -25,9 +27,10 @@ export function SignInError({ code }: SignInErrorProps) {
             <Button className={styles.back} onClick={() => router.push('/play')}>
                 <Text size={12}>Try Again</Text>
             </Button>
-            <Button className={styles.back} onClick={() => router.push('/')}>
+            {/* The app has no home page: its Play menu would only start sign-in again */}
+            {!installed && <Button className={styles.back} onClick={() => router.push('/')}>
                 <Text size={12}>Back to Home</Text>
-            </Button>
+            </Button>}
         </div>
     </main>;
 }

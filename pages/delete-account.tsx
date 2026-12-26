@@ -6,13 +6,15 @@ import { startSignIn } from '@/hooks/useSignIn';
 import { DeleteAccountModal } from '@/components/account/DeleteAccount';
 import { Button } from '@/components/inputs/Button';
 import { Text } from '@/components/ui/Text';
+import { useHomeHref } from '@/hooks/useInstalledApp';
 
 export default function DeleteAccount() {
+    const homeHref = useHomeHref();
     const { data: session, isPending } = trpc.user.getSession.useQuery();
     const [confirming, setConfirming] = useState(false);
 
     return <main className={styles.page}>
-        <Link href="/" className={styles.header}>
+        <Link href={homeHref} className={styles.header}>
             <div className={styles.logo} aria-hidden />
             <h1><Text size={16}>Delete Account</Text></h1>
         </Link>

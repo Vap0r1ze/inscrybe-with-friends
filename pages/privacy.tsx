@@ -2,6 +2,7 @@ import styles from './document.module.css';
 import Link from 'next/link';
 import { ReactNode } from 'react';
 import { Text } from '@/components/ui/Text';
+import { useHomeHref } from '@/hooks/useInstalledApp';
 
 const DISCORD_LINK = 'https://discord.gg/me2Me5ztMz';
 
@@ -13,8 +14,9 @@ function Section({ title, children }: { title: string, children: ReactNode }) {
 }
 
 export default function Privacy() {
+    const homeHref = useHomeHref();
     return <main className={styles.page}>
-        <Link href="/" className={styles.header}>
+        <Link href={homeHref} className={styles.header}>
             <div className={styles.logo} aria-hidden />
             <h1><Text size={16}>Privacy Policy</Text></h1>
         </Link>
