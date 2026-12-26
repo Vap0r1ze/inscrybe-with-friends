@@ -3,6 +3,18 @@
         "relation": ["delegate_permission/common.handle_all_urls"],
         "target": {
             "namespace": "android_app",
+            "package_name": "dev.vap.inscrybe",
+            "sha256_cert_fingerprints": [
+                "AE:62:A4:79:51:14:C9:7D:A3:82:F9:48:07:D1:5A:26:77:FC:A0:3F:C8:F5:13:D3:C3:E1:A9:3E:B7:4B:70:F0",
+                "01:AB:0B:24:D9:DF:09:CF:AE:B5:8B:F7:67:F4:CE:10:D9:91:A1:4B:22:CB:2D:F8:32:A3:B7:37:DD:00:E8:37",
+                "59:A1:51:0C:F8:33:90:12:EB:23:6F:34:31:2A:BC:F5:9B:F2:A5:34:8C:2A:A4:1B:4A:0F:4E:40:57:F6:7E:48"
+            ]
+        }
+    },
+    {
+        "relation": ["delegate_permission/common.handle_all_urls"],
+        "target": {
+            "namespace": "android_app",
             "package_name": "dev.vap.inscrybe.dev",
             "sha256_cert_fingerprints": [
                 "99:1A:21:64:F1:E5:61:81:FE:19:FB:16:2E:2F:F9:14:9A:61:51:90:3C:76:B8:BC:C4:96:F8:52:31:16:B2:B8"
