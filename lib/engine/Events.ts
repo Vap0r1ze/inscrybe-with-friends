@@ -19,8 +19,8 @@ type EventMap = {
     draw: { side: FightSide; card?: Card; source?: DeckType; idx?: number; starvation?: boolean };
     perish: { pos: FieldPos; cause: PerishCause };
     triggerAttack: { pos: FieldPos };
-    attack: { from: FieldPos; to: FieldPos; direct?: boolean; damage?: number };
-    shoot: { from: FieldPos; to: FieldPos; damage: number; hitsSubmerged?: boolean };
+    attack: { from: FieldPos; to: FieldPos; direct?: boolean; damage?: number; hitsSubmerged?: boolean };
+    shoot: { from: FieldPos; to: FieldPos; damage: number };
     play: { pos: FieldPos; card: Card; fromHand?: HandPos; transient?: boolean };
     mustPlay: { side: FightSide; card: number };
     transform: { pos: FieldPos; card: Card; };
@@ -88,7 +88,7 @@ export const eventSettlers: {
     shoot(fight, event) {
         const [toSide, toLane] = event.to;
         const target = fight.field[toSide][toLane];
-        if (!target || (target.state.flipped && !event.hitsSubmerged)) return;
+        if (!target) return;
         changeCard(fight.field[toSide], toLane, { health: Math.max(0, target.state.health - event.damage) });
     },
     play(fight, event) {

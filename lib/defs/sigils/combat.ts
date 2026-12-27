@@ -189,6 +189,7 @@ export const combatSigils = {
                     from: this.fieldPos,
                     to: event.from,
                     damage: 1,
+                    hitsSubmerged: true,
                 });
             },
         },

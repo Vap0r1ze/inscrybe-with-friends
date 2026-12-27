@@ -317,8 +317,8 @@ function settleEvents(tick: FightTick) {
             continue;
         };
 
-        // Attacks pass over a submerged card, so none of the effects of striking it should run
-        if (event.type === 'attack' && tick.fight.field[event.to[0]][event.to[1]]?.state.flipped) event.direct = true;
+        // Normal attacks pass over a submerged card, so none of the effects of striking it should run
+        if (event.type === 'attack' && !event.hitsSubmerged && tick.fight.field[event.to[0]][event.to[1]]?.state.flipped) event.direct = true;
 
         const targets = getTargets(tick.fight, event);
 

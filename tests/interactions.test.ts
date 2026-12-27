@@ -186,12 +186,20 @@ describe('Waterborne', () => {
         expect(s.hand('opposing')).toEqual([]);
     });
 
-    it('is not hit by Energy Gun while submerged', async () => {
+    it('is still hit by Energy Gun while submerged', async () => {
         const s = scenario({ field: { player: ['plasmaJimmy'], opposing: ['urayuli'] }, energy: { player: 1 } });
         s.at('opposing', 0)!.state.flipped = true;
         await s.act('player', { type: 'activate', lane: 0, sigil: 'activatedDealDamage' });
-        expect(s.eventsOfType('shoot')).toHaveLength(1);
-        expect(s.at('opposing', 0)!.state.health).toBe(7);
+        expect(s.at('opposing', 0)!.state.health).toBe(6);
+    });
+
+    it('is still hit by Sharp Quills when it strikes while submerged', async () => {
+        const s = scenario({ field: { player: ['grizzly'], opposing: ['urayuli'] } });
+        s.addSigils('opposing', 0, 'sharp');
+        s.at('player', 0)!.state.flipped = true;
+        await s.run({ type: 'attack', from: ['player', 0], to: ['opposing', 0], damage: 1 });
+        expect(s.at('player', 0)!.state.health).toBe(5);
+        expect(s.fight.points).toEqual({ player: 0, opposing: 0 });
     });
 
     it('is still hit by Detonator while submerged', async () => {
