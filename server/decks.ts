@@ -1,7 +1,7 @@
 import { TRPCError } from '@trpc/server';
 import { Prisma } from '@prisma/client';
 import { randomCode } from './codes';
-import { prisma } from './db';
+import { isUniqueError, prisma } from './db';
 import { DeckCards, SHARE_CODE_LENGTH } from '@/lib/engine/Deck';
 import { getDeckProblems } from '@/lib/defs/deckRules';
 import type { GameSettings } from '@/lib/gameSettings';
@@ -12,10 +12,6 @@ export async function findDeck(ownerId: string, deckId: string) {
     const cards = zDeckCards.safeParse(deck?.cards);
     if (!deck || !cards.success) return null;
     return { ...deck, cards: cards.data };
-}
-
-export function isUniqueError(error: unknown) {
-    return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
 }
 
 /** Gives the deck its share code, making one the first time. */

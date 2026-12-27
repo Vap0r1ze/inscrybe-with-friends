@@ -51,6 +51,8 @@ model Connection {
     createdAt    DateTime @default(now())
 
     @@id([userId, provider])
+    // One Discord or Google account belongs to one player
+    @@unique([provider, connectionId])
 }
 
 model Deck {

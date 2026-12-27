@@ -1,6 +1,6 @@
 import { protectedProcedure, router } from '@/server/trpc';
-import { prisma } from '../db';
-import { isUniqueError, shareDeck } from '../decks';
+import { isUniqueError, prisma } from '../db';
+import { shareDeck } from '../decks';
 import { logger } from '../logger';
 import { TRPCError } from '@trpc/server';
 import { z } from 'zod';

@@ -1,6 +1,6 @@
 import { Adapter, AdapterUser } from 'next-auth/adapters';
 import { redis } from '@/server/kv';
-import { prisma } from '@/server/db';
+import { isUniqueError, prisma } from '@/server/db';
 import { logger } from '@/server/logger';
 import { User } from '@prisma/client';
 
@@ -29,14 +29,11 @@ export const adapter: Adapter = {
         return null;
     },
     async getUserByAccount({ providerAccountId, provider }) {
-        const connection = await prisma.connection.findFirst({ where: { connectionId: providerAccountId, provider } });
-
-        if (!connection) return null;
-
-        const user = await prisma.user.findFirst({ where: { id: connection.userId } });
-        if (!user) return null;
-
-        return toAdapterUser(user);
+        const connection = await prisma.connection.findUnique({
+            where: { provider_connectionId: { provider, connectionId: providerAccountId } },
+            include: { user: true },
+        });
+        return connection && toAdapterUser(connection.user);
     },
     async updateUser({ id, ...user }) {
         if (id == null) throw new Error('Missing user ID');
@@ -70,6 +67,11 @@ export const adapter: Adapter = {
                     scope: account.scope!,
                 } : undefined,
             },
+        }).catch(async error => {
+            // Another first sign-in with the same account finished just before this one. Auth.js already made a player for
+            // this one too, which nobody could ever sign in to. The next try signs in to the other
+            if (isUniqueError(error)) await prisma.user.deleteMany({ where: { id: account.userId, connections: { none: {} } } });
+            throw error;
         });
     },
     async unlinkAccount({ providerAccountId, provider }) {
