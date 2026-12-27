@@ -94,7 +94,7 @@ export function randomDeck(ruleset: RulesetId, themes: readonly DeckTheme[], ran
  * `pnpm bots:train`.
  */
 export type CardRatings = Partial<Record<RulesetId, Record<string, Record<string, number>>>>;
-const ratings: CardRatings = cardRatings;
+const savedRatings: CardRatings = cardRatings;
 
 /** Copies of one common card in a drafted deck. Mox decks have few cards to choose from, so they repeat the good ones. */
 const DRAFT_COPIES: Record<DeckTheme, number> = { blood: 2, bone: 2, energy: 2, mox: 4 };
@@ -104,7 +104,7 @@ const DRAFT_COPIES: Record<DeckTheme, number> = { blood: 2, bone: 2, energy: 2, 
  * shifts each card's rating at random by about that much, so drafts differ: 0 always gives the same deck, apart from
  * the gem color of a mox deck.
  */
-export function draftDeck(ruleset: RulesetId, themes: readonly DeckTheme[], noise: number, rand: Rand): DeckCards {
+export function draftDeck(ruleset: RulesetId, themes: readonly DeckTheme[], noise: number, rand: Rand, ratings = savedRatings): DeckCards {
     const { sideCards, deckSideCard } = pickSideCards(themes, rand);
     const ranked = sideCards.map(({ theme, sideCard }) => {
         const rated = ratings[ruleset]?.[sideCard];

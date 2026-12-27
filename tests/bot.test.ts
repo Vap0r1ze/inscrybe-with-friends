@@ -5,6 +5,7 @@ import cardRatings from '@/lib/bot/card-ratings.json';
 import { guessHost, pickOne } from '@/lib/bot/guess';
 import { BOT_LEVELS, BotLevel, getLevelName, getLevelRank } from '@/lib/bot/levels';
 import { Player, playMatch } from '@/lib/bot/match';
+import { createPlanner } from '@/lib/bot/planner';
 import { WIN_SCORE, scoreFight, scoreTurnEnd } from '@/lib/bot/score';
 import { chooseMove } from '@/lib/bot/search';
 import { zBotSettings } from '@/lib/bot/settings';
@@ -47,6 +48,23 @@ async function countWins(a: Player, b: Player, games: number) {
     }
     return wins;
 }
+
+describe('createPlanner', () => {
+    it('beats the easy bot', async () => {
+        // It remembers its plan, so every game needs a new one
+        let wins = 0;
+        for (let i = 0; i < 20; i++) {
+            const seed = `planner-${i >> 1}`;
+            const deck = randomDeck('imfComp', [pickOne(DECK_THEMES, randGen(seed))], randGen(seed));
+            const planner = createPlanner({ depth: 6, width: 2 });
+            const seat = i % 2 ? 'opposing' : 'player';
+            const players = seat === 'player' ? { player: planner, opposing: bot('easy') } : { player: bot('easy'), opposing: planner };
+            const { winner } = await playMatch({ player: deck, opposing: deck }, players, seed);
+            if (winner === seat) wins++;
+        }
+        expect(wins).toBeGreaterThanOrEqual(12);
+    });
+});
 
 describe('guessHost', () => {
     it('makes up a game that looks the same from the bot\'s seat', async () => {

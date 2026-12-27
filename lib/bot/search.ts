@@ -25,9 +25,17 @@ export interface BotSettings {
     weights?: ScoreWeights;
 }
 
+/** A move in a line, the game it was made in, and the one before it. */
+export interface Step {
+    move: PlayerMessage;
+    from: FightHost;
+    prev: Step | null;
+}
+
 /** One way to play out a turn. */
-interface Line {
+export interface Line {
     first: PlayerMessage;
+    last: Step;
     end: FightHost;
     tried: TriedMoves | null;
     score: number;
@@ -39,7 +47,7 @@ const isBell = (move: PlayerMessage) => move.type === 'action' && move.action.ty
 const isOddMistake = (move: PlayerMessage) => isBell(move) || move.type === 'action' && move.action.type === 'hammer';
 
 /** Whether two cards are the same apart from their uid. */
-function isSameCard(a: Card | null, b: Card | null): boolean {
+export function isSameCard(a: Card | null, b: Card | null): boolean {
     if (a === b) return true;
     if (!a || !b || a.print !== b.print) return false;
     const [s, t] = [a.state, b.state];
@@ -94,7 +102,7 @@ function getBoardKey({ fight }: FightHost): number {
 }
 
 /** Whether two games only differ in how they came about, and in what `side` can't see. */
-function isSameBoard({ fight: a }: FightHost, { fight: b }: FightHost, side: FightSide): boolean {
+export function isSameBoard({ fight: a }: Pick<FightHost, 'fight'>, { fight: b }: Pick<FightHost, 'fight'>, side: FightSide): boolean {
     const getMustPlay = ({ mustPlay, hands }: typeof a) => mustPlay[side] == null ? null : hands[side][mustPlay[side]].print;
     return FIGHT_SIDES.every(s => a.field[s].every((card, lane) => isSameCard(card, b.field[s][lane])))
         && hasSameCards(a.hands[side], b.hands[side])
@@ -108,23 +116,23 @@ function isSameBoard({ fight: a }: FightHost, { fight: b }: FightHost, side: Fig
  * Plays out one side's turn in many ways, keeping only the most promising lines after each move (a beam search).
  * Every line it returns goes up to the end of the turn, or of the game. Best first.
  */
-function searchTurn(root: FightHost, side: FightSide, { depth, width, weights }: BotSettings, tried: TriedMoves | null = null): Line[] {
-    type Step = Omit<Line, 'first'> & { first: PlayerMessage | null };
+export function searchTurn(root: FightHost, side: FightSide, { depth, width, weights }: BotSettings, tried: TriedMoves | null = null): Line[] {
+    type Unfinished = Omit<Line, 'first' | 'last'> & { first: PlayerMessage | null; last: Step | null };
     const lines: Line[] = [];
     // By key, which leaves few boards to compare each one with
     const seen = new Map<number, FightHost[]>();
-    let steps: Step[] = [{ first: null, end: root, tried, score: 0 }];
+    let steps: Unfinished[] = [{ first: null, last: null, end: root, tried, score: 0 }];
 
     for (let moves = 0; steps.length; moves++) {
         const next: Line[] = [];
-        for (const { first, end, tried } of steps) {
+        for (const { first, last, end, tried } of steps) {
             const isPlacing = end.fight.mustPlay[side] != null;
             // Out of moves to plan: ring the bell, but not between a sacrifice and the card it was for
             const mustStop = moves >= depth && !isPlacing && !end.fight.waitingFor && end.fight.turn.phase === 'play';
             for (const move of mustStop ? [BELL] : getUsefulMoves(end, side)) {
                 const [after, nextTried] = tryMoveOnce(end, side, move, tried);
                 if (!after) continue;
-                const line = { first: first ?? move, end: after, tried: nextTried };
+                const line = { first: first ?? move, last: { move, from: end, prev: last }, end: after, tried: nextTried };
                 if (getLoser(after.fight) || getMover(after) !== side) {
                     lines.push({ ...line, score: scoreTurnEnd(after.fight, side, weights) });
                     continue;
