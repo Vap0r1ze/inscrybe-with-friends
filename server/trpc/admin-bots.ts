@@ -8,6 +8,7 @@ import { shareDeck } from '../decks';
 import { isUploadedAvatar } from '@/lib/avatars';
 import { DECK_THEMES, DeckTheme, draftDeck, randomDeck } from '@/lib/bot/decks';
 import { getDraftNoise } from '@/lib/bot/levels';
+import type { BotSettings } from '@/lib/bot/search';
 import { zBotSettings } from '@/lib/bot/settings';
 import { RULESET_IDS, isRulesetId } from '@/lib/defs/prints';
 import { MAX_DECKS } from '@/lib/engine/Deck';
@@ -24,6 +25,22 @@ function nextDeckName(themes: DeckTheme[], taken: string[]) {
     }
 }
 
+/** The themes a deck was drafted with, going by its name. Empty for decks that weren't drafted. */
+function getDeckThemes(name: string) {
+    const words = name.split(' ');
+    return DECK_THEMES.filter(theme => words.includes(upperFirst(theme)));
+}
+
+/** Picks cards the way a bot of this level drafts them. */
+function draftCards({ ruleset, settings }: { ruleset: string, settings: BotSettings }, themes: DeckTheme[]) {
+    if (!isRulesetId(ruleset)) throw new TRPCError({ code: 'NOT_FOUND', message: 'This bot\'s ruleset doesn\'t exist' });
+    const noise = getDraftNoise(settings);
+    const cards = noise == null
+        ? randomDeck(ruleset, themes, Math.random)
+        : draftDeck(ruleset, themes, noise, Math.random);
+    return { ruleset, cards };
+}
+
 export const adminBotRouter = router({
     list: adminProcedure
         .query(async () => {
@@ -38,7 +55,7 @@ export const adminBotRouter = router({
                 enabled,
                 ruleset,
                 settings,
-                decks: user.decks.map(({ id, name, cards }) => ({ id, name, cards })),
+                decks: user.decks.map(({ id, name, cards }) => ({ id, name, cards, themes: getDeckThemes(name) })),
             }));
         }),
     // Changes a bot, or adds one when there's no id. Bots are turned off instead of deleted, to keep their games
@@ -80,16 +97,25 @@ export const adminBotRouter = router({
             // Without repeats, and always in the same order
             const themes = DECK_THEMES.filter(theme => input.themes.includes(theme));
             const bot = await prisma.bot.findFirst({ where: { userId: id }, include: { user: { select: { decks: true } } } });
-            if (!bot || !isRulesetId(bot.ruleset)) throw new TRPCError({ code: 'NOT_FOUND', message: 'This bot doesn\'t exist' });
+            if (!bot) throw new TRPCError({ code: 'NOT_FOUND', message: 'This bot doesn\'t exist' });
             const { decks } = bot.user;
             if (decks.length >= MAX_DECKS) throw new TRPCError({ code: 'FORBIDDEN', message: `Bots can only have up to ${MAX_DECKS} decks` });
 
-            const noise = getDraftNoise(bot.settings);
-            const cards = noise == null
-                ? randomDeck(bot.ruleset, themes, Math.random)
-                : draftDeck(bot.ruleset, themes, noise, Math.random);
             const name = nextDeckName(themes, decks.map(deck => deck.name));
-            await prisma.deck.create({ data: { name, ruleset: bot.ruleset, cards, ownerId: id } });
+            await prisma.deck.create({ data: { name, ...draftCards(bot, themes), ownerId: id } });
+        }),
+    // Swaps a drafted deck's cards for new ones of the same themes, keeping its name and share code
+    redraftDeck: adminProcedure
+        .input(z.object({ deckId: z.string() }))
+        .mutation(async ({ input }) => {
+            const deck = await prisma.deck.findFirst({
+                where: { id: input.deckId, owner: { bot: { isNot: null } } },
+                include: { owner: { select: { bot: true } } },
+            });
+            if (!deck?.owner.bot) throw new TRPCError({ code: 'NOT_FOUND', message: 'This deck doesn\'t exist' });
+            const themes = getDeckThemes(deck.name);
+            if (!themes.length) throw new TRPCError({ code: 'BAD_REQUEST', message: 'This deck wasn\'t drafted' });
+            await prisma.deck.update({ where: { id: deck.id }, data: { ...draftCards(deck.owner.bot, themes), updatedAt: new Date() } });
         }),
     shareDeck: adminProcedure
         .input(z.object({ deckId: z.string() }))

@@ -138,6 +138,7 @@ function BotEditor({ bot, onSaved, onDecksChanged }: {
             <Text>{deck.name}</Text>
             <span className={styles.group}>
                 <CopyCodeButton deckId={deck.id} />
+                {!!deck.themes.length && <RedraftButton deckId={deck.id} onRedrafted={onDecksChanged} />}
                 <Button className={styles.button} onClick={() => deleteDeck.mutate({ deckId: deck.id })} disabled={deleteDeck.isPending}>
                     <Text>Delete</Text>
                 </Button>
@@ -219,6 +220,17 @@ function CopyCodeButton({ deckId }: { deckId: string }) {
         {share.error && <Text className={styles.error}>{share.error.message}</Text>}
         <Button className={styles.icon} title="Copy share code" onClick={() => share.mutate({ deckId })} disabled={share.isPending}>
             <Sprite sheet={Spritesheets.icons} name="clipboard" />
+        </Button>
+    </>;
+}
+
+/** Gives a deck new cards of the same types. Its name stays, so the button says when it's done. */
+function RedraftButton({ deckId, onRedrafted }: { deckId: string, onRedrafted: () => void }) {
+    const redraft = trpc.adminBots.redraftDeck.useMutation({ onSuccess: onRedrafted });
+    return <>
+        {redraft.error && <Text className={styles.error}>{redraft.error.message}</Text>}
+        <Button className={styles.button} onClick={() => redraft.mutate({ deckId })} disabled={redraft.isPending}>
+            <Text>{redraft.isSuccess ? 'Redrafted' : 'Redraft'}</Text>
         </Button>
     </>;
 }
