@@ -6,7 +6,7 @@ import { TRPCError } from '@trpc/server';
 import { z } from 'zod';
 import { RULESET_IDS, isRulesetId } from '@/lib/defs/prints';
 import { DeckCards, MAX_DECKS, SHARE_CODE_LENGTH } from '@/lib/engine/Deck';
-import { zDeckCards } from '@/lib/online/z';
+import { zDeckCards, zSavedDeckCards } from '@/lib/online/z';
 
 const zShareCode = z.string().regex(/^[A-Z0-9]+$/).length(SHARE_CODE_LENGTH);
 
@@ -67,7 +67,7 @@ export const deckRouter = router({
             id: z.string().optional(),
             name: z.string(),
             ruleset: z.enum(RULESET_IDS),
-            cards: zDeckCards,
+            cards: zSavedDeckCards,
         }))
         .mutation(async ({ ctx, input }) => {
             const ownerId = ctx.session.user.id;

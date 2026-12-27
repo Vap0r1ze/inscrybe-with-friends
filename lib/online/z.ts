@@ -36,6 +36,20 @@ export const zDeckCards = z.object({
     side: z.array(z.string()),
 }) satisfies z.ZodType<DeckCards>;
 
+const MAX_SAVED_CARDS = 200;
+const MAX_PRINT_ID_LENGTH = 100;
+const MAX_SACS = 20;
+
+const zShortArray = <T extends z.ZodTypeAny>(item: T, max: number, message: string) =>
+    z.custom<z.input<T>[]>(value => Array.isArray(value) && value.length <= max, message).pipe(z.array(item));
+
+const zSavedCards = zShortArray(z.string().max(MAX_PRINT_ID_LENGTH), MAX_SAVED_CARDS, `Decks can have up to ${MAX_SAVED_CARDS} cards`);
+
+export const zSavedDeckCards = z.object({
+    main: zSavedCards,
+    side: zSavedCards,
+}) satisfies z.ZodType<DeckCards>;
+
 export const zFightSide = z.union([z.literal('player'), z.literal('opposing')]) satisfies z.ZodType<FightSide>;
 
 export const zFightSides = z.object({
@@ -76,7 +90,7 @@ export const zAction = z.union([
         type: z.literal('play'),
         card: z.number(),
         lane: z.number(),
-        sacs: z.array(z.number()).optional(),
+        sacs: zShortArray(z.number(), MAX_SACS, 'Too many sacrifices').optional(),
     }),
     z.object({
         type: z.literal('activate'),
