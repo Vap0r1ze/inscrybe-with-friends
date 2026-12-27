@@ -54,7 +54,7 @@ export default function Play() {
             <Box className={styles.panel}>
                 <Text size={16}>New Game</Text>
                 <Text size={12}>Your deck</Text>
-                <DeckPicker decks={decks} empty="Make a deck in Edit Decks first" />
+                <DeckPicker decks={decks} />
                 <GameSettingsButton />
                 <Button
                     className={styles.challenge}

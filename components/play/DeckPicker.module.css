@@ -81,7 +81,14 @@
 }
 
 .empty {
+    grid-column: 1 / -1;
     color: var(--ui-dark);
+}
+
+.link {
+    composes: clickable from '../../styles/cursors.module.css';
+    color: var(--flow);
+    text-decoration: underline;
 }
 
 .problem {

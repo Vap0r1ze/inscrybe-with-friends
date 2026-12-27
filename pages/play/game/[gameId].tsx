@@ -285,7 +285,7 @@ function AcceptRematch({ code, ruleset, settings, lastDeckId }: { code: string; 
     return <>
         <ChangedSettings settings={settings} />
         <Text size={12}>Your deck</Text>
-        <DeckPicker decks={decks} empty="No decks for these rules" />
+        <DeckPicker decks={decks} filtered />
         <DeckProblems problems={problems} />
         <Button
             className={styles.primary}

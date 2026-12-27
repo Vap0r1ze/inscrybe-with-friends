@@ -170,7 +170,7 @@ function Accept({ code, from, me, ruleset, settings, onWatch }: {
         <Versus left={from} right={me} />
         <ChangedSettings settings={settings} />
         <Text size={12}>Your deck</Text>
-        <DeckPicker decks={decks} empty="No decks for these rules" />
+        <DeckPicker decks={decks} filtered />
         <DeckProblems problems={problems} />
         <Button
             className={styles.primary}

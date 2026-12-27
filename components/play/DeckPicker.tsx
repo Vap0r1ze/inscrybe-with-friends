@@ -1,5 +1,6 @@
 import styles from './DeckPicker.module.css';
 import classNames from 'classnames';
+import Link from 'next/link';
 import { Button } from '@/components/inputs/Button';
 import { Text } from '@/components/ui/Text';
 import type { useDeckPick } from '@/hooks/useDeckPick';
@@ -7,11 +8,11 @@ import type { useDeckPick } from '@/hooks/useDeckPick';
 interface DeckPickerProps {
     /** From useDeckPick */
     decks: ReturnType<typeof useDeckPick>;
-    /** Shown when there are no decks to pick from */
-    empty: string;
+    /** Only decks for some rules are offered, so you may have others */
+    filtered?: boolean;
 }
 /** Your decks as tiles, to pick the one you'll play with. */
-export function DeckPicker({ decks: { decks, deckId, pick, isFetched }, empty }: DeckPickerProps) {
+export function DeckPicker({ decks: { decks, deckId, pick, isFetched }, filtered }: DeckPickerProps) {
     return <div className={styles.decks}>
         {decks.map(deck => (
             <Button
@@ -25,7 +26,10 @@ export function DeckPicker({ decks: { decks, deckId, pick, isFetched }, empty }:
                 <Text className={styles.name}>{deck.name}</Text>
             </Button>
         ))}
-        {isFetched && !decks.length && <Text size={12} className={styles.empty}>{empty}</Text>}
+        {isFetched && !decks.length && <Text size={12} className={styles.empty}>
+            {filtered && 'No decks for these rules.\n'}
+            <Link className={styles.link} href="/play/edit-decks">Make a deck in Edit Decks</Link> first
+        </Text>}
     </div>;
 }
 
