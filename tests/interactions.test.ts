@@ -185,4 +185,21 @@ describe('Waterborne', () => {
         expect(s.at('player', 0)!.state.health).toBe(6);
         expect(s.hand('opposing')).toEqual([]);
     });
+
+    it('is not hit by Energy Gun while submerged', async () => {
+        const s = scenario({ field: { player: ['plasmaJimmy'], opposing: ['urayuli'] }, energy: { player: 1 } });
+        s.at('opposing', 0)!.state.flipped = true;
+        await s.act('player', { type: 'activate', lane: 0, sigil: 'activatedDealDamage' });
+        expect(s.eventsOfType('shoot')).toHaveLength(1);
+        expect(s.at('opposing', 0)!.state.health).toBe(7);
+    });
+
+    it('is still hit by Detonator while submerged', async () => {
+        const s = scenario({ field: { player: ['wolf', 'explodeBot', 'urayuli'], opposing: [null, 'wolf'] } });
+        for (const card of [s.at('player', 0), s.at('player', 2), s.at('opposing', 1)]) card!.state.flipped = true;
+        await s.act('player', { type: 'hammer', lane: 1 });
+        expect(s.printAt('player', 0)).toBeNull(); // Wolf is 3/2
+        expect(s.at('player', 2)!.state.health).toBe(2);
+        expect(s.printAt('opposing', 1)).toBeNull();
+    });
 });

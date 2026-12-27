@@ -94,16 +94,19 @@ export const deathSigils = {
                     from: event.pos,
                     to: [side, lane - 1],
                     damage,
+                    hitsSubmerged: true,
                 });
                 this.prependEvent('shoot', {
                     from: event.pos,
                     to: opposing,
                     damage,
+                    hitsSubmerged: true,
                 });
                 this.prependEvent('shoot', {
                     from: event.pos,
                     to: [side, lane + 1],
                     damage,
+                    hitsSubmerged: true,
                 });
             },
         },
