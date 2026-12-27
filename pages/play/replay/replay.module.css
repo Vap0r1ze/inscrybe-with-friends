@@ -1,6 +1,8 @@
 .page {
     /* Whole game pixels, like the client in it */
     height: round(down, 100%, 1em);
+    /* The dark edge of a lost candle in the timeline hangs past the bottom, which would make the page scroll */
+    overflow: clip;
     background: var(--flow);
     display: flex;
     flex-direction: column;
