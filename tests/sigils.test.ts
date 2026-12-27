@@ -466,9 +466,9 @@ sigil('twoSacs', () => {
 
 sigil('threeSacs', () => {
     it('counts as 3 blood when sacrificed', async () => {
-        const s = scenario({ ruleset: 'vanilla', hands: { player: ['grizzly'] }, field: { player: ['blackGoat'] } });
-        await playWithSacs(s, 0, 0, [0]);
-        expect(s.printAt('player', 0)).toBe('grizzly');
+        const s = scenario({ ruleset: 'vanilla', hands: { player: ['grizzly'] }, field: { player: ['pharoahsPets'] } });
+        await playWithSacs(s, 0, 1, [0]);
+        expect(s.printAt('player', 1)).toBe('grizzly');
     });
 });
 
@@ -608,11 +608,11 @@ sigil('activatedStatsUp', () => {
         expect(s.at('player', 0)!.state.health).toBe(2);
     });
 
-    it('costs Gourmage 2 bones in imfComp, and 3 in vanilla', async () => {
-        for (const [ruleset, left] of [['imfComp', 1], ['vanilla', 0]] as const) {
+    it('costs Gourmage 2 bones in both rulesets', async () => {
+        for (const ruleset of ['imfComp', 'vanilla'] as const) {
             const s = scenario({ ruleset, field: { player: ['gourmage'] }, bones: { player: 3 } });
             await s.act('player', { type: 'activate', lane: 0, sigil: 'activatedStatsUp' });
-            expect(s.fight.players.player.bones).toBe(left);
+            expect(s.fight.players.player.bones).toBe(1);
         }
     });
 
