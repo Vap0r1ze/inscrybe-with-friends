@@ -1,6 +1,6 @@
 import { availableParallelism } from 'node:os';
 import { fork } from 'node:child_process';
-import { rm } from 'node:fs/promises';
+import { rmSync } from 'node:fs';
 import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
@@ -25,26 +25,60 @@ async function bundleScript(): Promise<string> {
 }
 
 /**
- * Runs the calling script once per processor core and collects what each run returns. Resolves to null inside those
- * runs, which should then do nothing more.
+ * Starts the calling script on every processor core. Each copy waits here and does `work` on the tasks it's handed, and
+ * gets null, so it should then do nothing more. The script itself gets a function that has a list of tasks done and
+ * resolves to their results, in the same order. Use it as often as needed: the copies keep running in between, since
+ * Node plays the first hundred or so games on each of them at half speed.
  */
-export async function inParallel<T>(work: (worker: number, workers: number) => Promise<T>): Promise<T[] | null> {
+export async function inParallel<Task, Result>(work: (task: Task) => Promise<Result>): Promise<((tasks: Task[]) => Promise<Result[]>) | null> {
     if (process.send) {
-        // Disconnecting before a big result is fully sent would lose it
-        process.send(await work(Number(process.env.WORKER), Number(process.env.WORKERS)), undefined, undefined, () => process.disconnect());
+        process.on('message', async (tasks: Task[]) => {
+            const results: Result[] = [];
+            for (const task of tasks) results.push(await work(task));
+            process.send!(results);
+        });
         return null;
     }
+
     const script = await bundleScript();
-    const workers = availableParallelism();
-    return await Promise.all(Array.from({ length: workers }, (_, i) => new Promise<T>((resolve, reject) => {
-        const child = fork(script, process.argv.slice(2), {
-            env: { ...process.env, WORKER: String(i), WORKERS: String(workers) },
-            // Not the ones that load tsx
-            execArgv: [],
-        });
-        child.once('message', message => resolve(message as T));
-        child.once('error', reject);
-        // Does nothing if the result came first
-        child.once('close', code => reject(new Error(`A worker stopped with code ${code} and no result`)));
-    }))).finally(() => rm(script, { force: true }));
+    process.once('exit', () => rmSync(script, { force: true }));
+    const workers = Array.from({ length: availableParallelism() }, () => {
+        // Without tsx's options, which would load it in every worker. Threads in one process are a little slower.
+        const worker = fork(script, process.argv.slice(2), { execArgv: [], serialization: 'advanced' });
+        worker.unref();
+        worker.channel!.unref();
+        return worker;
+    });
+
+    return async tasks => {
+        const results: Result[] = [];
+        let next = 0;
+        await Promise.all(workers.map(worker => new Promise<void>((resolve, reject) => {
+            let first = 0;
+            const giveTasks = () => {
+                first = next;
+                // Fewer and fewer at once, so that all workers finish at about the same time
+                next += Math.ceil((tasks.length - next) / workers.length / 10);
+                if (first < next) worker.send(tasks.slice(first, next));
+                else stop(resolve);
+            };
+            const onClose = (code: number | null) => stop(() => reject(new Error(`A worker stopped with code ${code}`)));
+            const onResults = (done: Result[]) => {
+                for (const [i, result] of done.entries()) results[first + i] = result;
+                giveTasks();
+            };
+            const stop = (settle: () => void) => {
+                worker.off('message', onResults).off('close', onClose);
+                // Lets the script end while its workers wait for more
+                worker.unref();
+                worker.channel?.unref();
+                settle();
+            };
+            worker.on('message', onResults).on('close', onClose);
+            worker.ref();
+            worker.channel!.ref();
+            giveTasks();
+        })));
+        return results;
+    };
 }

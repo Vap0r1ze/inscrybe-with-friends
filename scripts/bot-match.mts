@@ -10,8 +10,6 @@ import { chooseMove } from '../lib/bot/search';
 import { getLegalMoves } from '../lib/engine/moves';
 import { inParallel } from './parallel.mjs';
 
-interface Tally { wins: number; losses: number; draws: number; times: number[] }
-
 const [nameA, nameB, gamesArg = '200', seed = '1'] = process.argv.slice(2);
 
 function getPlayer(name: string, times?: number[]): Player {
@@ -25,25 +23,20 @@ function getPlayer(name: string, times?: number[]): Player {
     };
 }
 
-async function play(first: number, step: number, games: number): Promise<Tally> {
-    const tally: Tally = { wins: 0, losses: 0, draws: 0, times: [] };
-    const a = getPlayer(nameA, tally.times);
+async function play(game: number) {
+    const times: number[] = [];
+    const a = getPlayer(nameA, times);
     const b = getPlayer(nameB);
-    for (let game = first; game < games; game += step) {
-        const gameSeed = `${seed}:${game >> 1}`;
-        const rand = seedRandom(`${gameSeed}:deck`);
-        const deck = randomDeck('imfComp', [pickOne(DECK_THEMES, rand)], rand);
-        const seat = game % 2 ? 'opposing' : 'player';
-        const { winner } = await playMatch(
-            { player: deck, opposing: deck },
-            seat === 'player' ? { player: a, opposing: b } : { player: b, opposing: a },
-            gameSeed,
-        );
-        if (!winner) tally.draws++;
-        else if (winner === seat) tally.wins++;
-        else tally.losses++;
-    }
-    return tally;
+    const gameSeed = `${seed}:${game >> 1}`;
+    const rand = seedRandom(`${gameSeed}:deck`);
+    const deck = randomDeck('imfComp', [pickOne(DECK_THEMES, rand)], rand);
+    const seat = game % 2 ? 'opposing' : 'player';
+    const { winner } = await playMatch(
+        { player: deck, opposing: deck },
+        seat === 'player' ? { player: a, opposing: b } : { player: b, opposing: a },
+        gameSeed,
+    );
+    return { outcome: !winner ? 'draw' : winner === seat ? 'win' : 'loss', times };
 }
 
 const games = Number(gamesArg);
@@ -51,11 +44,12 @@ const games = Number(gamesArg);
 getPlayer(nameA);
 getPlayer(nameB);
 
-const tallies = await inParallel((worker, workers) => play(worker, workers, games));
-if (tallies) {
-    const sum = (key: 'wins' | 'losses' | 'draws') => tallies.reduce((total, tally) => total + tally[key], 0);
-    const times = tallies.flatMap(tally => tally.times).sort((a, b) => a - b);
+const playAll = await inParallel(play);
+if (playAll) {
+    const results = await playAll(Array.from({ length: games }, (_, game) => game));
+    const count = (outcome: string) => results.filter(result => result.outcome === outcome).length;
+    const times = results.flatMap(result => result.times).sort((a, b) => a - b);
     const at = (part: number) => Math.round(times[Math.min(times.length - 1, Math.floor(times.length * part))] ?? 0);
-    console.log(`${nameA} beat ${nameB} in ${sum('wins')} of ${games} games (${sum('losses')} lost, ${sum('draws')} unfinished)`);
+    console.log(`${nameA} beat ${nameB} in ${count('win')} of ${games} games (${count('loss')} lost, ${count('draw')} unfinished)`);
     if (times.length) console.log(`${nameA} took ${at(0.5)} ms per move, ${at(0.95)} ms at the 95th percentile, ${at(1)} ms at most`);
 }

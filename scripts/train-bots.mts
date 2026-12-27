@@ -42,27 +42,23 @@ const play = (decks: Record<FightSide, DeckCards>, seed: string) => (
     playMatch(decks, { player: newPlayer(), opposing: newPlayer() }, seed, RULESET)
 );
 
-// Each round's workers start afresh, so they draft with the ratings the round before it saved
-const makeDeck = (round: number, theme: DeckTheme, rand: Rand) => round
-    ? draftDeck(RULESET, [theme], DRAFT_NOISE, rand)
+const makeDeck = (theme: DeckTheme, rand: Rand, ratings: Ratings | null) => ratings
+    ? draftDeck(RULESET, [theme], DRAFT_NOISE, rand, { [RULESET]: ratings })
     : randomDeck(RULESET, [theme], rand);
 
-const playRound = (round: number) => inParallel(async (worker, workers) => {
-    const entries: Entry[] = [];
-    for (let game = worker; game < games; game += workers) {
-        const seed = `train:${round}:${game}`;
-        const rand = seedRandom(`${seed}:decks`);
-        const [first, second] = [pickOne(DECK_THEMES, rand), pickOne(DECK_THEMES, rand)];
-        const decks = { player: makeDeck(round, first, rand), opposing: makeDeck(round, second, rand) };
-        const { winner } = await play(decks, seed);
-        if (!winner) continue;
-        entries.push(
-            { side: decks.player.side[0], cards: decks.player.main, against: decks.opposing.side[0], won: winner === 'player' },
-            { side: decks.opposing.side[0], cards: decks.opposing.main, against: decks.player.side[0], won: winner === 'opposing' },
-        );
-    }
-    return entries;
-});
+/** Plays one game of a round, with decks drafted by `ratings` or random ones without. */
+async function playRound({ round, game, ratings }: { round: number; game: number; ratings: Ratings | null }): Promise<Entry[]> {
+    const seed = `train:${round}:${game}`;
+    const rand = seedRandom(`${seed}:decks`);
+    const [first, second] = [pickOne(DECK_THEMES, rand), pickOne(DECK_THEMES, rand)];
+    const decks = { player: makeDeck(first, rand, ratings), opposing: makeDeck(second, rand, ratings) };
+    const { winner } = await play(decks, seed);
+    if (!winner) return [];
+    return [
+        { side: decks.player.side[0], cards: decks.player.main, against: decks.opposing.side[0], won: winner === 'player' },
+        { side: decks.opposing.side[0], cards: decks.opposing.main, against: decks.player.side[0], won: winner === 'opposing' },
+    ];
+}
 
 const getWinRate = (entries: Entry[]) => entries.filter(entry => entry.won).length / entries.length;
 
@@ -84,14 +80,13 @@ function saveRatings(ratings: Ratings) {
 const sortRatings = (rated: (readonly [string, number])[]) => fromEntries(rated.sort((a, b) => b[1] - a[1]));
 
 async function rateAll() {
-    let ratings: Ratings = {};
-    // Workers only play the round they were started for
-    for (let round = Number(process.env.ROUND ?? 0); round < rounds; round++) {
-        process.env.ROUND = String(round);
-        const results = await playRound(round);
-        if (!results) return;
+    const playAll = await inParallel(playRound);
+    if (!playAll) return;
 
-        const entries = results.flat();
+    let ratings: Ratings = {};
+    for (let round = 0; round < rounds; round++) {
+        const drafted = round ? ratings : null;
+        const entries = (await playAll(Array.from({ length: games }, (_, game) => ({ round, game, ratings: drafted })))).flat();
         console.log(`Round ${round + 1} of ${rounds}`);
         ratings = fromEntries(DECK_THEMES.flatMap(theme => THEME_SIDE_CARDS[theme].map(side => {
             const mine = entries.filter(entry => entry.side === side);
@@ -131,45 +126,44 @@ async function rateNamed(ids: string[]) {
         return;
     }
 
-    const results = await inParallel(async (worker, workers) => {
-        const tallies: Record<'with' | 'without', Tally>[] = [];
-        for (const { id, theme, side } of pairs) {
-            const tally = {
-                with: { games: 0, wins: 0, copies: 0, others: 0 },
-                without: { games: 0, wins: 0, copies: 0, others: 0 },
-            };
-            for (let game = worker; game < NAMED_GAMES; game += workers) {
-                // Both decks of a pair meet the same opponent, with the same luck
-                const seed = `card:${id}:${side}:${game >> 1}`;
-                const kind = game % 2 ? 'without' : 'with';
-                const rand = seedRandom(`${seed}:decks`);
-                const against = draftDeck(RULESET, [pickOne(DECK_THEMES, rand)], DRAFT_NOISE, rand);
-                const forced = { [RULESET]: { ...old, [side]: { ...old[side], [id]: kind === 'with' ? Infinity : -Infinity } } };
-                let deck: DeckCards;
-                do deck = draftDeck(RULESET, [theme], DRAFT_NOISE, rand, forced);
-                while (deck.side[0] !== side);
+    const playAll = await inParallel(async ({ pair, game }: { pair: number; game: number }) => {
+        const { id, theme, side } = pairs[pair];
+        // Both decks of a pair meet the same opponent, with the same luck
+        const seed = `card:${id}:${side}:${game >> 1}`;
+        const kind: 'with' | 'without' = game % 2 ? 'without' : 'with';
+        const rand = seedRandom(`${seed}:decks`);
+        const against = draftDeck(RULESET, [pickOne(DECK_THEMES, rand)], DRAFT_NOISE, rand);
+        const forced = { [RULESET]: { ...old, [side]: { ...old[side], [id]: kind === 'with' ? Infinity : -Infinity } } };
+        let deck: DeckCards;
+        do deck = draftDeck(RULESET, [theme], DRAFT_NOISE, rand, forced);
+        while (deck.side[0] !== side);
 
-                const seat: FightSide = (game >> 1) % 2 ? 'player' : 'opposing';
-                const { winner } = await play(seat === 'player' ? { player: deck, opposing: against } : { player: against, opposing: deck }, seed);
-                if (!winner) continue;
-                const group = tally[kind];
-                group.games++;
-                if (winner === seat) group.wins++;
-                for (const card of deck.main) {
-                    if (card === id) group.copies++;
-                    else group.others += old[side]?.[card] ?? 0;
-                }
-            }
-            tallies.push(tally);
-        }
-        return tallies;
+        const seat: FightSide = (game >> 1) % 2 ? 'player' : 'opposing';
+        const { winner } = await play(seat === 'player' ? { player: deck, opposing: against } : { player: against, opposing: deck }, seed);
+        return winner && { pair, kind, cards: deck.main, won: winner === seat };
     });
-    if (!results) return;
+    if (!playAll) return;
+
+    const tallies: Record<'with' | 'without', Tally>[] = pairs.map(() => ({
+        with: { games: 0, wins: 0, copies: 0, others: 0 },
+        without: { games: 0, wins: 0, copies: 0, others: 0 },
+    }));
+    const results = await playAll(pairs.flatMap((_, pair) => Array.from({ length: NAMED_GAMES }, (__, game) => ({ pair, game }))));
+    for (const result of results) {
+        if (!result) continue;
+        const { id, side } = pairs[result.pair];
+        const tally = tallies[result.pair][result.kind];
+        tally.games++;
+        if (result.won) tally.wins++;
+        for (const card of result.cards) {
+            if (card === id) tally.copies++;
+            else tally.others += old[side]?.[card] ?? 0;
+        }
+    }
 
     const ratings: Ratings = { ...old };
     for (const [i, { id, theme, side }] of pairs.entries()) {
-        const total = (kind: 'with' | 'without', key: keyof Tally) => sum(results.map(tallies => tallies[i][kind][key]));
-        const perGame = (kind: 'with' | 'without', key: keyof Tally) => total(kind, key) / total(kind, 'games');
+        const perGame = (kind: 'with' | 'without', key: keyof Tally) => tallies[i][kind][key] / tallies[i][kind].games;
         const copies = perGame('with', 'copies');
         // What the card adds is on top of the cards it takes the place of
         const gain = perGame('with', 'wins') - perGame('without', 'wins');
