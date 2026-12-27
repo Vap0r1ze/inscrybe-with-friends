@@ -25,8 +25,10 @@ export default function Home() {
     return <main className={classNames(styles.home, styles.landing)}>
         <div className={styles.logo} role="img" aria-label="Inscrybe logo" />
         <div className={styles.title}>
-            <h1><Text size={24}>Inscrybe</Text></h1>
-            <Text size={14} className={styles.subtitle}>w/ Friends</Text>
+            <h1>
+                <Text size={24}>Inscrybe</Text>{' '}
+                <Text size={14} className={styles.subtitle}>A multiplayer Inscryption fangame</Text>
+            </h1>
         </div>
         <p className={styles.intro}>
             <Text size={12}>Play Inscryption&apos;s card battles online with friends, or by yourself against bots. Free in your browser.</Text>

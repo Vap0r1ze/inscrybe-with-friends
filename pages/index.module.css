@@ -20,16 +20,16 @@
 }
 
 .title {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4em;
-    max-width: 200em;
+    max-width: 260em;
     text-align: center;
     text-wrap: balance;
 }
 
 .title h1 {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4em;
     font-weight: normal;
     font-size: 1em;
 }
