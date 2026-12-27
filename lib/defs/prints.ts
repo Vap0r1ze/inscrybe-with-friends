@@ -68,7 +68,7 @@ const RULESETS = {
                 power: 0,
                 health: 1,
                 cost: { type: 'blood', amount: 1 },
-                sigils: ['threeSacs'],
+                sigils: ['twoSacs'],
             },
             bloodhound: {
                 name: 'Bloodhound',

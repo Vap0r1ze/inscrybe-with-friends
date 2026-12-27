@@ -147,7 +147,7 @@ export function handleAction(tick: FightTick, side: FightSide, action: Action): 
                 const sacsAmount = sacBloods.reduce((a, b) => a + b, 0);
                 if (sacsAmount < amount) throw createSacError();
                 // Picking stops once the cost is covered, so some card has to be the one that covered it.
-                // A Squirrel then a Black Goat is fine for 3 blood, though the Goat alone would do.
+                // A Squirrel then a Black Goat is fine for 2 blood, though the Goat alone would do.
                 if (sacsAmount - Math.max(...sacBloods) >= amount)
                     throw FightError.create(ErrorType.InvalidAction, 'You cannot sacrifice more than the required amount');
                 if (getRoomOnSac(tick.fight.field[side], sacs) === 0)

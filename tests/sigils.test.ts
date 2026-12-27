@@ -466,7 +466,7 @@ sigil('twoSacs', () => {
 
 sigil('threeSacs', () => {
     it('counts as 3 blood when sacrificed', async () => {
-        const s = scenario({ hands: { player: ['grizzly'] }, field: { player: ['blackGoat'] } });
+        const s = scenario({ ruleset: 'vanilla', hands: { player: ['grizzly'] }, field: { player: ['blackGoat'] } });
         await playWithSacs(s, 0, 0, [0]);
         expect(s.printAt('player', 0)).toBe('grizzly');
     });

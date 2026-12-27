@@ -42,10 +42,10 @@ describe('sacrifices', () => {
     });
 
     it('can overshoot with the card that covers the cost, like the board allows', async () => {
-        const s = scenario({ field: { player: ['squirrel', 'blackGoat'] }, hands: { player: ['grizzly'] } });
+        const s = scenario({ field: { player: ['squirrel', 'blackGoat'] }, hands: { player: ['wolf'] } });
         await s.act('player', { type: 'play', card: 0, lane: 0, sacs: [0, 1] });
         await s.act('player', { type: 'play', card: 0, lane: 0 });
-        expect(s.printAt('player', 0)).toBe('grizzly');
+        expect(s.printAt('player', 0)).toBe('wolf');
     });
 });
 
