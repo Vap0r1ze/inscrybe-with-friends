@@ -1,6 +1,7 @@
 // Rates every card by how much more often decks win for each copy of it, and saves that for drafting bot decks:
-//   pnpm bots:train [games per round] [rounds]
-//   pnpm bots:train <card> [more cards]
+//   pnpm bots:train [ruleset] [games per round] [rounds]
+//   pnpm bots:train [ruleset] <card> [more cards]
+// The ruleset is an id like vanilla, or imfComp when it's left out.
 // The first round plays random decks. Later ones play decks drafted with the ratings so far, since a card that's good
 // among random ones can be worse than what a drafted deck would hold instead.
 // Run it again after changing cards, sigils or how bots think. If only a card or two changed, name them (by id, like
@@ -14,7 +15,7 @@ import { CardRatings, DECK_THEMES, DeckTheme, THEME_SIDE_CARDS, draftDeck, getTh
 import { Rand, pickOne } from '../lib/bot/guess';
 import { playMatch } from '../lib/bot/match';
 import { createPlanner } from '../lib/bot/planner';
-import { rulesets } from '../lib/defs/prints';
+import { RulesetId, isRulesetId, rulesets } from '../lib/defs/prints';
 import { DeckCards } from '../lib/engine/Deck';
 import { FightSide } from '../lib/engine/Fight';
 import { fromEntries } from '../lib/utils';
@@ -25,9 +26,9 @@ const { groupBy, mapValues, mean, sum } = lodash;
 interface Entry { side: string; cards: string[]; against: string; won: boolean }
 type Ratings = Record<string, Record<string, number>>;
 
-const RULESET = 'imfComp';
 const OUT = new URL('../lib/bot/card-ratings.json', import.meta.url);
 const args = process.argv.slice(2);
+const RULESET: RulesetId = args.length && isRulesetId(args[0]) ? args.shift() as RulesetId : 'imfComp';
 /** Cards to rate on their own, or none to rate them all. */
 const named = args.some(arg => !Number(arg)) ? args : [];
 const [games = 8000, rounds = 5] = named.length ? [] : args.map(Number);

@@ -13,20 +13,21 @@ import { readAvatar } from '@/lib/avatars';
 import { DECK_THEMES, DeckTheme } from '@/lib/bot/decks';
 import { BOT_LEVELS, BotLevel, getLevelName } from '@/lib/bot/levels';
 import type { BotSettings } from '@/lib/bot/search';
-import { RULESET_IDS, isRulesetId } from '@/lib/defs/prints';
+import { RULESET_IDS, RulesetId, isRulesetId, rulesets } from '@/lib/defs/prints';
 import { Spritesheets } from '@/lib/spritesheets';
 import { RouterOutputs, trpc } from '@/lib/trpc';
 import { upperFirst } from '@/lib/utils';
 
 type Bot = RouterOutputs['adminBots']['list'][number];
-type Draft = Pick<Bot, 'name' | 'enabled' | 'settings' | 'ruleset'> & {
+type Draft = Pick<Bot, 'name' | 'enabled' | 'settings'> & {
     id?: string;
     image?: string;
     /** A newly picked avatar that isn't saved yet. */
     avatar?: string;
 };
 
-const NEW_BOT: Draft = { name: '', enabled: false, settings: BOT_LEVELS.normal, ruleset: RULESET_IDS[0] };
+const NEW_BOT: Draft = { name: '', enabled: false, settings: BOT_LEVELS.normal };
+const RULESETS = RULESET_IDS.map((id): [string, string] => [id, rulesets[id].name]);
 
 export default function Bots() {
     const bots = trpc.adminBots.list.useQuery(void 0, { refetchOnWindowFocus: false, retry: false });
@@ -74,6 +75,8 @@ function BotEditor({ bot, onSaved, onDecksChanged }: {
 }) {
     const saved: Draft = bot ?? NEW_BOT;
     const [draft, setDraft] = useState(saved);
+    // Which ruleset's decks are shown, and drafted
+    const [ruleset, setRuleset] = useState<RulesetId>(RULESET_IDS[0]);
     const [themes, setThemes] = useState<DeckTheme[]>([]);
     const change = (changes: Partial<Draft>) => setDraft(draft => ({ ...draft, ...changes }));
     const setting = <K extends keyof BotSettings>(key: K) => (value: BotSettings[K]) => change({ settings: { ...draft.settings, [key]: value } });
@@ -90,20 +93,18 @@ function BotEditor({ bot, onSaved, onDecksChanged }: {
     const deleteDeck = trpc.adminBots.deleteDeck.useMutation({ onSuccess: onDecksChanged });
     const error = save.error ?? draftDeck.error ?? deleteDeck.error;
 
-    const { name, enabled, settings, ruleset, avatar } = draft;
-    const isDirty = !bot || !!avatar || (['name', 'enabled', 'settings', 'ruleset'] as const)
+    const { name, enabled, settings, avatar } = draft;
+    const isDirty = !bot || !!avatar || (['name', 'enabled', 'settings'] as const)
         .some(key => JSON.stringify(draft[key]) !== JSON.stringify(saved[key]));
     const level = getLevelName(settings);
     const levels = Object.keys(BOT_LEVELS).map((id): [string, string] => [id, upperFirst(id)]);
 
-    const onSave = () => {
-        if (isRulesetId(ruleset)) save.mutate({ id: bot?.id, name, enabled, settings, ruleset, avatar });
-    };
+    const decks = bot?.decks.filter(deck => deck.ruleset === ruleset) ?? [];
 
     return <Box className={classNames(styles.panel, styles.editor)}>
         <div className={styles.row}>
             <Text size={16}>{bot ? bot.name : 'New Bot'}</Text>
-            <Button className={classNames(styles.button, styles.dark)} onClick={onSave} disabled={!isDirty || !name.trim() || save.isPending}>
+            <Button className={classNames(styles.button, styles.dark)} onClick={() => save.mutate({ id: bot?.id, name, enabled, settings, avatar })} disabled={!isDirty || !name.trim() || save.isPending}>
                 <Text>{bot && !isDirty ? 'Saved' : 'Save'}</Text>
             </Button>
         </div>
@@ -133,9 +134,12 @@ function BotEditor({ bot, onSaved, onDecksChanged }: {
             </Button>
         </div>
 
-        <Text size={12}>Decks</Text>
+        <div className={styles.row}>
+            <Text size={12}>Decks</Text>
+            {bot && <Select options={RULESETS} value={ruleset} onSelect={id => isRulesetId(id) && setRuleset(id)} />}
+        </div>
         {!bot && <Text className={styles.muted}>Save the bot to draft decks for it</Text>}
-        {bot?.decks.map(deck => <div key={deck.id} className={styles.row}>
+        {decks.map(deck => <div key={deck.id} className={styles.row}>
             <Text>{deck.name}</Text>
             <span className={styles.group}>
                 <CopyCodeButton deckId={deck.id} />
@@ -145,7 +149,7 @@ function BotEditor({ bot, onSaved, onDecksChanged }: {
                 </Button>
             </span>
         </div>)}
-        {bot && !bot.decks.length && <Text className={styles.error}>Needs a deck before anyone can play it</Text>}
+        {bot && !decks.length && <Text className={styles.error}>Needs a deck before anyone can play it with {rulesets[ruleset].name} decks</Text>}
         {bot && <><div className={styles.row}>
             <Text>Deck types</Text>
             <span className={styles.group}>
@@ -160,7 +164,7 @@ function BotEditor({ bot, onSaved, onDecksChanged }: {
                 ))}
             </span>
         </div>
-        <Button className={styles.button} onClick={() => draftDeck.mutate({ id: bot.id, themes })} disabled={!themes.length || draftDeck.isPending}>
+        <Button className={styles.button} onClick={() => draftDeck.mutate({ id: bot.id, ruleset, themes })} disabled={!themes.length || draftDeck.isPending}>
             <Text>{themes.length > 1 ? 'Draft Mixed Deck' : 'Draft Deck'}</Text>
         </Button></>}
         {error && <Text className={styles.error}>{error.message}</Text>}

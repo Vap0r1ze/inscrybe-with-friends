@@ -12,7 +12,7 @@ import { zBotSettings } from '@/lib/bot/settings';
 import { chooseMove } from '@/lib/bot/search';
 import { getSeatView } from '@/lib/bot/view';
 import { getDeckProblems } from '@/lib/defs/deckRules';
-import { isRulesetId } from '@/lib/defs/prints';
+import { RulesetId, isRulesetId, rulesets } from '@/lib/defs/prints';
 import { FightSide, getMover } from '@/lib/engine/Fight';
 import type { GameSettings } from '@/lib/gameSettings';
 import { zDeckCards } from '@/lib/online/z';
@@ -63,8 +63,16 @@ export function startBotTurn(gameId: string) {
         .finally(() => logger.flush()));
 }
 
+/** The decks a bot can play in this ruleset. */
+export function getBotDecks<D extends { ruleset: string, cards: unknown }>(decks: D[], ruleset: RulesetId) {
+    return decks.filter(deck => {
+        const cards = zDeckCards.safeParse(deck.cards);
+        return deck.ruleset === ruleset && cards.success && !getDeckProblems(ruleset, cards.data).length;
+    });
+}
+
 /**
- * Starts a game against a bot, with one of its decks. The game's seed picks the deck and who goes first, except in
+ * Starts a game against a bot, with one of its decks for your deck's ruleset. The game's seed picks the deck and who goes first, except in
  * a rematch: that keeps the bot's deck, if it still has it, and passes the side it plays.
  * If the bot goes first, it waits for the player's page to ask for its turn.
  */
@@ -80,14 +88,11 @@ export async function startBotGame(
         include: { user: { include: { decks: { orderBy: { id: 'asc' } } } } },
     });
     if (!bot) throw new TRPCError({ code: 'NOT_FOUND', message: 'This bot isn\'t available' });
-    if (deck.ruleset !== bot.ruleset || !isRulesetId(bot.ruleset))
-        throw new TRPCError({ code: 'BAD_REQUEST', message: 'Your deck is for a different ruleset' });
+    const { ruleset } = deck;
+    if (!isRulesetId(ruleset)) throw new TRPCError({ code: 'BAD_REQUEST', message: 'Your deck\'s ruleset doesn\'t exist' });
 
-    const botDecks = bot.user.decks.filter(({ ruleset, cards }) => {
-        const parsed = zDeckCards.safeParse(cards);
-        return ruleset === bot.ruleset && parsed.success && !getDeckProblems(ruleset, parsed.data).length;
-    });
-    if (!botDecks.length) throw new TRPCError({ code: 'BAD_REQUEST', message: 'This bot has no deck to play' });
+    const botDecks = getBotDecks(bot.user.decks, ruleset);
+    if (!botDecks.length) throw new TRPCError({ code: 'BAD_REQUEST', message: `This bot has no ${rulesets[ruleset].name} deck to play` });
 
     const gameId = randomUUID();
     const rand = seedRandom(`${gameSeed(gameId)}:setup`);
@@ -96,7 +101,7 @@ export async function startBotGame(
     await createGame(
         side === 'player' ? { player: botId, opposing: userId } : { player: userId, opposing: botId },
         side === 'player' ? { player: botDeck, opposing: deck } : { player: deck, opposing: botDeck },
-        bot.ruleset,
+        ruleset,
         { userId },
         { gameId, settings, bot: { side, settings: zBotSettings.parse(bot.settings) } },
     );

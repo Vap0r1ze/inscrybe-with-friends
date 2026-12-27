@@ -1,14 +1,16 @@
 // Checks how good drafted bot decks are: how often they, and random decks of the same theme, beat random decks.
-//   pnpm bots:decks [games per theme] [noise]
+//   pnpm bots:decks [ruleset] [games per theme] [noise]
 import { seedRandom } from '../lib/seedRandom';
 import { DECK_THEMES, DeckTheme, draftDeck, randomDeck } from '../lib/bot/decks';
+import { RulesetId, isRulesetId } from '../lib/defs/prints';
 import { pickOne } from '../lib/bot/guess';
 import { Player, playMatch } from '../lib/bot/match';
 import { chooseMove } from '../lib/bot/search';
 import { inParallel } from './parallel.mjs';
 
-const RULESET = 'imfComp';
-const [games = 200, noise = 0] = process.argv.slice(2).map(Number);
+const args = process.argv.slice(2);
+const RULESET: RulesetId = args.length && isRulesetId(args[0]) ? args.shift() as RulesetId : 'imfComp';
+const [games = 200, noise = 0] = args.map(Number);
 
 const player: Player = (view, rand) => chooseMove(view, { depth: 8, width: 3, guesses: 1, reply: false, temperature: 0 }, rand);
 

@@ -9,16 +9,18 @@ import { DECK_THEMES, DeckTheme, draftDeck, randomDeck } from '@/lib/bot/decks';
 import { getDraftNoise } from '@/lib/bot/levels';
 import type { BotSettings } from '@/lib/bot/search';
 import { zBotSettings } from '@/lib/bot/settings';
-import { RULESET_IDS, isRulesetId } from '@/lib/defs/prints';
+import { RULESET_IDS, RulesetId, isRulesetId, rulesets } from '@/lib/defs/prints';
 import { MAX_DECKS } from '@/lib/engine/Deck';
 import { upperFirst } from '@/lib/utils';
 
 // Discord's default avatars, so bots look like anyone else without a picture
 const AVATARS = 6;
 
-/** The first free name like "Blood 1" or "Blood Bone 1", since deck names are unique per owner. */
-function nextDeckName(themes: DeckTheme[], taken: string[]) {
-    const label = themes.map(upperFirst).join(' ');
+/** The first free name like "Blood 1" or "Vanilla Blood Bone 1", since deck names are unique per owner. */
+function nextDeckName(ruleset: RulesetId, themes: DeckTheme[], taken: string[]) {
+    const words = themes.map(upperFirst);
+    if (ruleset !== RULESET_IDS[0]) words.unshift(rulesets[ruleset].name);
+    const label = words.join(' ');
     for (let i = 1; ; i++) {
         const name = `${label} ${i}`;
         if (!taken.includes(name)) return name;
@@ -32,8 +34,7 @@ function getDeckThemes(name: string) {
 }
 
 /** Picks cards the way a bot of this level drafts them. */
-function draftCards({ ruleset, settings }: { ruleset: string, settings: BotSettings }, themes: DeckTheme[]) {
-    if (!isRulesetId(ruleset)) throw new TRPCError({ code: 'NOT_FOUND', message: 'This bot\'s ruleset doesn\'t exist' });
+function draftCards({ settings }: { settings: BotSettings }, ruleset: RulesetId, themes: DeckTheme[]) {
     const noise = getDraftNoise(settings);
     const cards = noise == null
         ? randomDeck(ruleset, themes, Math.random)
@@ -48,14 +49,13 @@ export const adminBotRouter = router({
                 include: { user: { select: { name: true, image: true, decks: { orderBy: { createdAt: 'asc' } } } } },
                 orderBy: { user: { createdAt: 'asc' } },
             });
-            return bots.map(({ userId, enabled, ruleset, settings, user }) => ({
+            return bots.map(({ userId, enabled, settings, user }) => ({
                 id: userId,
                 name: user.name,
                 image: user.image,
                 enabled,
-                ruleset,
                 settings,
-                decks: user.decks.map(({ id, name, cards }) => ({ id, name, cards, themes: getDeckThemes(name) })),
+                decks: user.decks.map(({ id, name, ruleset, cards }) => ({ id, name, ruleset, cards, themes: getDeckThemes(name) })),
             }));
         }),
     // Changes a bot, or adds one when there's no id. Bots are turned off instead of deleted, to keep their games
@@ -64,7 +64,6 @@ export const adminBotRouter = router({
             id: z.string().optional(),
             name: z.string().trim().min(1).max(32),
             enabled: z.boolean(),
-            ruleset: z.enum(RULESET_IDS),
             settings: zBotSettings,
             /** A newly picked avatar. Left out, the bot keeps the one it has. */
             avatar: z.string().refine(isUploadedAvatar, 'That picture can\'t be used').optional(),
@@ -81,7 +80,8 @@ export const adminBotRouter = router({
                 data: {
                     name,
                     image: avatar ?? `https://cdn.discordapp.com/embed/avatars/${count % AVATARS}.png`,
-                    bot: { create: bot },
+                    // Bots play whatever ruleset they have decks for, but the column still needs a value
+                    bot: { create: { ...bot, ruleset: RULESET_IDS[0] } },
                 },
             });
             return { id: user.id };
@@ -89,11 +89,12 @@ export const adminBotRouter = router({
     draftDeck: adminProcedure
         .input(z.object({
             id: z.string(),
+            ruleset: z.enum(RULESET_IDS),
             /** A deck with more than one mixes their cards. */
             themes: z.array(z.enum(DECK_THEMES)).min(1),
         }))
         .mutation(async ({ input }) => {
-            const { id } = input;
+            const { id, ruleset } = input;
             // Without repeats, and always in the same order
             const themes = DECK_THEMES.filter(theme => input.themes.includes(theme));
             const bot = await prisma.bot.findFirst({ where: { userId: id }, include: { user: { select: { decks: true } } } });
@@ -101,8 +102,8 @@ export const adminBotRouter = router({
             const { decks } = bot.user;
             if (decks.length >= MAX_DECKS) throw new TRPCError({ code: 'FORBIDDEN', message: `Bots can only have up to ${MAX_DECKS} decks` });
 
-            const name = nextDeckName(themes, decks.map(deck => deck.name));
-            await prisma.deck.create({ data: { name, ...draftCards(bot, themes), ownerId: id } });
+            const name = nextDeckName(ruleset, themes, decks.map(deck => deck.name));
+            await prisma.deck.create({ data: { name, ...draftCards(bot, ruleset, themes), ownerId: id } });
         }),
     // Swaps a drafted deck's cards for new ones of the same themes, keeping its name and share code
     redraftDeck: adminProcedure
@@ -113,9 +114,11 @@ export const adminBotRouter = router({
                 include: { owner: { select: { bot: true } } },
             });
             if (!deck?.owner.bot) throw new TRPCError({ code: 'NOT_FOUND', message: 'This deck doesn\'t exist' });
+            const { ruleset } = deck;
+            if (!isRulesetId(ruleset)) throw new TRPCError({ code: 'NOT_FOUND', message: 'This deck\'s ruleset doesn\'t exist' });
             const themes = getDeckThemes(deck.name);
             if (!themes.length) throw new TRPCError({ code: 'BAD_REQUEST', message: 'This deck wasn\'t drafted' });
-            await prisma.deck.update({ where: { id: deck.id }, data: { ...draftCards(deck.owner.bot, themes), updatedAt: new Date() } });
+            await prisma.deck.update({ where: { id: deck.id }, data: { ...draftCards(deck.owner.bot, ruleset, themes), updatedAt: new Date() } });
         }),
     shareDeck: adminProcedure
         .input(z.object({ deckId: z.string() }))

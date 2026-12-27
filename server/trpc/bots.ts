@@ -2,13 +2,14 @@ import { z } from 'zod';
 import { sortBy } from 'lodash';
 import { TRPCError } from '@trpc/server';
 import { protectedProcedure, router } from '.';
-import { startBotGame, startBotTurn } from '../bots';
+import { getBotDecks, startBotGame, startBotTurn } from '../bots';
 import { prisma } from '../db';
 import { assertPlayable, findDeck } from '../decks';
 import { kv } from '../kv';
 import { logger } from '../logger';
 import { DEFAULT_GAME_SETTINGS, zGameSettings } from '@/lib/gameSettings';
 import { getLevelName, getLevelRank } from '@/lib/bot/levels';
+import { RULESET_IDS } from '@/lib/defs/prints';
 
 export const botRouter = router({
     // Bots you can play against, easiest first
@@ -16,11 +17,17 @@ export const botRouter = router({
         .query(async () => {
             const bots = await prisma.bot.findMany({
                 where: { enabled: true },
-                select: { ruleset: true, settings: true, user: { select: { id: true, name: true } } },
+                select: { settings: true, user: { select: { id: true, name: true, decks: { select: { ruleset: true, cards: true } } } } },
                 orderBy: { user: { name: 'asc' } },
             });
             return sortBy(bots, ({ settings }) => getLevelRank(settings))
-                .map(({ ruleset, settings, user }) => ({ ...user, ruleset, level: getLevelName(settings) }));
+                .map(({ settings, user: { id, name, decks } }) => ({
+                    id,
+                    name,
+                    level: getLevelName(settings),
+                    /** The ones it has a deck for. */
+                    rulesets: RULESET_IDS.filter(ruleset => getBotDecks(decks, ruleset).length),
+                }));
         }),
     play: protectedProcedure
         .input(z.object({

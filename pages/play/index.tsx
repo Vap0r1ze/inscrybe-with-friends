@@ -33,6 +33,9 @@ export default function Play() {
     };
 
     const bots = trpc.bots.list.useQuery(void 0, queryOpts);
+    // Bots play the ruleset of your deck, if they have one for it too
+    const ruleset = decks.decks.find(deck => deck.id === deckId)?.ruleset;
+    const playableBots = (bots.data ?? []).filter(({ rulesets }) => !ruleset || rulesets.some(id => id === ruleset));
     const playBot = trpc.bots.play.useMutation({
         onSuccess: ({ gameId }) => router.push(`/play/game/${gameId}`),
     });
@@ -68,7 +71,7 @@ export default function Play() {
                 {!!bots.data?.length && <>
                     <Text size={12}>Or play a bot</Text>
                     <div className={styles.bots}>
-                        {bots.data.map(bot => <Button
+                        {playableBots.map(bot => <Button
                             key={bot.id}
                             className={styles.botTile}
                             disabled={!deckId || !!problems.length || playBot.isPending}
@@ -81,6 +84,7 @@ export default function Play() {
                             </span>
                         </Button>)}
                     </div>
+                    {!playableBots.length && <Text className={styles.muted}>No bot has a deck for this ruleset yet</Text>}
                     {playBot.error && <Text size={12} className={styles.error}>{playBot.error.message}</Text>}
                 </>}
             </Box>
