@@ -19,6 +19,14 @@
     width: 100%;
 }
 
+.info > :first-child {
+    margin-bottom: -9em;
+}
+
+.info > :last-child {
+    margin-top: -9em;
+}
+
 .bg {
     position: absolute;
     bottom: 2em;

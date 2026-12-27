@@ -5,21 +5,70 @@
     margin-left: -2em;
 }
 
+.three {
+    --post: 9em;
+    padding-top: calc(15em + var(--post));
+}
+
+.holder {
+    position: relative;
+}
+
+.topHolder {
+    position: absolute;
+    bottom: var(--post);
+    left: -1em;
+}
+
 .candle {
     position: absolute;
 }
 
-.candle:nth-child(2) {
-    bottom: 14em;
+.post {
+    bottom: calc(14em + var(--post, 0em));
     left: 8em;
 }
 
-.candle:nth-child(3) {
+.rightArm {
     bottom: 12em;
     left: 17em;
 }
 
-.candle:nth-child(4) {
-    bottom: 24em;
-    left: 9em;
+.leftArm {
+    bottom: calc(10em + var(--post));
+    left: -1em;
+}
+
+.smoke {
+    position: absolute;
+    width: 7em;
+    height: 9em;
+    pointer-events: none;
+}
+
+.smoke i {
+    position: absolute;
+    bottom: 100%;
+    left: 3em;
+    width: 1em;
+    height: 1em;
+    background: var(--ui);
+    opacity: 0;
+    animation: rise 2s steps(16), sway 2s step-end;
+}
+
+:global(html[data-reduced-motion]) .smoke {
+    display: none;
+}
+
+@keyframes rise {
+    to { translate: 0 -16em; }
+}
+
+@keyframes sway {
+    0% { opacity: 0.8; }
+    20% { left: 4em; opacity: 0.7; }
+    40% { left: 3em; opacity: 0.55; width: 2em; height: 2em; }
+    60% { left: 2em; opacity: 0.4; width: 2em; height: 2em; }
+    80% { left: 3em; opacity: 0.2; width: 2em; height: 2em; }
 }
