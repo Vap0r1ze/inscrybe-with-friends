@@ -12,7 +12,7 @@ function cardMovesInto(lanes: readonly (Card | null)[], fromLane: number, dx: nu
 }
 
 function sentryAttack(ctx: ReaderCardContext) {
-    ctx.createEvent('attack', { from: ctx.fieldPos, to: positions.opposing(ctx.fieldPos), damage: 1 });
+    ctx.createEvent('attack', { from: ctx.fieldPos, to: positions.opposing(ctx.fieldPos), damage: 1, hitsSubmerged: true });
 }
 
 // Attacking, blocking and stat changes.

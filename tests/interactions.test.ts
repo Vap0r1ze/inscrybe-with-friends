@@ -202,6 +202,26 @@ describe('Waterborne', () => {
         expect(s.fight.points).toEqual({ player: 0, opposing: 0 });
     });
 
+    /** Moves a submerged Urayuli in front of a Sentry. */
+    async function moveSubmergedToSentry(...sigils: Sigil[]) {
+        const s = scenario({ field: { player: ['wolf'], opposing: [null, 'urayuli'] } });
+        s.addSigils('player', 0, 'sentry', ...sigils);
+        s.at('opposing', 1)!.state.flipped = true;
+        await s.run({ type: 'move', from: ['opposing', 1], to: ['opposing', 0] });
+        expect(s.fight.points).toEqual({ player: 0, opposing: 0 });
+        return s;
+    }
+
+    it('is still hit by Sentry when it moves while submerged', async () => {
+        const s = await moveSubmergedToSentry();
+        expect(s.at('opposing', 0)!.state.health).toBe(6);
+    });
+
+    it('is killed by a Sentry with Death Touch when it moves while submerged', async () => {
+        const s = await moveSubmergedToSentry('deathTouch');
+        expect(s.printAt('opposing', 0)).toBeNull();
+    });
+
     it('is still hit by Detonator while submerged', async () => {
         const s = scenario({ field: { player: ['wolf', 'explodeBot', 'urayuli'], opposing: [null, 'wolf'] } });
         for (const card of [s.at('player', 0), s.at('player', 2), s.at('opposing', 1)]) card!.state.flipped = true;
