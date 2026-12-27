@@ -8,6 +8,8 @@ const START_DENOMINATOR = WIDTH ** CHUNKS;
 /** Numbers get this many significant bits: as many as a double can hold. */
 const SIGNIFICANCE = 2 ** 52;
 const OVERFLOW = SIGNIFICANCE * 2;
+/** Copying this is much faster than counting up again for every seed. */
+const ORDERED = Array.from({ length: WIDTH }, (_, i) => i);
 
 function getKey(seed: string): number[] {
     const key: number[] = [];
@@ -23,7 +25,7 @@ function getKey(seed: string): number[] {
 /** Returns a function like Math.random that gives the same numbers every time for the same seed. */
 export function seedRandom(seed: string): () => number {
     const key = getKey(seed);
-    const state = Array.from({ length: WIDTH }, (_, i) => i);
+    const state = ORDERED.slice();
     let i = 0;
     let j = 0;
     for (let at = 0; at < WIDTH; at++) {
