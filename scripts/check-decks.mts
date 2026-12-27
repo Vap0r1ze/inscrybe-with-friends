@@ -1,6 +1,6 @@
 // Checks how good drafted bot decks are: how often they, and random decks of the same theme, beat random decks.
 //   pnpm bots:decks [games per theme] [noise]
-import randGen from 'seed-random';
+import { seedRandom } from '../lib/seedRandom';
 import { DECK_THEMES, draftDeck, randomDeck } from '../lib/bot/decks';
 import { pickOne } from '../lib/bot/guess';
 import { Player, playMatch } from '../lib/bot/match';
@@ -17,7 +17,7 @@ const results = await inParallel(async (worker, workers) => {
     for (let game = worker; game < games; game += workers) {
         for (const [i, theme] of DECK_THEMES.entries()) {
             const seed = `check:${theme}:${game}`;
-            const rand = randGen(`${seed}:decks`);
+            const rand = seedRandom(`${seed}:decks`);
             // Both kinds of deck face the same opponents, from the same seat
             const opponent = randomDeck(RULESET, [pickOne(DECK_THEMES, rand)], rand);
             const seat = game % 2 ? 'opposing' : 'player';

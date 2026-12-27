@@ -10,7 +10,6 @@ import type { SigilPos } from '../defs/sigils';
 import { ErrorType, FightError } from './Errors';
 import { clone } from '../utils';
 import { FightAdapter, FightHost } from './Host';
-import { pick } from 'lodash';
 import { DECK_TYPES } from './Deck';
 import { makeHandFair } from './openingHand';
 import { cardCanPush, positions } from './utils';
@@ -397,7 +396,7 @@ function settleEvents(tick: FightTick) {
         if (waitingFor) {
             tick.host.backlog = tick.queue.splice(0, tick.queue.length);
             tick.host.waitingFor = waitingFor;
-            const reqEvent = { type: 'request', ...pick(waitingFor, ['side', 'req']) } as const;
+            const reqEvent = { type: 'request', side: waitingFor.side, req: waitingFor.req } as const;
             eventSettlers.request(tick.fight, reqEvent);
             tick.settled.push(reqEvent);
             tick.logger?.debug('Halting for request');

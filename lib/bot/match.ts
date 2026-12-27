@@ -1,4 +1,4 @@
-import randGen from 'seed-random';
+import { seedRandom } from '../seedRandom';
 import type { RulesetId } from '../defs/prints';
 import { DeckCards } from '../engine/Deck';
 import { FIGHT_SIDES, FightSide, createFight, getMover } from '../engine/Fight';
@@ -33,7 +33,7 @@ export async function playMatch(
 ): Promise<MatchResult> {
     const host = createFightHost(createFight(defaultFightOptions(ruleset), FIGHT_SIDES, decks), seed);
     const tick = createTick(host, { adapter: shuffleDecks });
-    const rand = randGen(`${seed}:players`);
+    const rand = seedRandom(`${seed}:players`);
     await startGame(tick);
 
     let moves = 0;

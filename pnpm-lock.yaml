@@ -80,15 +80,9 @@ dependencies:
   redis:
     specifier: ^4.6.7
     version: 4.7.1
-  seed-random:
-    specifier: ^2.2.0
-    version: 2.2.0
   tone:
     specifier: 14.7.77
     version: 14.7.77
-  toposort:
-    specifier: ^2.0.2
-    version: 2.0.2
   yaml:
     specifier: ^2.3.1
     version: 2.9.1
@@ -121,12 +115,6 @@ devDependencies:
   '@types/react-dom':
     specifier: 19.1.6
     version: 19.1.6(@types/react@19.1.8)
-  '@types/seed-random':
-    specifier: ^2.2.1
-    version: 2.2.4
-  '@types/toposort':
-    specifier: ^2.0.3
-    version: 2.0.7
   dotenv-cli:
     specifier: ^7.2.1
     version: 7.4.4
@@ -1355,14 +1343,6 @@ packages:
     resolution: {integrity: sha512-AwAfQ2Wa5bCx9WP8nZL2uMZWod7J7/JSplxbTmBQ5ms6QpqNYm672H0Vu9ZVKVngQ+ii4R/byguVEUZQyeg44g==}
     dependencies:
       csstype: 3.2.3
-
-  /@types/seed-random@2.2.4:
-    resolution: {integrity: sha512-M4wSiHb23w6oRFo69SrjWiYMXocfhRyzX5kuGkAJmLrYJDD//8zmhsY+9t6t87RLYhyIcE4h3feYwqOFdaslHw==}
-    dev: true
-
-  /@types/toposort@2.0.7:
-    resolution: {integrity: sha512-sQNk65vbC36+UixCkcky+dCr7MlflHcVILg1FVGqlUntsLFv9xd9ToWIVko/gTuin+cVe16t+2YubEFkhnSuPQ==}
-    dev: true
 
   /@typescript-eslint/eslint-plugin@8.76.0(@typescript-eslint/parser@8.76.0)(eslint@9.39.5)(typescript@5.8.3):
     resolution: {integrity: sha512-zZlTnZBaPtAuFcbFsFjUU5DcAj47rn4YH6I1gmIt9KqWYwsSjVDM6Sw/HlahpynfX/a2tTu3ybRCqUeuLMWS2g==}
@@ -4578,10 +4558,6 @@ packages:
       webpack: 5.112.2(esbuild@0.28.2)
     dev: false
 
-  /seed-random@2.2.0:
-    resolution: {integrity: sha512-34EQV6AAHQGhoc0tn/96a9Fsi6v2xdqe/dMUwljGRaFOzR3EgRmECvD0O8vi8X+/uQ50LGHfkNu/Eue5TPKZkQ==}
-    dev: false
-
   /semver@6.3.2:
     resolution: {integrity: sha512-GYrCADwpu6yV5OAvchkQ27Z5wwMxWAEMg5NNWjyHh/5DboFFqbdbvYNIvZouQpxXyeMPoTOh0vdPYKlf0ZswdQ==}
     hasBin: true
@@ -4928,10 +4904,6 @@ packages:
     dependencies:
       standardized-audio-context: 25.3.77
       tslib: 2.9.1
-    dev: false
-
-  /toposort@2.0.2:
-    resolution: {integrity: sha512-0a5EOkAUp8D4moMi2W8ZF8jcga7BgZd91O/yabJCFY8az+XSzeGyTKs0Aoo897iV1Nj6guFq8orWDS96z91oGg==}
     dev: false
 
   /tr46@0.0.3:

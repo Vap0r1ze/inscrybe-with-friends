@@ -1,4 +1,4 @@
-import randGen from 'seed-random';
+import { seedRandom } from './seedRandom';
 
 export function assert(value: unknown, issue: string): asserts value {
     if (value) return;
@@ -20,6 +20,29 @@ export function assign<T extends object>(obj: T, ...sources: Partial<T>[]): T {
 
 export function clone<T>(obj: T) {
     return JSON.parse(JSON.stringify(obj)) as T;
+}
+
+/** Whether two values hold the same data. Only for plain objects, lists and simple values. */
+export function isEqual(a: unknown, b: unknown): boolean {
+    if (Object.is(a, b) || a === b) return true;
+    if (typeof a !== 'object' || typeof b !== 'object' || !a || !b || Array.isArray(a) !== Array.isArray(b)) return false;
+    const keys = Object.keys(a);
+    return keys.length === Object.keys(b).length
+        && keys.every(key => Object.hasOwn(b, key) && isEqual(a[key as keyof typeof a], b[key as keyof typeof b]));
+}
+
+/** Remembers what a function returned for the same arguments. */
+export function memoize<Args extends string[], T>(fn: (...args: Args) => T): (...args: Args) => T {
+    const results = new Map<string, T>();
+    return (...args) => {
+        const key = args.join(':');
+        if (!results.has(key)) results.set(key, fn(...args));
+        return results.get(key)!;
+    };
+}
+
+export function upperFirst(text: string) {
+    return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 export function intersperse<T, S>(list: T[], separator: S): (T | S)[] {
@@ -56,7 +79,7 @@ export function includes<const T>(list: T[], item: unknown): item is T {
 }
 
 export function shuffle<T>(list: T[], seed?: string) {
-    const rand = seed == null ? randGen() : randGen(seed);
+    const rand = seed == null ? Math.random : seedRandom(seed);
 
     if (list.constructor !== Array) throw new Error('Input is not an array');
     let i = list.length;

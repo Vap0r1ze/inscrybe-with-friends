@@ -1,4 +1,4 @@
-import seedRandom from 'seed-random';
+import { seedRandom } from '@/lib/seedRandom';
 import { Action, ActionRes, PlayerMessage } from '@/lib/engine/Actions';
 import { DECK_TYPES, DeckCards, DeckType } from '@/lib/engine/Deck';
 import { Event, eventSettlers } from '@/lib/engine/Events';

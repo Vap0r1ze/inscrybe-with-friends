@@ -1,4 +1,4 @@
-import randGen from 'seed-random';
+import { seedRandom } from '@/lib/seedRandom';
 import { describe, expect, it } from 'vitest';
 import { guessHost } from '@/lib/bot/guess';
 import { TriedMoves, canShare, tryMove, tryMoveOnce } from '@/lib/bot/tryMove';
@@ -33,7 +33,7 @@ describe('tryMoveOnce', () => {
     it('gives the same game as trying the move on this guess', async () => {
         const hosts: FightHost[] = [];
         for (let i = 0; i < 12; i++) await playRandomGame(`try-${i}`, { onMove: before => void hosts.push(before) });
-        const rand = randGen('try');
+        const rand = seedRandom('try');
         let shared = 0;
         for (const host of hosts.filter((_, i) => i % 12 === 0)) {
             const side = sideOf(host);

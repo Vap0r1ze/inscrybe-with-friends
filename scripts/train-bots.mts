@@ -8,7 +8,7 @@
 // after a bigger update.
 import { readFileSync, writeFileSync } from 'node:fs';
 import lodash from 'lodash';
-import randGen from 'seed-random';
+import { seedRandom } from '../lib/seedRandom';
 import cardRatings from '../lib/bot/card-ratings.json';
 import { CardRatings, DECK_THEMES, DeckTheme, THEME_SIDE_CARDS, draftDeck, getThemePool, randomDeck } from '../lib/bot/decks';
 import { Rand, pickOne } from '../lib/bot/guess';
@@ -51,7 +51,7 @@ const playRound = (round: number) => inParallel(async (worker, workers) => {
     const entries: Entry[] = [];
     for (let game = worker; game < games; game += workers) {
         const seed = `train:${round}:${game}`;
-        const rand = randGen(`${seed}:decks`);
+        const rand = seedRandom(`${seed}:decks`);
         const [first, second] = [pickOne(DECK_THEMES, rand), pickOne(DECK_THEMES, rand)];
         const decks = { player: makeDeck(round, first, rand), opposing: makeDeck(round, second, rand) };
         const { winner } = await play(decks, seed);
@@ -142,7 +142,7 @@ async function rateNamed(ids: string[]) {
                 // Both decks of a pair meet the same opponent, with the same luck
                 const seed = `card:${id}:${side}:${game >> 1}`;
                 const kind = game % 2 ? 'without' : 'with';
-                const rand = randGen(`${seed}:decks`);
+                const rand = seedRandom(`${seed}:decks`);
                 const against = draftDeck(RULESET, [pickOne(DECK_THEMES, rand)], DRAFT_NOISE, rand);
                 const forced = { [RULESET]: { ...old, [side]: { ...old[side], [id]: kind === 'with' ? Infinity : -Infinity } } };
                 let deck: DeckCards;

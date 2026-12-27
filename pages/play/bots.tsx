@@ -1,7 +1,7 @@
 import styles from './bots.module.css';
 import classNames from 'classnames';
 import { useRef, useState } from 'react';
-import { upperFirst, xor } from 'lodash';
+import { xor } from 'lodash';
 import { Button } from '@/components/inputs/Button';
 import { rangeSheet } from '@/components/inputs/Range';
 import { Select } from '@/components/inputs/Select';
@@ -16,6 +16,7 @@ import type { BotSettings } from '@/lib/bot/search';
 import { RULESET_IDS, isRulesetId } from '@/lib/defs/prints';
 import { Spritesheets } from '@/lib/spritesheets';
 import { RouterOutputs, trpc } from '@/lib/trpc';
+import { upperFirst } from '@/lib/utils';
 
 type Bot = RouterOutputs['adminBots']['list'][number];
 type Draft = Pick<Bot, 'name' | 'enabled' | 'settings' | 'ruleset'> & {

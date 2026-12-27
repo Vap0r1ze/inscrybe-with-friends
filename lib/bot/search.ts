@@ -1,4 +1,3 @@
-import { isEqual } from 'lodash';
 import { PlayerMessage } from '../engine/Actions';
 import { Card } from '../engine/Card';
 import { DECK_TYPES, DeckType } from '../engine/Deck';
@@ -6,6 +5,7 @@ import { FIGHT_SIDES, FightSide, PlayerState, getMover } from '../engine/Fight';
 import { FightHost } from '../engine/Host';
 import { getLegalMoves } from '../engine/moves';
 import { oppositeSide } from '../engine/utils';
+import { isEqual } from '../utils';
 import { Rand, guessHost, pickOne } from './guess';
 import { ScoreWeights, WIN_SCORE, getLoser, scoreFight, scoreTurnEnd } from './score';
 import { TriedMoves, canShare, tryMove, tryMoveOnce } from './tryMove';

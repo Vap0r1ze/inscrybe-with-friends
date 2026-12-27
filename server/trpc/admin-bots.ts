@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { upperFirst } from 'lodash';
 import { TRPCError } from '@trpc/server';
 import { adminProcedure, router } from '.';
 import { prisma } from '../db';
@@ -12,6 +11,7 @@ import type { BotSettings } from '@/lib/bot/search';
 import { zBotSettings } from '@/lib/bot/settings';
 import { RULESET_IDS, isRulesetId } from '@/lib/defs/prints';
 import { MAX_DECKS } from '@/lib/engine/Deck';
+import { upperFirst } from '@/lib/utils';
 
 // Discord's default avatars, so bots look like anyone else without a picture
 const AVATARS = 6;

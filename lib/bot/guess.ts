@@ -1,11 +1,10 @@
-import { memoize } from 'lodash';
 import { RulesetId, rulesets } from '../defs/prints';
 import { Card, getSideDeckPrintIds, initCardFromPrint } from '../engine/Card';
 import { DeckCards } from '../engine/Deck';
 import { FIGHT_SIDES, Fight, FightSide } from '../engine/Fight';
 import { FightHost, copyFight } from '../engine/Host';
 import { oppositeSide } from '../engine/utils';
-import { clone, shuffle } from '../utils';
+import { clone, memoize, shuffle } from '../utils';
 import { SeatView } from './view';
 
 /** Returns numbers from 0 up to 1, like Math.random. */
@@ -30,7 +29,7 @@ const getPool = memoize((ruleset: RulesetId, costs: string) => {
         const { banned, cost } = prints[id];
         return !banned && (!cost || !types.length || types.includes(cost.type));
     });
-}, (ruleset, costs) => `${ruleset}:${costs}`);
+});
 
 /**
  * A whole game that fits what this seat can see: the opponent's cards, both pile orders and all future dice are

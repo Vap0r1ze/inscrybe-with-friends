@@ -1,7 +1,7 @@
 // Plays two bots against each other and prints how often each one wins:
 //   pnpm bots <a> <b> [games] [seed]
 // Both get the same random deck, and each deck is played twice with the seats swapped.
-import randGen from 'seed-random';
+import { seedRandom } from '../lib/seedRandom';
 import { DECK_THEMES, randomDeck } from '../lib/bot/decks';
 import { pickOne } from '../lib/bot/guess';
 import { BOT_LEVELS, isBotLevel } from '../lib/bot/levels';
@@ -31,7 +31,7 @@ async function play(first: number, step: number, games: number): Promise<Tally> 
     const b = getPlayer(nameB);
     for (let game = first; game < games; game += step) {
         const gameSeed = `${seed}:${game >> 1}`;
-        const rand = randGen(`${gameSeed}:deck`);
+        const rand = seedRandom(`${gameSeed}:deck`);
         const deck = randomDeck('imfComp', [pickOne(DECK_THEMES, rand)], rand);
         const seat = game % 2 ? 'opposing' : 'player';
         const { winner } = await playMatch(

@@ -1,4 +1,3 @@
-import { pick } from 'lodash';
 import { rulesets } from '../defs/prints';
 import { Sigil } from '../defs/sigils';
 import { ActionReq, ActionRes } from './Actions';
@@ -168,7 +167,7 @@ export const eventSettlers: {
         changeCard(fight.field[side], lane, { flipped: !card.state.flipped });
     },
     request(fight, event) {
-        fight.waitingFor = pick(event, ['side', 'req']);
+        fight.waitingFor = { side: event.side, req: event.req };
     },
     response(fight, event) {
         fight.waitingFor = null;

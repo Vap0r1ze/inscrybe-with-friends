@@ -10,7 +10,7 @@ import { rollRandom } from './random';
 import { ErrorType, FightError } from './Errors';
 import { rulesets } from '../defs/prints';
 import { entries } from '../utils';
-import { array as toposort } from 'toposort';
+import { toposort } from '../toposort';
 
 export type EffectTargets = Partial<Record<Exclude<EffectTarget, 'global'>, CardPos>>;
 export type EffectTarget = 'played' | 'drawn' | 'attackee' | 'opposing' | 'global';

@@ -1,7 +1,7 @@
 import { waitUntil } from '@vercel/functions';
 import { TRPCError } from '@trpc/server';
 import { randomUUID } from 'crypto';
-import randGen from 'seed-random';
+import { seedRandom } from '@/lib/seedRandom';
 import { prisma } from './db';
 import { GameBot, kv } from './kv';
 import { logger } from './logger';
@@ -90,7 +90,7 @@ export async function startBotGame(
     if (!botDecks.length) throw new TRPCError({ code: 'BAD_REQUEST', message: 'This bot has no deck to play' });
 
     const gameId = randomUUID();
-    const rand = randGen(`${gameSeed(gameId)}:setup`);
+    const rand = seedRandom(`${gameSeed(gameId)}:setup`);
     const botDeck = botDecks.find(({ id }) => id === rematch?.deckId) ?? pickOne(botDecks, rand);
     const side: FightSide = rematch?.side ?? (rand() < 0.5 ? 'player' : 'opposing');
     await createGame(

@@ -1,4 +1,3 @@
-import { zip } from 'lodash';
 import { RulesetId, rulesets } from '../defs/prints';
 import type { Sigil } from '../defs/sigils';
 import { getSideDeckPrintIds, initCardFromPrint } from '../engine/Card';
@@ -117,7 +116,9 @@ export function draftDeck(ruleset: RulesetId, themes: readonly DeckTheme[], nois
     // Free cards fit every theme, but don't get more copies for it
     const maxCopies = Math.max(...themes.map(theme => DRAFT_COPIES[theme]));
     const copies: Record<string, number> = {};
-    const offers = zip(...ranked).flat().filter((id): id is string => {
+    // Takes turns between the themes
+    const longest = Math.max(...ranked.map(list => list.length));
+    const offers = Array.from({ length: longest }, (_, i) => ranked.map(list => list[i])).flat().filter((id): id is string => {
         if (!id) return false;
         copies[id] = (copies[id] ?? 0) + 1;
         return copies[id] <= maxCopies;

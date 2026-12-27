@@ -1,4 +1,4 @@
-import randGen from 'seed-random';
+import { seedRandom } from '../seedRandom';
 import type { FightAdapter, FightHost } from './Host';
 import { shuffle } from '../utils';
 
@@ -8,7 +8,7 @@ export function rollRandom(host: FightHost): number {
     if (host.seed == null) return Math.random();
     const roll = host.rolls ?? 0;
     host.rolls = roll + 1;
-    return randGen(`${host.seed}:roll:${roll}`)();
+    return seedRandom(`${host.seed}:roll:${roll}`)();
 }
 
 /** Shuffles each pile by the game's seed. Piles don't share rolls, so one's size can't change another's order. */

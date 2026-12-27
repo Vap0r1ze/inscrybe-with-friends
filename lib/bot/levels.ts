@@ -1,4 +1,4 @@
-import { isEqual, upperFirst } from 'lodash';
+import { isEqual, upperFirst } from '../utils';
 import type { BotSettings } from './search';
 
 /** How the difficulty levels think. Their decks are picked separately, so a level plays the same whatever its deck. */
