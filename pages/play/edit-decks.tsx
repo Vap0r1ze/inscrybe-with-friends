@@ -5,6 +5,8 @@ import { DeckProblem, countRares, getDeckProblems } from '@/lib/defs/deckRules';
 import { entries } from '@/lib/utils';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import classNames from 'classnames';
+import { CardSprite } from '@/components/sprites/CardSprite';
+import { rangeSheet } from '@/components/inputs/Range';
 import { Sprite } from '@/components/sprites/Sprite';
 import { Spritesheets } from '@/lib/spritesheets';
 import { useDeckSync } from '@/hooks/useDeckStore';
@@ -16,7 +18,7 @@ import { useCardScrub } from '@/hooks/useCardScrub';
 import { Select } from '@/components/inputs/Select';
 import { Text } from '@/components/ui/Text';
 import { Button } from '@/components/inputs/Button';
-import { CardOrPrint, getSideDeckPrintIds } from '@/lib/engine/Card';
+import { CardOrPrint, SideDeck, getSideDeckPrintIds, isSideDeck, sortSideDeck } from '@/lib/engine/Card';
 import { Box } from '@/components/ui/Box';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { Modal } from '@/components/ui/Modal';
@@ -207,7 +209,11 @@ export default function EditDecks() {
         setSelectedDeckId(null);
     };
 
-    const onSideDeckSelect = (id: string) => setSide(getSideDeckPrintIds(rulesets[selectedRuleset].sideDecks[id]));
+    const onSideDeckSelect = (id: string) => {
+        const sideDeck = rulesets[selectedRuleset].sideDecks[id];
+        // Picking the same one again keeps its mix of cards
+        if (!isSideDeck(sideDeck, deck.side)) setSide(getSideDeckPrintIds(sideDeck));
+    };
     const onClosePreview = useCallback(() => setPreviewingSide(false), []);
 
     /* eslint-disable react-hooks/exhaustive-deps */
@@ -241,9 +247,9 @@ export default function EditDecks() {
     const addedPrint = addedPrintId ? rulesets[selectedRuleset].prints[addedPrintId] : null;
 
     const sideEntries = entries(rulesets[selectedRuleset].sideDecks);
-    const sideKey = JSON.stringify(deck.side);
-    const selectedSideDeck = sideEntries.find(([, sideDeck]) => JSON.stringify(getSideDeckPrintIds(sideDeck)) === sideKey);
+    const selectedSideDeck = sideEntries.find(([, sideDeck]) => isSideDeck(sideDeck, deck.side));
     const sideDeckName = selectedSideDeck?.[1].name ?? 'Custom';
+    const draftedSideDeck = selectedSideDeck && selectedSideDeck[1].pool.length > 1 ? selectedSideDeck[1] : null;
     const sideCards = useMemo(() => deck.side.map(print => ({ print })), [deck.side]);
     const cardCount = `${deck.main.length} card${deck.main.length === 1 ? '' : 's'}`;
     const deckEntries = entries(decks).sort(([, { name: a }], [, { name: b }]) => a.localeCompare(b));
@@ -309,8 +315,10 @@ export default function EditDecks() {
                                     content={sideDeckName}
                                     onSelect={onSideDeckSelect}
                                 />
-                                <Button className={styles.previewButton} title="Preview Side Deck" onClick={() => setPreviewingSide(true)}>
-                                    <Sprite sheet={Spritesheets.icons} name="eye" />
+                                <Button className={styles.previewButton} title={draftedSideDeck ? 'Edit Side Deck' : 'Preview Side Deck'} onClick={() => setPreviewingSide(true)}>
+                                    {draftedSideDeck
+                                        ? <span className={styles.actionIcon}><Sprite sheet={Spritesheets.icons} name="pencil" /></span>
+                                        : <Sprite sheet={Spritesheets.icons} name="eye" />}
                                 </Button>
                             </div>
                             <div className={styles.menuRow}>
@@ -392,7 +400,14 @@ export default function EditDecks() {
                 onImport={onImportDeck}
                 onClose={onCloseImport}
             />}
-            {previewingSide && <Modal title={`Side Deck: ${sideDeckName}`} className={styles.sidePreview} onClose={onClosePreview}>
+            {previewingSide && draftedSideDeck && <SideDraftModal
+                sideDeck={draftedSideDeck}
+                cards={deck.side}
+                ruleset={selectedRuleset}
+                onDone={setSide}
+                onClose={onClosePreview}
+            />}
+            {previewingSide && !draftedSideDeck && <Modal title={`Side Deck: ${sideDeckName}`} className={styles.sidePreview} onClose={onClosePreview}>
                 <SideSpread cards={sideCards} ruleset={selectedRuleset} />
                 <Button className={styles.previewClose} onClick={onClosePreview}>
                     <Text size={12}>Close</Text>
@@ -433,6 +448,53 @@ function DeckStatus({ deck, ruleset, problems }: { deck: DeckCards, ruleset: Rul
             <Text key={message} size={10} className={styles.failed}>{message}</Text>
         ))}
     </div>;
+}
+
+interface SideDraftModalProps {
+    sideDeck: SideDeck;
+    cards: string[];
+    ruleset: RulesetId;
+    onDone: (ids: string[]) => void;
+    onClose: () => void;
+}
+/** Picks how many of each card in its pool a side deck has. Nothing changes until it's full and Done is pressed. */
+function SideDraftModal({ sideDeck: { name, size, pool }, cards, ruleset, onDone, onClose }: SideDraftModalProps) {
+    const [ids, setIds] = useState(() => sortSideDeck(pool, cards));
+    const spread = useMemo(() => ids.map(print => ({ print })), [ids]);
+    const { prints } = rulesets[ruleset];
+    const isFull = ids.length >= size;
+    const add = (id: string) => setIds(ids => sortSideDeck(pool, [...ids, id]));
+    const remove = (id: string) => setIds(ids => ids.filter((_, i) => i !== ids.indexOf(id)));
+
+    return <Modal title={`Side Deck: ${name}`} className={styles.sidePreview} onClose={onClose}>
+        <SideSpread cards={spread} ruleset={ruleset} />
+        <div className={styles.sideCount} role="status">
+            <Text size={12} className={classNames({ [styles.failed]: !isFull })}>{ids.length} of {size} cards</Text>
+        </div>
+        <div className={styles.sidePool}>
+            {pool.map(id => {
+                const count = ids.filter(other => other === id).length;
+                return <div key={id} className={styles.sidePick}>
+                    <CardSprite print={prints[id]} ruleset={ruleset} />
+                    <div className={styles.sideStepper}>
+                        <Button className={styles.sideStep} title={`Remove ${prints[id].name}`} disabled={!count} onClick={() => remove(id)}>
+                            <Sprite className={styles.sideStepIcon} sheet={rangeSheet} name="decr" />
+                        </Button>
+                        <Text size={12}>{count}</Text>
+                        <Button className={styles.sideStep} title={`Add ${prints[id].name}`} disabled={isFull} onClick={() => add(id)}>
+                            <Sprite className={styles.sideStepIcon} sheet={rangeSheet} name="incr" />
+                        </Button>
+                    </div>
+                </div>;
+            })}
+        </div>
+        <div className={styles.sideActions}>
+            <Button className={styles.previewClose} onClick={onClose}><Text size={12}>Cancel</Text></Button>
+            <Button className={classNames(styles.previewClose, styles.sideDone)} border="--ui" disabled={!isFull} onClick={() => { onDone(ids); onClose(); }}>
+                <Text size={12}>Done</Text>
+            </Button>
+        </div>
+    </Modal>;
 }
 
 const SIDE_SPREAD_PADDING = 20;

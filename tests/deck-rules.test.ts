@@ -36,6 +36,21 @@ describe('imfComp deck rules', () => {
         expect(types(commons(20), [])).toEqual(['side']);
     });
 
+    it('takes any mix of a side deck\'s pool, but not of two side decks', () => {
+        const mix = (cards: Record<string, number>) => Object.entries(cards).flatMap(([id, n]) => Array<string>(n).fill(id));
+        for (const id of sideDecks.mox.pool) expect(types(commons(20), mix({ [id]: 10 }))).toEqual([]);
+        expect(types(commons(20), mix({ moxG: 5, moxO: 1, moxB: 4 }))).toEqual([]);
+        expect(types(commons(20), mix({ moxB: 4, moxG: 6 }))).toEqual([]);
+        expect(types(commons(20), mix({ moxG: 5, moxO: 4 }))).toEqual(['side']);
+        expect(types(commons(20), mix({ moxG: 6, moxO: 5 }))).toEqual(['side']);
+        expect(types(commons(20), mix({ moxG: 9, squirrel: 1 }))).toEqual(['side']);
+    });
+
+    it('starts a side deck as an even mix of its pool', () => {
+        expect(getSideDeckPrintIds(sideDecks.squirrels)).toEqual(Array(10).fill('squirrel'));
+        expect(getSideDeckPrintIds(sideDecks.mox)).toEqual(['moxG', 'moxG', 'moxG', 'moxG', 'moxO', 'moxO', 'moxO', 'moxB', 'moxB', 'moxB']);
+    });
+
     it('refuses unknown rulesets', () => {
         expect(getDeckProblems('nope', { main: commons(20), side }).map(p => p.type)).toEqual(['ruleset']);
     });

@@ -1115,27 +1115,23 @@ const RULESETS = {
         sideDecks: {
             squirrels: {
                 name: 'Squirrels',
-                repeat: [10, 'squirrel'],
+                size: 10,
+                pool: ['squirrel'],
             },
             skeletons: {
                 name: 'Skeletons',
-                repeat: [10, 'skeleton'],
+                size: 10,
+                pool: ['skeleton'],
             },
             vessels: {
                 name: 'Vessels',
-                repeat: [10, 'emptyVessel'],
+                size: 10,
+                pool: ['emptyVessel'],
             },
-            moxG: {
-                name: 'Emerald Mox',
-                repeat: [10, 'moxG'],
-            },
-            moxB: {
-                name: 'Sapphire Mox',
-                repeat: [10, 'moxB'],
-            },
-            moxO: {
-                name: 'Ruby Mox',
-                repeat: [10, 'moxO'],
+            mox: {
+                name: 'Mox',
+                size: 10,
+                pool: ['moxG', 'moxO', 'moxB'],
             },
             // TODO: add sigiled vessels
         },
@@ -2042,27 +2038,23 @@ const RULESETS = {
         sideDecks: {
             squirrels: {
                 name: 'Squirrels',
-                repeat: [10, 'squirrel'],
+                size: 10,
+                pool: ['squirrel'],
             },
             skeletons: {
                 name: 'Skeletons',
-                repeat: [10, 'skeleton'],
+                size: 10,
+                pool: ['skeleton'],
             },
             vessels: {
                 name: 'Vessels',
-                repeat: [10, 'emptyVessel'],
+                size: 10,
+                pool: ['emptyVessel'],
             },
-            moxG: {
-                name: 'Emerald Mox',
-                repeat: [10, 'moxG'],
-            },
-            moxB: {
-                name: 'Sapphire Mox',
-                repeat: [10, 'moxB'],
-            },
-            moxO: {
-                name: 'Ruby Mox',
-                repeat: [10, 'moxO'],
+            mox: {
+                name: 'Mox',
+                size: 10,
+                pool: ['moxG', 'moxO', 'moxB'],
             },
             // TODO: add sigiled vessels
         },
@@ -2121,7 +2113,7 @@ for (const { prints, sideDecks } of Object.values(rulesets)) {
         if (card.noSac) card.face ??= 'terrain';
     }
     for (const [, sideDeck] of Object.entries(sideDecks) as [string, SideDeck][]) {
-        if (sideDeck.repeat && !Object.hasOwn(prints, sideDeck.repeat[1]))
-            throw new Error(`Side deck ${sideDeck.name} references invalid print ${sideDeck.repeat[1]}`);
+        const missing = sideDeck.pool.find(id => !Object.hasOwn(prints, id));
+        if (missing) throw new Error(`Side deck ${sideDeck.name} references invalid print ${missing}`);
     }
 }

@@ -181,6 +181,8 @@
 /* The hand's spread in a black box; hovering parts the cards past its sides, so clip those.
    A card raised by a touch scrub may still rise above the box. */
 .sideSpread {
+    box-sizing: border-box;
+    min-height: 74em;
     padding: 8em;
     background: var(--flow);
     overflow-x: clip;
@@ -189,6 +191,53 @@
 
 .sidePreview .previewClose {
     height: var(--button-main);
+}
+
+.sideCount {
+    display: flex;
+    justify-content: center;
+}
+
+.sidePool {
+    display: flex;
+    justify-content: center;
+    gap: 12em;
+}
+
+.sidePick {
+    display: flex;
+    flex-direction: column;
+    gap: 3em;
+}
+
+.sideStepper {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.sideStepper .sideStep {
+    width: 12em;
+    height: var(--button-toolbar);
+    padding: 0;
+}
+
+.sideStepIcon {
+    margin-top: 1em;
+}
+
+.sideActions {
+    display: flex;
+    gap: 4em;
+}
+
+.sideActions .previewClose {
+    flex: 1;
+}
+
+.sideActions .sideDone {
+    background: var(--flow);
+    color: var(--ui);
 }
 
 .deck {

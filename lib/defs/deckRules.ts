@@ -1,4 +1,4 @@
-import { DeckRules, getSideDeckPrintIds } from '../engine/Card';
+import { DeckRules, isSideDeck } from '../engine/Card';
 import { DeckCards } from '../engine/Deck';
 import { isRulesetId, rulesets } from './prints';
 
@@ -55,8 +55,7 @@ export function getDeckProblems(ruleset: string, cards: DeckCards, restricted = 
             problems.push({ type: 'copies', printId, message: `Has ${count} copies of ${print.name} (max ${maxRareCopies})` });
     }
 
-    const sideKey = JSON.stringify(cards.side);
-    if (!Object.values(sideDecks).some(sideDeck => JSON.stringify(getSideDeckPrintIds(sideDeck)) === sideKey))
+    if (!Object.values(sideDecks).some(sideDeck => isSideDeck(sideDeck, cards.side)))
         problems.push({ type: 'side', message: `Side deck isn't part of ${name}` });
 
     return problems;

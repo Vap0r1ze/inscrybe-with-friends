@@ -1,6 +1,7 @@
 import { RulesetId, rulesets } from '../defs/prints';
-import { Card, getSideDeckPrintIds, initCardFromPrint } from '../engine/Card';
+import { Card, initCardFromPrint } from '../engine/Card';
 import { DeckCards } from '../engine/Deck';
+import { getMoxes } from '../engine/field';
 import { FIGHT_SIDES, Fight, FightSide } from '../engine/Fight';
 import { FightHost, copyFight } from '../engine/Host';
 import { oppositeSide } from '../engine/utils';
@@ -16,11 +17,28 @@ export const pickOne = <T>(list: readonly T[], rand: Rand): T => list[Math.floor
 const GUESSED_PILES = { main: 10, side: 5 };
 /** How often a card in the opponent's hand is assumed to come from their side deck. */
 const SIDE_CARD_CHANCE = 0.35;
+/** How often the opponent's side deck is assumed to also have a card that nothing on their board points to. */
+const MIX_CHANCE = 0.3;
 
 // Remembered, since bots guess before every move
 const getSideCards = memoize((ruleset: RulesetId) => (
-    Object.values(rulesets[ruleset].sideDecks).map(sideDeck => getSideDeckPrintIds(sideDeck)[0])
+    Object.values(rulesets[ruleset].sideDecks).flatMap(({ pool }) => pool)
 ));
+/** Cards the opponent's side deck could be made of, going by the ones on their board and what those cost. */
+function guessSideMix(ruleset: RulesetId, theirCards: string[], rand: Rand): string[] {
+    const { prints, sideDecks } = rulesets[ruleset];
+    const sideCards = getSideCards(ruleset);
+    const known = theirCards.find(id => sideCards.includes(id)) ?? pickOne(sideCards, rand);
+    const { pool } = Object.values(sideDecks).find(({ pool }) => pool.includes(known))!;
+    if (pool.length === 1) return pool;
+
+    const needs = theirCards.reduce((gems, id) => {
+        const { cost } = prints[id];
+        return cost?.type === 'mox' ? gems | cost.needs : gems;
+    }, 0);
+    const givesNeeded = (id: string) => !!(getMoxes([initCardFromPrint(prints, id)]) & needs);
+    return pool.filter(id => id === known || theirCards.includes(id) || givesNeeded(id) || rand() < MIX_CHANCE);
+}
 /** Cards that are free or have one of these costs, or every card without any. `costs` is a list like "blood,bone". */
 const getPool = memoize((ruleset: RulesetId, costs: string) => {
     const { prints } = rulesets[ruleset];
@@ -42,8 +60,7 @@ export function guessHost<Side extends FightSide>({ side, fight: seen, left, pen
     const them = oppositeSide(side);
 
     const theirCards = fight.field[them].flatMap(card => card ? [card.print] : []);
-    const sideCards = getSideCards(seen.opts.ruleset);
-    const theirSideCard = theirCards.find(id => sideCards.includes(id)) ?? pickOne(sideCards, rand);
+    const theirSideMix = guessSideMix(seen.opts.ruleset, theirCards, rand);
     // Most decks stick to a cost or two, so cards like the ones on their board are likelier
     const costs = new Set(theirCards.flatMap(id => prints[id].cost?.type ?? []));
     const pool = getPool(seen.opts.ruleset, [...costs].sort().join());
@@ -51,13 +68,13 @@ export function guessHost<Side extends FightSide>({ side, fight: seen, left, pen
     const ranOut = (fight.players[side].starvations ?? 0) > 0;
     const theirDeck: DeckCards = ranOut ? { main: [], side: [] } : {
         main: Array.from({ length: GUESSED_PILES.main }, () => pickOne(pool, rand)),
-        side: Array(GUESSED_PILES.side).fill(theirSideCard),
+        side: Array.from({ length: GUESSED_PILES.side }, () => pickOne(theirSideMix, rand)),
     };
 
     fight.decks[them] = theirDeck;
     fight.players[them].deckSizes = { main: theirDeck.main.length, side: theirDeck.side.length };
     fight.hands[them] = Array.from({ length: fight.players[them].handSize }, () => (
-        initCardFromPrint(prints, rand() < SIDE_CARD_CHANCE ? theirSideCard : pickOne(pool, rand))
+        initCardFromPrint(prints, rand() < SIDE_CARD_CHANCE ? pickOne(theirSideMix, rand) : pickOne(pool, rand))
     ));
     // Known to be mid-play, but not with which card
     fight.mustPlay[them] = null;

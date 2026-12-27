@@ -53,13 +53,23 @@ export interface DeckRules {
 }
 export interface SideDeck {
     name: string;
-    repeat?: [number, string];
+    /** Cards in the deck. */
+    size: number;
+    /** Cards it can be made of, in any mix. */
+    pool: string[];
 }
-export function getSideDeckPrintIds(sideDeck: SideDeck): string[] {
-    const ids: string[] = [];
-    if (sideDeck.repeat) ids.push(...Array(sideDeck.repeat[0]).fill(sideDeck.repeat[1]));
-    return ids;
-};
+/** The side deck before any drafting: an even mix of its pool. */
+export function getSideDeckPrintIds({ size, pool }: SideDeck): string[] {
+    return sortSideDeck(pool, Array.from({ length: size }, (_, i) => pool[i % pool.length]));
+}
+/** Keeps copies of a card together, in the pool's order. */
+export function sortSideDeck(pool: string[], ids: string[]): string[] {
+    return pool.flatMap(id => ids.filter(other => other === id));
+}
+/** Whether these cards are a full side deck from its pool. */
+export function isSideDeck({ size, pool }: SideDeck, ids: string[]): boolean {
+    return ids.length === size && ids.every(id => pool.includes(id));
+}
 
 export type Tribe = 'ant' | 'insect' | 'canine' | 'avian' | 'hooved' | 'reptile' | 'rodent' | 'mox' | 'bell' | 'tentacle';
 export interface CardPrint {

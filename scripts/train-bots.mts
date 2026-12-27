@@ -11,7 +11,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import lodash from 'lodash';
 import { seedRandom } from '../lib/seedRandom';
 import cardRatings from '../lib/bot/card-ratings.json';
-import { CardRatings, DECK_THEMES, DeckTheme, THEME_SIDE_CARDS, draftDeck, getThemePool, randomDeck } from '../lib/bot/decks';
+import { CardRatings, DECK_THEMES, DeckTheme, THEME_SIDE_MIXES, draftDeck, getMixKey, getThemePool, randomDeck } from '../lib/bot/decks';
 import { Rand, pickOne } from '../lib/bot/guess';
 import { playMatch } from '../lib/bot/match';
 import { createPlanner } from '../lib/bot/planner';
@@ -56,14 +56,14 @@ async function playRound({ round, game, ratings }: { round: number; game: number
     const { winner } = await play(decks, seed);
     if (!winner) return [];
     return [
-        { side: decks.player.side[0], cards: decks.player.main, against: decks.opposing.side[0], won: winner === 'player' },
-        { side: decks.opposing.side[0], cards: decks.opposing.main, against: decks.player.side[0], won: winner === 'opposing' },
+        { side: getMixKey(decks.player.side), cards: decks.player.main, against: getMixKey(decks.opposing.side), won: winner === 'player' },
+        { side: getMixKey(decks.opposing.side), cards: decks.opposing.main, against: getMixKey(decks.player.side), won: winner === 'opposing' },
     ];
 }
 
 const getWinRate = (entries: Entry[]) => entries.filter(entry => entry.won).length / entries.length;
 
-/** How many more games decks with this side card won for each copy of a card, compared to their other cards. */
+/** How many more games decks with this side deck won for each copy of a card, compared to their other cards. */
 function rateCard(id: string, entries: Entry[], usual: Record<string, number>): number {
     const copies = entries.map(({ cards }) => cards.filter(card => card === id).length);
     const average = mean(copies);
@@ -89,12 +89,13 @@ async function rateAll() {
         const drafted = round ? ratings : null;
         const entries = (await playAll(Array.from({ length: games }, (_, game) => ({ round, game, ratings: drafted })))).flat();
         console.log(`Round ${round + 1} of ${rounds}`);
-        ratings = fromEntries(DECK_THEMES.flatMap(theme => THEME_SIDE_CARDS[theme].map(side => {
+        ratings = fromEntries(DECK_THEMES.flatMap(theme => THEME_SIDE_MIXES[theme].map(mix => {
+            const side = getMixKey(mix);
             const mine = entries.filter(entry => entry.side === side);
             console.log(`${theme} (${side}): ${mine.length} decks won ${Math.round(getWinRate(mine) * 100)}% of their games`);
             // Some kinds of deck beat others whatever cards they hold, so each game counts by how it went for that pairing
             const usual = mapValues(groupBy(mine, 'against'), getWinRate);
-            const rated = sortRatings(getThemePool(RULESET, theme, side)
+            const rated = sortRatings(getThemePool(RULESET, theme, mix)
                 .map(id => [id, Math.round(1000 * ((ratings[side]?.[id] ?? 0) + rateCard(id, mine, usual))) / 1000]));
             const ids = Object.keys(rated);
             console.log(`  best: ${ids.slice(0, 5).join(', ')}; worst: ${ids.slice(-5).join(', ')}`);
@@ -117,7 +118,10 @@ interface Tally { games: number; wins: number; copies: number; /** Ratings of th
 async function rateNamed(ids: string[]) {
     const old: Ratings = (cardRatings as CardRatings)[RULESET] ?? {};
     const pairs = ids.flatMap(id => DECK_THEMES.flatMap(theme => (
-        THEME_SIDE_CARDS[theme].filter(side => getThemePool(RULESET, theme, side).includes(id)).map(side => ({ id, theme, side }))
+        THEME_SIDE_MIXES[theme]
+            // Side decks without ratings can't be drafted yet: they need a full run first
+            .filter(mix => getMixKey(mix) in old && getThemePool(RULESET, theme, mix).includes(id))
+            .map(mix => ({ id, theme, mix, side: getMixKey(mix) }))
     )));
     const missing = ids.filter(id => !pairs.some(pair => pair.id === id));
     if (missing.length) {
@@ -137,7 +141,7 @@ async function rateNamed(ids: string[]) {
         const forced = { [RULESET]: { ...old, [side]: { ...old[side], [id]: kind === 'with' ? Infinity : -Infinity } } };
         let deck: DeckCards;
         do deck = draftDeck(RULESET, [theme], DRAFT_NOISE, rand, forced);
-        while (deck.side[0] !== side);
+        while (getMixKey(deck.side) !== side);
 
         const seat: FightSide = (game >> 1) % 2 ? 'player' : 'opposing';
         const { winner } = await play(seat === 'player' ? { player: deck, opposing: against } : { player: against, opposing: deck }, seed);
@@ -163,7 +167,7 @@ async function rateNamed(ids: string[]) {
     }
 
     const ratings: Ratings = { ...old };
-    for (const [i, { id, theme, side }] of pairs.entries()) {
+    for (const [i, { id, theme, mix, side }] of pairs.entries()) {
         const perGame = (kind: 'with' | 'without', key: keyof Tally) => tallies[i][kind][key] / tallies[i][kind].games;
         const copies = perGame('with', 'copies');
         // What the card adds is on top of the cards it takes the place of
@@ -171,7 +175,7 @@ async function rateNamed(ids: string[]) {
         const rating = Math.round(1000 * (gain + perGame('without', 'others') - perGame('with', 'others')) / copies) / 1000;
         const percent = (kind: 'with' | 'without') => `${(100 * perGame(kind, 'wins')).toFixed(1)}%`;
         console.log(`${id} in ${theme} decks (${side}): ${old[side]?.[id] ?? 'not rated'} -> ${rating}. Decks won ${percent('with')} of games with it, ${percent('without')} without`);
-        ratings[side] = sortRatings(getThemePool(RULESET, theme, side).map(card => [card, card === id ? rating : ratings[side]?.[card] ?? 0]));
+        ratings[side] = sortRatings(getThemePool(RULESET, theme, mix).map(card => [card, card === id ? rating : ratings[side]?.[card] ?? 0]));
     }
     saveRatings(ratings);
 }

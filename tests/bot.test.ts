@@ -1,6 +1,6 @@
 import { seedRandom } from '@/lib/seedRandom';
 import { describe, expect, it } from 'vitest';
-import { DECK_THEMES, STARTER_DECK, THEME_SIDE_CARDS, draftDeck, getThemePool, randomDeck } from '@/lib/bot/decks';
+import { DECK_THEMES, STARTER_DECK, THEME_SIDE_MIXES, draftDeck, getMixKey, getThemePool, randomDeck } from '@/lib/bot/decks';
 import cardRatings from '@/lib/bot/card-ratings.json';
 import { guessHost, pickOne } from '@/lib/bot/guess';
 import { BOT_LEVELS, BotLevel, getLevelName, getLevelRank } from '@/lib/bot/levels';
@@ -13,6 +13,7 @@ import { getDirectDamage } from '@/lib/bot/threat';
 import { getSeatView } from '@/lib/bot/view';
 import { RULESET_IDS, rulesets } from '@/lib/defs/prints';
 import { getDeckProblems } from '@/lib/defs/deckRules';
+import { MoxType } from '@/lib/engine/constants';
 import { FightSide } from '@/lib/engine/Fight';
 import { FightHost } from '@/lib/engine/Host';
 import { getLegalMoves } from '@/lib/engine/moves';
@@ -53,7 +54,7 @@ describe('createPlanner', () => {
     it('beats the easy bot', async () => {
         // It remembers its plan, so every game needs a new one
         let wins = 0;
-        for (let i = 0; i < 20; i++) {
+        for (let i = 0; i < 60; i++) {
             const seed = `planner-${i >> 1}`;
             const deck = randomDeck('imfComp', [pickOne(DECK_THEMES, seedRandom(seed))], seedRandom(seed));
             const planner = createPlanner({ depth: 6, width: 2 });
@@ -62,8 +63,8 @@ describe('createPlanner', () => {
             const { winner } = await playMatch({ player: deck, opposing: deck }, players, seed);
             if (winner === seat) wins++;
         }
-        expect(wins).toBeGreaterThanOrEqual(12);
-    });
+        expect(wins).toBeGreaterThan(30);
+    }, 30_000);
 });
 
 describe('guessHost', () => {
@@ -85,6 +86,21 @@ describe('guessHost', () => {
         const s = scenario();
         s.fight.players.player.starvations = 1;
         expect(guessHost(getSeatView(s.host, 'player'), seedRandom('x')).decks.opposing).toEqual({ main: [], side: [] });
+    });
+
+    it('guesses a side deck with every gem the opponent\'s board shows or needs', () => {
+        const rand = seedRandom('gems');
+        const guessSide = (opposing: string[]) => {
+            const { host } = scenario({ field: { opposing } });
+            const sides = Array.from({ length: 200 }, () => new Set(guessHost(getSeatView(host, 'player'), rand).fight.decks.opposing.side));
+            return (id: string) => sides.filter(side => side.has(id)).length / sides.length;
+        };
+        const mixed = guessSide(['moxG', 'mageKnight']);
+        expect(mixed('moxG')).toBeGreaterThan(0.8);
+        expect(mixed('moxO')).toBeGreaterThan(0.8);
+        expect(mixed('moxB')).toBeLessThan(0.5);
+        expect(guessSide(['squirrel'])('squirrel')).toBe(1);
+        expect(guessSide(['squirrel'])('moxG')).toBe(0);
     });
 });
 
@@ -320,7 +336,7 @@ describe('bot decks', () => {
             for (const type of ['blood', 'bone']) expect(countCost(drafted.main, type)).toBeGreaterThanOrEqual(4);
 
             const all = draftDeck('imfComp', DECK_THEMES, 0.03, rand);
-            expect(THEME_SIDE_CARDS.mox).toContain(all.side[0]);
+            expect(THEME_SIDE_MIXES.mox.map(getMixKey)).toContain(getMixKey(all.side));
             for (const deck of [drafted, all, randomDeck('imfComp', DECK_THEMES, rand)]) expect(getDeckProblems('imfComp', deck)).toEqual([]);
         }
     });
@@ -337,23 +353,48 @@ describe('bot decks', () => {
         for (const ruleset of RULESET_IDS) {
             const ratings: Record<string, object> = cardRatings[ruleset];
             for (const theme of DECK_THEMES)
-                for (const side of THEME_SIDE_CARDS[theme])
-                    expect(Object.keys(ratings[side]).sort()).toEqual(getThemePool(ruleset, theme, side).sort());
+                for (const mix of THEME_SIDE_MIXES[theme])
+                    expect(Object.keys(ratings[getMixKey(mix)] ?? {}).sort(), `${ruleset} ${getMixKey(mix)}`).toEqual(getThemePool(ruleset, theme, mix).sort());
         }
     });
 
     it('leaves out cards that need another kind of deck', () => {
         for (const [theme, side] of [['bone', 'skeleton'], ['energy', 'emptyVessel']] as const) {
-            const pool = getThemePool('imfComp', theme, side);
+            const pool = getThemePool('imfComp', theme, [side]);
             for (const id of ['magePupil', 'moxBG', 'gemModule', 'squirrel', 'rabbit']) expect(pool).not.toContain(id);
         }
-        expect(getThemePool('imfComp', 'blood', 'squirrel')).toContain('rabbit');
-        expect(getThemePool('imfComp', 'energy', 'emptyVessel')).not.toContain('boneHeap');
+        expect(getThemePool('imfComp', 'blood', ['squirrel'])).toContain('rabbit');
+        expect(getThemePool('imfComp', 'energy', ['emptyVessel'])).not.toContain('boneHeap');
     });
 
     it('only puts cards in a mox deck that its own gems help pay for', () => {
-        const pool = getThemePool('imfComp', 'mox', 'moxO');
+        const pool = getThemePool('imfComp', 'mox', ['moxO']);
         expect(pool).toEqual(expect.arrayContaining(['mageKnight', 'magePupil', 'moxBG', 'gemModule']));
         for (const id of ['hoverMage', 'masterBG', 'masterGO', 'stoat', 'steambot', 'squirrel']) expect(pool).not.toContain(id);
+
+        const mixed = getThemePool('imfComp', 'mox', ['moxG', 'moxO']);
+        expect(mixed).toEqual(expect.arrayContaining(['mageKnight', 'greenMage']));
+        for (const id of ['hoverMage', 'masterBG', 'masterOB']) expect(mixed).not.toContain(id);
+    });
+
+    it('gives a mixed mox deck at least 2 of each gem, and more of those its cards need', () => {
+        const { prints } = rulesets.imfComp;
+        const rand = seedRandom('gems');
+        const gems = [['moxG', MoxType.Green], ['moxO', MoxType.Orange], ['moxB', MoxType.Blue]] as const;
+        let mixes = 0;
+        for (let i = 0; i < 100; i++) {
+            const { main, side } = randomDeck('imfComp', ['mox'], rand);
+            const used = gems.filter(([id]) => side.includes(id)).map(([id, gem]) => ({
+                copies: side.filter(card => card === id).length,
+                needed: main.filter(card => { const { cost } = prints[card]; return cost?.type === 'mox' && cost.needs & gem; }).length,
+            }));
+            if (used.length === 1) continue;
+            mixes++;
+            for (const a of used) {
+                expect(a.copies).toBeGreaterThanOrEqual(2);
+                for (const b of used) if (a.needed > b.needed) expect(a.copies).toBeGreaterThanOrEqual(b.copies);
+            }
+        }
+        expect(mixes).toBeGreaterThan(20);
     });
 });
