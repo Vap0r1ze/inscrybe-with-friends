@@ -316,9 +316,7 @@ export default function EditDecks() {
                                     onSelect={onSideDeckSelect}
                                 />
                                 <Button className={styles.previewButton} title={draftedSideDeck ? 'Edit Side Deck' : 'Preview Side Deck'} onClick={() => setPreviewingSide(true)}>
-                                    {draftedSideDeck
-                                        ? <span className={styles.actionIcon}><Sprite sheet={Spritesheets.icons} name="pencil" /></span>
-                                        : <Sprite sheet={Spritesheets.icons} name="eye" />}
+                                    <Sprite sheet={Spritesheets.icons} name={draftedSideDeck ? 'pencil' : 'eye'} />
                                 </Button>
                             </div>
                             <div className={styles.menuRow}>

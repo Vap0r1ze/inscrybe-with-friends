@@ -11,7 +11,8 @@ export const IconSprites: Spritesheet = {
         dots: [61, 1, 3, 13],
 
         disk: [1, 21, 15, 15],
-        pencil: [17, 21, 15, 15],
+        // The empty column on the right makes the width even, so it centers on whole pixels in the side deck button
+        pencil: [17, 21, 12, 11],
         plus: [33, 21, 15, 15],
         trash: [49, 21, 15, 15],
         caret: [65, 21, 5, 5],
