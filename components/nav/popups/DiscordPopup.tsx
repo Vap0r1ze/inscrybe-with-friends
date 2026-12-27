@@ -21,8 +21,8 @@ export function DiscordPopup() {
 
     if (!open) return null;
     return <Modal title="Hi players!" locked onClose={close}>
-        <Text size={12}>I made a <a className={styles.discordLink} href={DISCORD_LINK} target="_blank">Discord server</a> for Inscrybe w/ Friends</Text>
-        <Text size={12}>At some point I may have more time to work on this fangame, and I would love to hear your feedback on things</Text>
+        <Text size={12}>Inscrybe has a <a className={styles.discordLink} href={DISCORD_LINK} target="_blank">Discord server</a></Text>
+        <Text size={12}>I&apos;m adding new things all the time, and I&apos;d love to hear your feedback. It&apos;s also a good place to find people to play with</Text>
         <Button className={styles.button} onClick={() => close()}><Text size={12}>Omg sick I joined</Text></Button>
         <Button className={styles.button} onClick={() => close()}><Text size={12}>I&apos;ll join later in Settings</Text></Button>
     </Modal>;
