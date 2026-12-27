@@ -15,6 +15,8 @@ export interface PrintListProps {
     editable?: boolean;
     stacked?: boolean;
     showNames?: boolean;
+    /** Centers the columns on phones and tablets. The last row still fills from the left. */
+    centered?: boolean;
     prints?: string[];
     // How many of each print are in the deck, shown as a badge on the card
     counts?: Partial<Record<string, number>>;
@@ -22,7 +24,7 @@ export interface PrintListProps {
     invalid?: ReadonlySet<string>;
     gap?: number;
 }
-export const PrintList = memo(function PrintList({ onSelect, editable, stacked, showNames, prints, counts, invalid, ruleset }: PrintListProps) {
+export const PrintList = memo(function PrintList({ onSelect, editable, stacked, showNames, centered, prints, counts, invalid, ruleset }: PrintListProps) {
     const allPrints = useMemo(() => {
         return rulesets[ruleset].prints;
     }, [ruleset]);
@@ -34,6 +36,7 @@ export const PrintList = memo(function PrintList({ onSelect, editable, stacked, 
     return (
         <div className={classNames(styles.prints, {
             [styles.editable]: editable,
+            [styles.centered]: centered,
         })}>
             {printEntries.map(([id, print], index) => (
                 <div

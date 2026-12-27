@@ -5,6 +5,15 @@
     gap: 2em 1em;
 }
 
+@media (max-width: 1023px) {
+    .prints.centered {
+        display: grid;
+        width: 100%;
+        grid-template-columns: repeat(auto-fill, 44em);
+        justify-content: center;
+    }
+}
+
 .print {
     display: flex;
     position: relative;

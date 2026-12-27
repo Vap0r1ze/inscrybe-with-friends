@@ -340,7 +340,7 @@ export default function EditDecks() {
                         <Text size={12}>Add Cards</Text>
                     </Button>
                 </div>}
-                <PrintList editable prints={deck.main} invalid={invalidPrints} onSelect={onDeckPrintSelect} ruleset={selectedRuleset} />
+                <PrintList editable centered prints={deck.main} invalid={invalidPrints} onSelect={onDeckPrintSelect} ruleset={selectedRuleset} />
             </div>
             <div className={styles.prints}>
                 <Box className={styles.printsBar}>
@@ -355,7 +355,7 @@ export default function EditDecks() {
                         </Button>)}
                     </div>
                 </Box>
-                <PrintList editable showNames prints={showBanned ? allIds : undefined} counts={printCounts} invalid={markedPrints} onSelect={onPrintSelect} ruleset={selectedRuleset} />
+                <PrintList editable centered showNames prints={showBanned ? allIds : undefined} counts={printCounts} invalid={markedPrints} onSelect={onPrintSelect} ruleset={selectedRuleset} />
             </div>
             {addedPrint && <div className={styles.added} role="status">
                 <Text size={10}>Added {addedPrint.name}</Text>
