@@ -304,6 +304,7 @@ const RULESETS = {
             },
             skunk: {
                 name: 'Skunk',
+                banned: true,
                 power: 0,
                 health: 3,
                 cost: { type: 'bone', amount: 2 },
@@ -1765,13 +1766,12 @@ const RULESETS = {
             },
             tombRobber: {
                 name: 'Tomb Robber',
-                desc: 'Note: Withered corpses have the Boneless sigil and will not drop bones. This change was made to prevent multiple infinite combos involving Tomb Robber.',
                 rare: true,
                 scrybe: 'undead',
                 power: 0,
                 health: 2,
                 sigils: ['activatedDrawSkeleton'],
-                sigilParams: { activatedDrawSkeleton: [1, 'witheredCorpse'] },
+                sigilParams: { activatedDrawSkeleton: [1, 'skeleton'] },
             },
             zombie: {
                 name: 'Zombie',
