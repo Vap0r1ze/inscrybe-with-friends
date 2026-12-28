@@ -8,7 +8,7 @@ import { FightPacket, FightTick, handleAction, handleResponse, startGame, transl
 import { getLegalMoves } from '@/lib/engine/moves';
 import { shuffleDecks } from '@/lib/engine/random';
 import { defaultFightOptions } from '@/lib/online/z';
-import { rulesets } from '@/lib/defs/prints';
+import { RulesetId, rulesets } from '@/lib/defs/prints';
 import { clone, shuffle } from '@/lib/utils';
 import { checkInvariants, sideOf } from './invariants';
 
@@ -30,12 +30,12 @@ export interface GameResult {
     host: FightHost;
 }
 
-const RULESET = 'imfComp';
 const DECK_SIZE = 20;
 const MAX_MOVES = 600;
 
 /** Plays a whole game where both sides pick random legal moves, checking invariants after every move. */
 export interface RandomGameOpts {
+    ruleset?: RulesetId;
     /** Called with the rules, pile sizes and opening packet, like the server saves for replays. */
     onStart?: (opts: FightOptions, deckSizes: Record<FightSide, Record<DeckType, number>>, packet: FightPacket, decks: Record<FightSide, DeckCards>) => void;
     /** Called after each move with the host as it was before the move. Return true to stop the game there. */
@@ -43,18 +43,19 @@ export interface RandomGameOpts {
 }
 
 export async function playRandomGame(seed: string, opts: RandomGameOpts = {}): Promise<GameResult> {
+    const { ruleset = 'imfComp' } = opts;
     const rand = seedRandom(seed);
     const pick = <T>(list: readonly T[]) => list[Math.floor(rand() * list.length)];
     const shuffled = <T>(list: T[]) => shuffle(list.slice(), String(rand()));
 
-    const { prints } = rulesets[RULESET];
+    const { prints } = rulesets[ruleset];
     const playable = Object.keys(prints).filter(id => !prints[id].banned);
     const decks = Object.fromEntries(FIGHT_SIDES.map(side => [side, {
         main: Array.from({ length: DECK_SIZE }, () => pick(playable)),
         side: Array(10).fill('squirrel'),
     }])) as Record<FightSide, DeckCards>;
 
-    const fight = createFight(defaultFightOptions(RULESET), FIGHT_SIDES, decks);
+    const fight = createFight(defaultFightOptions(ruleset), FIGHT_SIDES, decks);
     const host = createFightHost(fight, seed);
     const newTick = (h: FightHost): FightTick => createTick(h, { adapter: shuffleDecks });
 

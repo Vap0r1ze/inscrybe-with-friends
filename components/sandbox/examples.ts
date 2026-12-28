@@ -1,3 +1,4 @@
+import { RULESET_IDS } from '@/lib/defs/prints';
 import { eventPresentation } from '@/hooks/eventPresentation';
 import { Event } from '@/lib/engine/Events';
 import { translateFight } from '@/lib/engine/Fight';
@@ -20,26 +21,29 @@ export const ANIMATED_EVENTS = (Object.keys(eventPresentation) as Event['type'][
 export async function findExample(type: Event['type'], skip = 0, maxGames = 150): Promise<Reel | null> {
     let found: Reel | null = null;
     let matches = 0;
-    for (let game = 0; game < maxGames && !found; game++) {
-        const seed = `game-${game}`;
-        let moveNo = 0;
-        await playRandomGame(seed, {
-            onMove(before, move, packet) {
-                moveNo++;
-                if (!packet.settled.some(event => event.type === type)) return false;
-                if (matches++ < skip) return false;
+    for (const ruleset of RULESET_IDS) {
+        for (let game = 0; game < maxGames && !found; game++) {
+            const seed = `game-${game}`;
+            let moveNo = 0;
+            await playRandomGame(seed, {
+                ruleset,
+                onMove(before, move, packet) {
+                    moveNo++;
+                    if (!packet.settled.some(event => event.type === type)) return false;
+                    if (matches++ < skip) return false;
 
-                const what = 'action' in move ? move.action.type : `answer ${move.res.type}`;
-                found = {
-                    id: `example-${seed}-${moveNo}`,
-                    name: `${type} example`,
-                    source: `Random game ${seed}, move ${moveNo}: ${move.side} ${what}`,
-                    start: clone(translateFight(clone(before.fight), move.side, before.decks)),
-                    events: translatePacket(clone(packet), move.side).settled,
-                };
-                return true;
-            },
-        });
+                    const what = 'action' in move ? move.action.type : `answer ${move.res.type}`;
+                    found = {
+                        id: `example-${ruleset}-${seed}-${moveNo}`,
+                        name: `${type} example`,
+                        source: `Random game ${seed}, move ${moveNo}: ${move.side} ${what}`,
+                        start: clone(translateFight(clone(before.fight), move.side, before.decks)),
+                        events: translatePacket(clone(packet), move.side).settled,
+                    };
+                    return true;
+                },
+            });
+        }
     }
     return found;
 }

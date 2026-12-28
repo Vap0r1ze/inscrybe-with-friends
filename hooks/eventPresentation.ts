@@ -35,6 +35,7 @@ export const eventPresentation: PresentationTable = {
     transform: { duration: 1, shownBy: 'PlayedCard' },
     flip: { duration: 0.5, shownBy: 'CardSprite' },
     draw: { duration: 0.2, shownBy: 'CardSelection', sound: () => 'blip' },
+    discardHand: { duration: 0.3, shownBy: 'CardSelection', sound: () => 'blip' },
     lifeLoss: { duration: 0.2, shownBy: 'counters', sound: () => 'loseLife' },
     points: { duration: 0.2, shownBy: 'counters' },
     // Nothing animates these yet: keep the pause short until they get a visual.

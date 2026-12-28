@@ -17,6 +17,7 @@ type EventMap = {
     energySpend: { side: FightSide, amount: number };
     bones: { side: FightSide; amount: number };
     draw: { side: FightSide; card?: Card; source?: DeckType; idx?: number; starvation?: boolean };
+    discardHand: { side: FightSide };
     perish: { pos: FieldPos; cause: PerishCause };
     triggerAttack: { pos: FieldPos };
     attack: { from: FieldPos; to: FieldPos; direct?: boolean; damage?: number; hitsSubmerged?: boolean };
@@ -70,6 +71,11 @@ export const eventSettlers: {
         // only draws from a pile carry a source; created cards don't
         if (event.source) fight.players[event.side].deckSizes[event.source]--;
         if (event.starvation) fight.players[event.side].starvations = (fight.players[event.side].starvations ?? 0) + 1;
+    },
+    discardHand(fight, event) {
+        fight.hands[event.side]?.splice(0);
+        fight.players[event.side].handSize = 0;
+        fight.mustPlay[event.side] = null;
     },
     perish(fight, event) {
         const [side, lane] = event.pos;
@@ -216,6 +222,10 @@ export function isEventInvalid({ fight, host }: FightTick, event: Event) {
             };
             break;
         }
+        case 'discardHand': {
+            if (fight.players[event.side].handSize === 0) return true;
+            break;
+        }
         case 'energySpend': {
             if (fight.players[event.side].energy[0] < event.amount) return true;
             break;
@@ -284,7 +294,7 @@ export function translateEvent(event: Event, side: FightSide, forClient: boolean
     if (shouldFlip &&
         isEventType([
             'phase', 'energy', 'energySpend', 'bones',
-            'draw', 'request', 'response', 'mustPlay',
+            'draw', 'discardHand', 'request', 'response', 'mustPlay',
             'lifeLoss', 'points',
         ], event)
     && event.side) {

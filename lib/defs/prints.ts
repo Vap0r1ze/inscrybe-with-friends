@@ -1659,6 +1659,15 @@ const RULESETS = {
                 sigils: ['activatedStatsUp'],
                 sigilParams: { activatedStatsUp: [2, 1] },
             },
+            deadHand: {
+                name: 'Dead Hand',
+                rare: true,
+                scrybe: 'undead',
+                power: 1,
+                health: 1,
+                cost: { type: 'bone', amount: 5 },
+                sigils: ['drawNewHand'],
+            },
             drownedSoul: {
                 name: 'Drowned Soul',
                 rare: true,

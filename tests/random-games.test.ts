@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { RULESET_IDS } from '@/lib/defs/prints';
 import { playRandomGame } from './random-games';
 
 const GAMES = Number(process.env.RANDOM_GAMES ?? 300);
@@ -11,11 +12,11 @@ const GAMES = Number(process.env.RANDOM_GAMES ?? 300);
 const KNOWN_ISSUES: RegExp[] = [];
 
 describe('random games', () => {
-    it(`${GAMES} seeded games finish without breaking any invariant`, async () => {
+    it.each(RULESET_IDS)(`${GAMES} seeded %s games finish without breaking any invariant`, async ruleset => {
         const failures: string[] = [];
         const ends: Record<string, number> = {};
         for (let i = 0; i < GAMES; i++) {
-            const game = await playRandomGame(`game-${i}`);
+            const game = await playRandomGame(`game-${i}`, { ruleset });
             const unknown = game.problems.filter(p => !KNOWN_ISSUES.some(re => re.test(p)));
             const end = game.problems.length && !unknown.length ? 'known-issue' : game.end;
             ends[end] = (ends[end] ?? 0) + 1;

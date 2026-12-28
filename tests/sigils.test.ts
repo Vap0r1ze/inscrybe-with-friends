@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Scenario, scenario } from './harness';
+import { checkInvariants } from './invariants';
 import { sigilInfos } from '@/lib/defs/sigils';
 
 // One test per sigil, written from the sigil's description in lib/defs/sigils/.
@@ -218,6 +219,33 @@ sigil('drawCopy', () => {
         const s = scenario({ hands: { player: ['steelMice'] }, energy: { player: 4 } });
         await s.act('player', { type: 'play', card: 0, lane: 0 });
         expect(s.hand('player')).toEqual(['steelMice']);
+    });
+});
+
+sigil('drawNewHand', () => {
+    const playDeadHand = async (main: string[]) => {
+        const s = scenario({
+            ruleset: 'vanilla',
+            hands: { player: ['stoat', 'deadHand', 'rabbit'], opposing: ['wolf'] },
+            decks: { player: { main, side: ['squirrel'] } },
+            bones: { player: 5 },
+        });
+        await s.act('player', { type: 'play', card: 1, lane: 0 });
+        expect(s.printAt('player', 0)).toBe('deadHand');
+        expect(s.hand('opposing')).toEqual(['wolf']);
+        expect(checkInvariants(s.host)).toEqual([]);
+        return s;
+    };
+
+    it('replaces your hand with 4 cards from your deck when played', async () => {
+        const s = await playDeadHand(['adder', 'elk', 'hawk', 'raven', 'salmon']);
+        expect(s.hand('player')).toEqual(['salmon', 'raven', 'hawk', 'elk']);
+        expect(s.fight.players.player.deckSizes).toEqual({ main: 1, side: 1 });
+    });
+
+    it('draws what is left when your deck has fewer than 4 cards', async () => {
+        const s = await playDeadHand(['adder', 'elk']);
+        expect(s.hand('player')).toEqual(['elk', 'adder']);
     });
 });
 

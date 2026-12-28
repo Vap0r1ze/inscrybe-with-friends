@@ -103,6 +103,22 @@ export const cardSigils = {
             },
         },
     }),
+    drawNewHand: defineSigil({
+        name: 'Handy',
+        description: 'When a card bearing this sigil is played, discard your hand then draw a new hand of 4 cards.',
+        runAs: 'played',
+        postSettle: {
+            play() {
+                this.createEvent('discardHand', { side: this.side });
+                for (let i = 0; i < 4; i++) {
+                    this.createEvent('draw', {
+                        side: this.side,
+                        source: 'main',
+                    });
+                }
+            },
+        },
+    }),
     hoarder: defineSigil({
         name: 'Hoarder',
         description: 'When this card is played, choose a card from your deck to be drawn immediately.',
