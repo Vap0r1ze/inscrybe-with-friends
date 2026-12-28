@@ -18,7 +18,7 @@ import { useCardScrub } from '@/hooks/useCardScrub';
 import { Select } from '@/components/inputs/Select';
 import { Text } from '@/components/ui/Text';
 import { Button } from '@/components/inputs/Button';
-import { CardOrPrint, SideDeck, getSideDeckPrintIds, isSideDeck, sortSideDeck } from '@/lib/engine/Card';
+import { CardOrPrint, SideDeck, getDefaultSide, getSideDeckPrintIds, isSideDeck, sortSideDeck } from '@/lib/engine/Card';
 import { Box } from '@/components/ui/Box';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { Modal } from '@/components/ui/Modal';
@@ -50,8 +50,6 @@ export default function EditDecks() {
     const [deckNameInput, setDeckName] = useState('');
     const [selectedRuleset, setSelectedRuleset] = useState<RulesetId>(RULESET_IDS[0]);
     useRulebookRuleset(selectedRuleset);
-    // TODO: unpair side-decks from rulesets, (add 'custom' option for when side deck isnt part of ruleset)
-    const [defaultSideDeck] = Object.values(rulesets[selectedRuleset].sideDecks);
     const [menuOpen, setMenuOpen] = useState(false);
     const [previewingSide, setPreviewingSide] = useState(false);
     const [sharing, setSharing] = useState(false);
@@ -59,7 +57,7 @@ export default function EditDecks() {
     const [showBanned, setShowBanned] = useState(false);
     const [deck, { addCard, removeCard, setSide, setDeck }] = useDeck({
         main: [],
-        side: getSideDeckPrintIds(defaultSideDeck),
+        side: getDefaultSide(rulesets[selectedRuleset]),
     });
     const {
         decks,
@@ -122,8 +120,7 @@ export default function EditDecks() {
         let deckToCreate = deck;
         let deckNameToCreate = deckName;
         if (hasDeckSelected) {
-            const defaultSideDeck = Object.keys(rulesets[selectedRuleset].sideDecks)[0];
-            deckToCreate = { main: [], side: getSideDeckPrintIds(rulesets[selectedRuleset].sideDecks[defaultSideDeck]) };
+            deckToCreate = { main: [], side: getDefaultSide(rulesets[selectedRuleset]) };
             setDeck(deckToCreate);
             setSelectedDeckId(null);
             deckNameToCreate = '';
@@ -195,16 +192,15 @@ export default function EditDecks() {
             return;
         }
         setConfirmingDelete(false);
-        setDeck({ main: [], side: getSideDeckPrintIds(defaultSideDeck) });
+        setDeck({ main: [], side: getDefaultSide(rulesets[selectedRuleset]) });
         setSelectedDeckId(null);
         setDeckName('');
     };
     const onChangeRuleset = (id: string) => {
         if (id === selectedRuleset || !isRulesetId(id)) return;
-        const defaultSideDeck = Object.keys(rulesets[id].sideDecks)[0];
         clearSaveError();
         setSelectedRuleset(id);
-        setDeck({ main: [], side: getSideDeckPrintIds(rulesets[id].sideDecks[defaultSideDeck]) });
+        setDeck({ main: [], side: getDefaultSide(rulesets[id]) });
         setDeckName('');
         setSelectedDeckId(null);
     };
@@ -274,7 +270,7 @@ export default function EditDecks() {
                         onEdit={name => onDeckNameChange(name)}
                     />
                     <div className={styles.summary}>
-                        <Text size={10}>{sideDeckName} side deck</Text>
+                        {sideEntries.length > 0 && <Text size={10}>{sideDeckName} side deck</Text>}
                     </div>
                     <Button className={styles.action} title="New Deck" disabled={!canMakeNew} onClick={onCreateDeck}>
                         <span className={styles.actionIcon}><Sprite sheet={Spritesheets.icons} name="plus" /></span>
@@ -306,19 +302,19 @@ export default function EditDecks() {
                                 value={selectedRuleset}
                                 onSelect={id => onChangeRuleset(id)}
                             />
-                            <Text>Side Deck</Text>
-                            <div className={styles.menuRow}>
-                                <Select
-                                    className={styles.menuSelect}
-                                    options={sideEntries.map(([id, sideDeck]) => [id, sideDeck.name])}
-                                    value={selectedSideDeck?.[0] ?? ''}
-                                    content={sideDeckName}
-                                    onSelect={onSideDeckSelect}
-                                />
-                                <Button className={styles.previewButton} title={draftedSideDeck ? 'Edit Side Deck' : 'Preview Side Deck'} onClick={() => setPreviewingSide(true)}>
-                                    <Sprite sheet={Spritesheets.icons} name={draftedSideDeck ? 'pencil' : 'eye'} />
-                                </Button>
-                            </div>
+                            {sideEntries.length > 0 && <><Text>Side Deck</Text>
+                                <div className={styles.menuRow}>
+                                    <Select
+                                        className={styles.menuSelect}
+                                        options={sideEntries.map(([id, sideDeck]) => [id, sideDeck.name])}
+                                        value={selectedSideDeck?.[0] ?? ''}
+                                        content={sideDeckName}
+                                        onSelect={onSideDeckSelect}
+                                    />
+                                    <Button className={styles.previewButton} title={draftedSideDeck ? 'Edit Side Deck' : 'Preview Side Deck'} onClick={() => setPreviewingSide(true)}>
+                                        <Sprite sheet={Spritesheets.icons} name={draftedSideDeck ? 'pencil' : 'eye'} />
+                                    </Button>
+                                </div></>}
                             <div className={styles.menuRow}>
                                 <Button className={styles.menuButton} title="Share Deck" disabled={!hasDeckSelected} onClick={onShareDeck}>
                                     <Text>Share</Text>

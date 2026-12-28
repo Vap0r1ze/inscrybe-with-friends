@@ -1,5 +1,5 @@
 import styles from './Hand.module.css';
-import { isCatchingUp, useClient, useClientActions, useClientProp, useFight, useHolding } from '@/hooks/useClientStore';
+import { isCatchingUp, useClient, useClientActions, useClientProp, useFight, useHasSide, useHolding } from '@/hooks/useClientStore';
 import classNames from 'classnames';
 import { HoverBorder } from '../ui/HoverBorder';
 import { ReactNode, memo, useCallback, useContext, useMemo } from 'react';
@@ -52,6 +52,7 @@ export const Hand = memo(function Hand({ ended = false, notice }: HandProps) {
         useFight(fight => fight.players.player.deckSizes.main),
         useFight(fight => fight.players.player.deckSizes.side),
     ];
+    const hasSide = useHasSide('player');
     const deckName = useContext(DeckNameContext);
     const [pending] = useClientProp('pending');
     const [selected, setSelected] = useHolding();
@@ -126,17 +127,18 @@ export const Hand = memo(function Hand({ ended = false, notice }: HandProps) {
         <div className={styles.dock}>
             <div className={classNames(styles.decks, {
                 [styles.noDraw]: !canDraw || pending,
+                [styles.onePile]: !hasSide,
             })}>
                 <div className={styles.deck} data-hover-target onClick={() => draw('main')} aria-label={`Draw from your deck, ${deckCounts[0]} left`}>
                     <Sprite sheet={Spritesheets.cards} name="common_back" />
                     <HoverBorder color="--ui" />
-                    <DeckLabel name="Main" n={deckCounts[0]} />
+                    <DeckLabel name={hasSide ? 'Main' : 'Deck'} n={deckCounts[0]} />
                 </div>
-                <div className={styles.deck} data-hover-target onClick={() => draw('side')} aria-label={`Draw from your side deck, ${deckCounts[1]} left`}>
+                {hasSide && <div className={styles.deck} data-hover-target onClick={() => draw('side')} aria-label={`Draw from your side deck, ${deckCounts[1]} left`}>
                     <Sprite sheet={Spritesheets.cards} name="common_back" />
                     <HoverBorder color="--ui" />
                     <DeckLabel name="Side" n={deckCounts[1]} />
-                </div>
+                </div>}
             </div>
             {watching ? <PlayerPlates className={styles.plates} /> : <div className={styles.buttons}>
                 <SpriteButton sheet={battleTheme} name="bell" disabled={!turnButtons.enabled} onClick={turnButtons.ringBell} />

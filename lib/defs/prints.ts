@@ -846,7 +846,6 @@ const VANILLA = {
         },
         skeleton: {
             name: 'Skeleton',
-            banned: true,
             power: 1,
             health: 1,
             sigils: ['brittle'],
@@ -998,7 +997,6 @@ const VANILLA = {
         moxG: {
             name: 'Emerald Mox',
             face: 'terrain',
-            banned: true,
             power: 0,
             health: 1,
             noSac: true,
@@ -1008,7 +1006,6 @@ const VANILLA = {
         moxO: {
             name: 'Ruby Mox',
             face: 'terrain',
-            banned: true,
             power: 0,
             health: 1,
             noSac: true,
@@ -1018,7 +1015,6 @@ const VANILLA = {
         moxB: {
             name: 'Sapphire Mox',
             face: 'terrain',
-            banned: true,
             power: 0,
             health: 1,
             noSac: true,
@@ -1087,7 +1083,6 @@ const VANILLA = {
         },
         emptyVessel: {
             name: 'Empty Vessel',
-            banned: true,
             power: 0,
             health: 3,
             cost: { type: 'energy', amount: 1 },
@@ -1129,29 +1124,7 @@ const VANILLA = {
         },
 
     },
-    sideDecks: {
-        squirrels: {
-            name: 'Squirrels',
-            size: 10,
-            pool: ['squirrel'],
-        },
-        skeletons: {
-            name: 'Skeletons',
-            size: 10,
-            pool: ['skeleton'],
-        },
-        vessels: {
-            name: 'Vessels',
-            size: 10,
-            pool: ['emptyVessel'],
-        },
-        mox: {
-            name: 'Mox',
-            size: 10,
-            pool: ['moxG', 'moxO', 'moxB'],
-        },
-        // TODO: add sigiled vessels
-    },
+    sideDecks: {},
     sigilParams: {
         antSpawner: ['workerAnt'],
         beesWithin: ['bee'],
@@ -1174,7 +1147,7 @@ const VANILLA = {
     },
     deckRules: {
         minCards: 20,
-        maxCards: 35,
+        maxCards: 40,
         maxRares: 5,
         maxRareCopies: 1,
     },
@@ -1277,6 +1250,11 @@ const RULESETS = {
             strangeLarva: { banned: undefined },
             turkeyVulture: { banned: undefined },
             squirrel: { banned: true },
+            skeleton: { banned: true },
+            emptyVessel: { banned: true },
+            moxG: { banned: true },
+            moxO: { banned: true },
+            moxB: { banned: true },
             stoat: {
                 desc: 'Note: Health was increased to 3 to make it better than Bullfrog in at least one way. Bears a unique ability from Act 1.',
                 health: 3,
@@ -1362,6 +1340,35 @@ const RULESETS = {
             muscleMage: { health: 2 },
             practiceMage: { sigils: ['stone'] },
             deadHand: null,
+        },
+        deckRules: {
+            minCards: 20,
+            maxCards: 35,
+            maxRares: 5,
+            maxRareCopies: 1,
+        },
+        sideDecks: {
+            squirrels: {
+                name: 'Squirrels',
+                size: 10,
+                pool: ['squirrel'],
+            },
+            skeletons: {
+                name: 'Skeletons',
+                size: 10,
+                pool: ['skeleton'],
+            },
+            vessels: {
+                name: 'Vessels',
+                size: 10,
+                pool: ['emptyVessel'],
+            },
+            mox: {
+                name: 'Mox',
+                size: 10,
+                pool: ['moxG', 'moxO', 'moxB'],
+            },
+            // TODO: add sigiled vessels
         },
         sigilParams: {
             detonator: [5],

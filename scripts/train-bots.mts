@@ -11,11 +11,12 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import lodash from 'lodash';
 import { seedRandom } from '../lib/seedRandom';
 import cardRatings from '../lib/bot/card-ratings.json';
-import { CardRatings, DECK_THEMES, DeckTheme, THEME_SIDE_MIXES, draftDeck, getMixKey, getThemePool, randomDeck } from '../lib/bot/decks';
+import { CardRatings, DECK_THEMES, DeckTheme, FuelRatings, THEME_SIDE_MIXES, draftDeck, getDeckFuel, getFuelAmounts, getMixKey, getThemePool, randomDeck } from '../lib/bot/decks';
 import { Rand, pickOne } from '../lib/bot/guess';
 import { playMatch } from '../lib/bot/match';
 import { createPlanner } from '../lib/bot/planner';
 import { RulesetId, isRulesetId, rulesets } from '../lib/defs/prints';
+import { hasSideDecks } from '../lib/engine/Card';
 import { DeckCards } from '../lib/engine/Deck';
 import { FightSide } from '../lib/engine/Fight';
 import { fromEntries } from '../lib/utils';
@@ -23,10 +24,12 @@ import { inParallel } from './parallel.mjs';
 
 const { groupBy, mapValues, mean, sum } = lodash;
 
-interface Entry { side: string; cards: string[]; against: string; won: boolean }
+interface Entry { theme: DeckTheme; fuel: number; side: string; cards: string[]; against: string; won: boolean }
 type Ratings = Record<string, Record<string, number>>;
+type Amounts = Partial<Record<DeckTheme, Record<string, number>>>;
 
 const OUT = new URL('../lib/bot/card-ratings.json', import.meta.url);
+const FUEL_OUT = new URL('../lib/bot/fuel-ratings.json', import.meta.url);
 const args = process.argv.slice(2);
 const RULESET: RulesetId = args.length && isRulesetId(args[0]) ? args.shift() as RulesetId : 'imfComp';
 /** Cards to rate on their own, or none to rate them all. */
@@ -43,21 +46,23 @@ const play = (decks: Record<FightSide, DeckCards>, seed: string) => (
     playMatch(decks, { player: newPlayer(), opposing: newPlayer() }, seed, RULESET)
 );
 
-const makeDeck = (theme: DeckTheme, rand: Rand, ratings: Ratings | null) => ratings
-    ? draftDeck(RULESET, [theme], DRAFT_NOISE, rand, { [RULESET]: ratings })
-    : randomDeck(RULESET, [theme], rand);
+const makeDeck = (theme: DeckTheme, rand: Rand, ratings: Ratings | null, amounts: Amounts) => ratings
+    ? draftDeck(RULESET, [theme], DRAFT_NOISE, rand, { [RULESET]: ratings }, { [RULESET]: amounts })
+    : randomDeck(RULESET, [theme], rand, true);
 
 /** Plays one game of a round, with decks drafted by `ratings` or random ones without. */
-async function playRound({ round, game, ratings }: { round: number; game: number; ratings: Ratings | null }): Promise<Entry[]> {
+async function playRound({ round, game, ratings, amounts }: { round: number; game: number; ratings: Ratings | null; amounts: Amounts }): Promise<Entry[]> {
     const seed = `train:${round}:${game}`;
     const rand = seedRandom(`${seed}:decks`);
     const [first, second] = [pickOne(DECK_THEMES, rand), pickOne(DECK_THEMES, rand)];
-    const decks = { player: makeDeck(first, rand, ratings), opposing: makeDeck(second, rand, ratings) };
+    const decks = { player: makeDeck(first, rand, ratings, amounts), opposing: makeDeck(second, rand, ratings, amounts) };
     const { winner } = await play(decks, seed);
     if (!winner) return [];
+    const fuel = { player: getDeckFuel(RULESET, decks.player), opposing: getDeckFuel(RULESET, decks.opposing) };
+    const [side, against] = [getMixKey(fuel.player), getMixKey(fuel.opposing)];
     return [
-        { side: getMixKey(decks.player.side), cards: decks.player.main, against: getMixKey(decks.opposing.side), won: winner === 'player' },
-        { side: getMixKey(decks.opposing.side), cards: decks.opposing.main, against: getMixKey(decks.player.side), won: winner === 'opposing' },
+        { theme: first, fuel: fuel.player.length, side, cards: decks.player.main, against, won: winner === 'player' },
+        { theme: second, fuel: fuel.opposing.length, side: against, cards: decks.opposing.main, against: side, won: winner === 'opposing' },
     ];
 }
 
@@ -72,6 +77,23 @@ function rateCard(id: string, entries: Entry[], usual: Record<string, number>): 
     return extraWins / (spread + DOUBT);
 }
 
+function rateAmounts(theme: DeckTheme, entries: Entry[], old: Record<string, number> = {}): Record<string, number> {
+    const mine = entries.filter(entry => entry.theme === theme);
+    const pairing = (entry: Entry) => `${entry.side} ${entry.against}`;
+    const usual = mapValues(groupBy(mine, pairing), getWinRate);
+    const amounts = [...new Set(THEME_SIDE_MIXES[theme].flatMap(mix => getFuelAmounts(RULESET, mix)))];
+    return fromEntries(amounts.map((amount): [string, number] => {
+        const played = mine.filter(entry => entry.fuel === amount);
+        const extraWins = sum(played.map(entry => Number(entry.won) - usual[pairing(entry)]));
+        return [`${amount}`, Math.round(1000 * ((old[amount] ?? 0) + extraWins / (played.length + DOUBT))) / 1000];
+    }));
+}
+
+function saveAmounts(amounts: Amounts) {
+    const saved: FuelRatings = JSON.parse(readFileSync(FUEL_OUT, 'utf8'));
+    writeFileSync(FUEL_OUT, `${JSON.stringify({ ...saved, [RULESET]: amounts } satisfies FuelRatings, null, 4)}\n`);
+}
+
 function saveRatings(ratings: Ratings) {
     const saved: CardRatings = JSON.parse(readFileSync(OUT, 'utf8'));
     writeFileSync(OUT, `${JSON.stringify({ ...saved, [RULESET]: ratings } satisfies CardRatings, null, 4)}\n`);
@@ -84,10 +106,12 @@ async function rateAll() {
     const playAll = await inParallel(playRound);
     if (!playAll) return;
 
+    const inMain = !hasSideDecks(rulesets[RULESET]);
     let ratings: Ratings = {};
+    let amounts: Amounts = {};
     for (let round = 0; round < rounds; round++) {
         const drafted = round ? ratings : null;
-        const entries = (await playAll(Array.from({ length: games }, (_, game) => ({ round, game, ratings: drafted })))).flat();
+        const entries = (await playAll(Array.from({ length: games }, (_, game) => ({ round, game, ratings: drafted, amounts })))).flat();
         console.log(`Round ${round + 1} of ${rounds}`);
         ratings = fromEntries(DECK_THEMES.flatMap(theme => THEME_SIDE_MIXES[theme].map(mix => {
             const side = getMixKey(mix);
@@ -102,6 +126,13 @@ async function rateAll() {
             return [side, rated];
         })));
         saveRatings(ratings);
+        if (!inMain) continue;
+        amounts = fromEntries(DECK_THEMES.map(theme => [theme, rateAmounts(theme, entries, amounts[theme])]));
+        for (const theme of DECK_THEMES) {
+            const [best] = Object.entries(amounts[theme]!).sort((a, b) => b[1] - a[1]);
+            console.log(`${theme} decks do best with ${best[0]} free cards`);
+        }
+        saveAmounts(amounts);
     }
 }
 
@@ -141,7 +172,7 @@ async function rateNamed(ids: string[]) {
         const forced = { [RULESET]: { ...old, [side]: { ...old[side], [id]: kind === 'with' ? Infinity : -Infinity } } };
         let deck: DeckCards;
         do deck = draftDeck(RULESET, [theme], DRAFT_NOISE, rand, forced);
-        while (getMixKey(deck.side) !== side);
+        while (getMixKey(getDeckFuel(RULESET, deck)) !== side);
 
         const seat: FightSide = (game >> 1) % 2 ? 'player' : 'opposing';
         const { winner } = await play(seat === 'player' ? { player: deck, opposing: against } : { player: against, opposing: deck }, seed);

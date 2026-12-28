@@ -62,6 +62,11 @@ export interface SideDeck {
 export function getSideDeckPrintIds({ size, pool }: SideDeck): string[] {
     return sortSideDeck(pool, Array.from({ length: size }, (_, i) => pool[i % pool.length]));
 }
+export function getDefaultSide({ sideDecks }: Ruleset): string[] {
+    const [sideDeck] = Object.values(sideDecks);
+    return sideDeck ? getSideDeckPrintIds(sideDeck) : [];
+}
+export const hasSideDecks = ({ sideDecks }: Ruleset) => Object.keys(sideDecks).length > 0;
 /** Keeps copies of a card together, in the pool's order. */
 export function sortSideDeck(pool: string[], ids: string[]): string[] {
     return pool.flatMap(id => ids.filter(other => other === id));

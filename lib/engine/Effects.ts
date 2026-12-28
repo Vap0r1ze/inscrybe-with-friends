@@ -1,5 +1,5 @@
 import { ActionReq, ActionRes } from './Actions';
-import { Card, CardInfo, CardPos, CardPrint, CardState, FieldPos, HandPos, Ruleset, getCardPower, initCardFromPrint } from './Card';
+import { Card, CardInfo, CardPos, CardPrint, CardState, FieldPos, HandPos, Ruleset, getCardPower, hasSideDecks, initCardFromPrint } from './Card';
 import { Event } from './Events';
 import { FIGHT_SIDES, Fight, FightFeatures, FightSide } from './Fight';
 import { FightTick } from './Tick';
@@ -318,6 +318,11 @@ function hasCardsInDecks(tick: FightTick, side: FightSide) {
     return Object.values(tick.host.decks[side]).some(deck => deck.length > 0);
 }
 
+function drawsByItself(tick: FightTick, side: FightSide) {
+    const isOpeningDeal = tick.queue.some(event => event.type === 'phase');
+    return !isOpeningDeal && !hasSideDecks(rulesets[tick.fight.opts.ruleset]) && tick.host.decks[side].side.length === 0;
+}
+
 /** The nth Starvation a player is dealt is an n/n, and from the 3rd on it is Airborne too. */
 function starvationDraw(tick: FightTick, side: FightSide): Event<'draw'> {
     const card = initCardFromPrint(rulesets[tick.fight.opts.ruleset].prints, 'starvation');
@@ -365,7 +370,9 @@ export const defaultEffects: {
                 );
             } else if (event.phase === 'draw') {
                 // Nothing to draw from, so go straight to playing
-                if (!hasCardsInDecks(this, this.fight.turn.side)) this.queue.unshift({ type: 'phase', phase: 'play' });
+                const { side } = this.fight.turn;
+                if (!hasCardsInDecks(this, side)) this.queue.unshift({ type: 'phase', phase: 'play' });
+                else if (drawsByItself(this, side)) this.queue.unshift({ type: 'draw', side, source: 'main' }, { type: 'phase', phase: 'play' });
             } else if (event.phase === 'play') {
             } else if (event.phase === 'pre-attack') {
                 this.queue.push({ type: 'phase', phase: 'attack' });

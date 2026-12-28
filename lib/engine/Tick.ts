@@ -11,7 +11,7 @@ import { ErrorType, FightError } from './Errors';
 import { clone } from '../utils';
 import { FightAdapter, FightHost } from './Host';
 import { DECK_TYPES } from './Deck';
-import { makeHandFair } from './openingHand';
+import { getOpeningDraws, makeHandFair } from './openingHand';
 import { cardCanPush, positions } from './utils';
 import { MOX_TYPES } from './constants';
 
@@ -44,14 +44,10 @@ export async function startGame(tick: FightTick): Promise<FightPacket> {
     tick.queue.push({ type: 'phase', phase: 'pre-turn', side: 'player' });
 
     for (const side of FIGHT_SIDES) {
-        const handSize = tick.fight.opts.startingHand;
         for (const deckType of DECK_TYPES)
             tick.host.decks[side][deckType] = await tick.adapter.initDeck.call(tick, side, deckType);
         if (tick.fight.opts.features.includes(FightFeatures.FairHand)) makeHandFair(tick.host, side);
-        tick.queue.push(
-            { type: 'draw', side, source: 'side' },
-            ...Array.from({ length: handSize }, () => ({ type: 'draw', side, source: 'main' } as const)),
-        );
+        tick.queue.push(...getOpeningDraws(tick.fight, side).map(source => ({ type: 'draw' as const, side, source })));
     }
     tick.queue.push({ type: 'phase', phase: 'play' });
 

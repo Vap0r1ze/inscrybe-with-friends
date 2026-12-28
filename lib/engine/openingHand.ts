@@ -1,5 +1,6 @@
 import { rulesets } from '../defs/prints';
 import { initCardFromPrint } from './Card';
+import type { DeckType } from './Deck';
 import { getBloods, getMoxes } from './field';
 import type { Fight, FightSide } from './Fight';
 import type { FightHost } from './Host';
@@ -28,6 +29,10 @@ function isPlayable(fight: Fight, printId: string, sideCard?: string): boolean {
     return canPay(printId, FIRST_TURN_ENERGY - (sideCost?.type === 'energy' ? sideCost.amount : 0), hammersPerTurn === 0 ? 0 : 1, [sideCard]);
 }
 
+export function getOpeningDraws({ opts, decks }: Fight<FightSide>, side: FightSide): DeckType[] {
+    return [decks[side].side.length ? 'side' : 'main', ...Array<DeckType>(opts.startingHand).fill('main')];
+}
+
 /**
  * If none of the main deck cards about to be dealt to `side` can be played on their first turn, swaps the last of
  * them with the next card in the pile that can. Does nothing if the deck has no such card. Call after shuffling.
@@ -36,7 +41,7 @@ export function makeHandFair({ fight, decks }: FightHost, side: FightSide) {
     const { main, side: sidePile } = decks[side];
     const sideCard = fight.decks[side].side[sidePile.at(-1)!];
     // Cards are drawn from the end
-    const lastDealt = main.length - fight.opts.startingHand;
+    const lastDealt = main.length - getOpeningDraws(fight, side).filter(type => type === 'main').length;
     if (lastDealt <= 0 || lastDealt >= main.length) return;
 
     const next = main.findLastIndex(idx => isPlayable(fight, fight.decks[side].main[idx], sideCard));

@@ -1,11 +1,12 @@
 import { RulesetId, rulesets } from '../defs/prints';
-import { Card, initCardFromPrint } from '../engine/Card';
+import { Card, hasSideDecks, initCardFromPrint } from '../engine/Card';
 import { DeckCards } from '../engine/Deck';
 import { getMoxes } from '../engine/field';
 import { FIGHT_SIDES, Fight, FightSide } from '../engine/Fight';
 import { FightHost, copyFight } from '../engine/Host';
 import { oppositeSide } from '../engine/utils';
 import { clone, memoize, shuffle } from '../utils';
+import { getFuelPools } from './fuel';
 import { SeatView } from './view';
 
 /** Returns numbers from 0 up to 1, like Math.random. */
@@ -22,15 +23,15 @@ const MIX_CHANCE = 0.3;
 
 // Remembered, since bots guess before every move
 const getSideCards = memoize((ruleset: RulesetId) => (
-    Object.values(rulesets[ruleset].sideDecks).flatMap(({ pool }) => pool)
+    getFuelPools(ruleset).flatMap(({ pool }) => pool)
 ));
 /** Cards the opponent's side deck could be made of, going by the ones on their board and what those cost. */
 function guessSideMix(ruleset: RulesetId, theirCards: string[], rand: Rand): string[] {
-    const { prints, sideDecks } = rulesets[ruleset];
+    const { prints } = rulesets[ruleset];
     const sideCards = getSideCards(ruleset);
     const known = theirCards.find(id => sideCards.includes(id)) ?? pickOne(sideCards, rand);
-    const { pool } = Object.values(sideDecks).find(({ pool }) => pool.includes(known))!;
-    if (pool.length === 1) return pool;
+    const { pool } = getFuelPools(ruleset).find(({ pool }) => pool.includes(known))!;
+    if (pool.length === 1) return [...pool];
 
     const needs = theirCards.reduce((gems, id) => {
         const { cost } = prints[id];
@@ -66,7 +67,12 @@ export function guessHost<Side extends FightSide>({ side, fight: seen, left, pen
     const pool = getPool(seen.opts.ruleset, [...costs].sort().join());
     // Starvation is only dealt to a player whose opponent has run out of cards
     const ranOut = (fight.players[side].starvations ?? 0) > 0;
-    const theirDeck: DeckCards = ranOut ? { main: [], side: [] } : {
+    const guessCard = () => rand() < SIDE_CARD_CHANCE ? pickOne(theirSideMix, rand) : pickOne(pool, rand);
+    const noSide = !hasSideDecks(rulesets[seen.opts.ruleset]);
+    const theirDeck: DeckCards = ranOut ? { main: [], side: [] } : noSide ? {
+        main: Array.from({ length: GUESSED_PILES.main + GUESSED_PILES.side }, guessCard),
+        side: [],
+    } : {
         main: Array.from({ length: GUESSED_PILES.main }, () => pickOne(pool, rand)),
         side: Array.from({ length: GUESSED_PILES.side }, () => pickOne(theirSideMix, rand)),
     };
@@ -74,7 +80,7 @@ export function guessHost<Side extends FightSide>({ side, fight: seen, left, pen
     fight.decks[them] = theirDeck;
     fight.players[them].deckSizes = { main: theirDeck.main.length, side: theirDeck.side.length };
     fight.hands[them] = Array.from({ length: fight.players[them].handSize }, () => (
-        initCardFromPrint(prints, rand() < SIDE_CARD_CHANCE ? pickOne(theirSideMix, rand) : pickOne(pool, rand))
+        initCardFromPrint(prints, guessCard())
     ));
     // Known to be mid-play, but not with which card
     fight.mustPlay[them] = null;

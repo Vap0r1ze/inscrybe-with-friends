@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import { createContext, useCallback, useContext, useMemo, useRef } from 'react';
-import { FIGHT_SIDES, Fight } from '@/lib/engine/Fight';
+import { rulesets } from '@/lib/defs/prints';
+import { hasSideDecks } from '@/lib/engine/Card';
+import { FIGHT_SIDES, Fight, FightSide } from '@/lib/engine/Fight';
 import { FightPacket } from '@/lib/engine/Tick';
 import { Event, settleEvent } from '@/lib/engine/Events';
 import { useGameStore } from './useGameStore';
@@ -277,6 +279,10 @@ export function useClientActions() {
  */
 export function useFight<T>(selector: (fight: Fight<'player'>) => T): T {
     return useClient(true, client => selector(client.fight));
+}
+
+export function useHasSide(side: FightSide): boolean {
+    return useFight(({ opts, players }) => hasSideDecks(rulesets[opts.ruleset]) || players[side].deckSizes.side > 0);
 }
 
 export function useFightGetter() {

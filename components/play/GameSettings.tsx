@@ -21,7 +21,7 @@ export function GameSettingsButton() {
         </Button>
         {open && <Modal title="Game Settings" wide onClose={() => setOpen(false)}>
             <Setting name="lives" label="Lives" options={[[1, '1'], [2, '2'], [3, '3']]} />
-            <Setting name="startingHand" label="Opening hand" hint="Plus one side deck card" options={[[3, '3'], [4, '4'], [5, '5']]} />
+            <Setting name="startingHand" label="Opening hand" hint="Plus one, from your side deck if you have one" options={[[3, '3'], [4, '4'], [5, '5']]} />
             <Setting name="hammersPerTurn" label="Hammers per turn" options={[[0, 'None'], [1, '1'], [-1, 'No limit']]} />
             <Setting name="starvation" label="Starvation" hint="Punishes running out of cards" options={[[true, 'On'], [false, 'Off']]} />
             <Setting name="fairHand" label="Fair hands" hint="Start with a playable card" options={[[true, 'On'], [false, 'Off']]} />

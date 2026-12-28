@@ -35,6 +35,8 @@
     z-index: 4;
 }
 
+.decks.onePile { justify-content: center; }
+
 .deck {
     composes: clickable from '../../styles/cursors.module.css';
     position: relative;
@@ -198,7 +200,7 @@
 .replayPiles {
     width: 100em;
     padding: 0 6em;
-    justify-content: space-between;
+    justify-content: flex-end;
 }
 
 @media (max-width: 600px) {

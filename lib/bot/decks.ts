@@ -1,9 +1,11 @@
 import { RulesetId, rulesets } from '../defs/prints';
 import type { Sigil } from '../defs/sigils';
-import { initCardFromPrint } from '../engine/Card';
+import { hasSideDecks, initCardFromPrint } from '../engine/Card';
 import { DeckCards } from '../engine/Deck';
 import { getMoxes } from '../engine/field';
 import cardRatings from './card-ratings.json';
+import { FUEL_AMOUNTS, getFuelPools } from './fuel';
+import fuelRatings from './fuel-ratings.json';
 import { Rand, pickOne } from './guess';
 
 /** The kinds of deck a bot can play. */
@@ -20,6 +22,9 @@ export const THEME_SIDE_MIXES: Record<DeckTheme, readonly (readonly string[])[]>
     energy: [['emptyVessel']],
     mox: [['moxG'], ['moxO'], ['moxB'], ['moxG', 'moxO'], ['moxG', 'moxB'], ['moxO', 'moxB'], ['moxG', 'moxO', 'moxB']],
 };
+export function getDeckFuel(ruleset: RulesetId, { main, side }: DeckCards): string[] {
+    return side.length ? side : getFuelPools(ruleset).flatMap(({ pool }) => pool).flatMap(id => main.filter(other => other === id));
+}
 /** The name card ratings know a side deck by, e.g. "moxG+moxO". Takes its cards, repeats or not, in the pool's order. */
 export const getMixKey = (sideCards: readonly string[]) => [...new Set(sideCards)].join('+');
 
@@ -41,13 +46,14 @@ const NEEDS: Partial<Record<Sigil, DeckTheme>> = {
  */
 export function getThemePool(ruleset: RulesetId, theme: DeckTheme, mix: readonly string[]): string[] {
     const { prints } = rulesets[ruleset];
+    const fuel = getFuelPools(ruleset).flatMap(({ pool }) => pool);
     const gemsOf = (...ids: string[]) => getMoxes(ids.map(id => initCardFromPrint(prints, id)));
     const sideGems = gemsOf(...mix);
     // Any card that dies leaves a bone. Blood and mox decks lose plenty of cheap ones, unlike energy decks
     const has = (need: DeckTheme) => need === theme || need === 'bone' && theme !== 'energy';
     return Object.keys(prints).filter(id => {
         const { banned, cost, power, sigils = [] } = prints[id];
-        if (banned) return false;
+        if (banned || fuel.includes(id)) return false;
         if (gemsOf(id)) return theme === 'mox';
         if (cost?.type === 'mox') return theme === 'mox' && (cost.needs & ~sideGems) === 0;
         if (cost && cost.type !== theme) return false;
@@ -60,11 +66,28 @@ export function getThemePool(ruleset: RulesetId, theme: DeckTheme, mix: readonly
 /** The least copies of a gem a mixed side deck has, so it turns up often enough to pay for anything. */
 const MIN_GEMS = 2;
 
-/** A full side deck of these cards. Gems are shared out by how many cards in the main deck need each. */
-function buildSide(ruleset: RulesetId, mix: readonly string[], main: string[]): string[] {
-    const { prints, sideDecks } = rulesets[ruleset];
-    const sideDeck = Object.values(sideDecks).find(({ pool }) => mix.every(id => pool.includes(id)));
-    if (!sideDeck) throw new Error(`${ruleset} has no side deck of ${mix.join(' and ')}`);
+function getFuelSize(ruleset: RulesetId, mix: readonly string[]): number {
+    const fuel = getFuelPools(ruleset).find(({ pool }) => mix.every(id => pool.includes(id)));
+    if (!fuel) throw new Error(`${ruleset} has no fuel of ${mix.join(' and ')}`);
+    return fuel.size;
+}
+
+export function getFuelAmounts(ruleset: RulesetId, mix: readonly string[]): readonly number[] {
+    if (hasSideDecks(rulesets[ruleset])) return [getFuelSize(ruleset, mix)];
+    return FUEL_AMOUNTS.filter(amount => mix.length === 1 || amount >= mix.length * MIN_GEMS);
+}
+
+function pickAmount(ruleset: RulesetId, mix: readonly string[], amounts: readonly number[]): number {
+    const average = Math.round(amounts.reduce((a, b) => a + b, 0) / amounts.length);
+    return Math.max(average, getFuelAmounts(ruleset, mix)[0]);
+}
+
+/**
+ * A full side deck of these cards, or as many as the main deck gets where there's no side deck. Gems are shared out by
+ * how many of the other cards need each.
+ */
+function buildFuel(ruleset: RulesetId, mix: readonly string[], main: string[], amount: number): string[] {
+    const { prints } = rulesets[ruleset];
 
     const gems = mix.map(id => getMoxes([initCardFromPrint(prints, id)]));
     const needed = gems.map(gem => main.filter(id => {
@@ -72,7 +95,7 @@ function buildSide(ruleset: RulesetId, mix: readonly string[], main: string[]): 
         return cost?.type === 'mox' && cost.needs & gem;
     }).length);
     const copies = Array<number>(mix.length).fill(mix.length > 1 ? MIN_GEMS : 0);
-    for (let left = sideDeck.size - copies.length * copies[0]; left > 0; left--) {
+    for (let left = amount - copies.length * copies[0]; left > 0; left--) {
         // The gem that has the most cards waiting on each copy
         const share = copies.map((count, i) => (needed[i] + 0.01) / (count + 1));
         copies[share.indexOf(Math.max(...share))]++;
@@ -80,20 +103,30 @@ function buildSide(ruleset: RulesetId, mix: readonly string[], main: string[]): 
     return mix.flatMap((id, i) => Array<string>(copies[i]).fill(id));
 }
 
+const BOT_DECK_SIZES: Partial<Record<RulesetId, number>> = { vanilla: 30 };
+
 /** Fills a deck with the cards `next` offers, skipping ones that would break the ruleset's limits. */
-function buildDeck(ruleset: RulesetId, mix: readonly string[], next: () => string): DeckCards {
+function buildDeck(ruleset: RulesetId, mix: readonly string[], amount: number, next: () => string | undefined): DeckCards {
     const { prints, deckRules } = rulesets[ruleset];
     const main: string[] = [];
     let rares = 0;
-    while (main.length < deckRules.minCards) {
+    const inMain = !hasSideDecks(rulesets[ruleset]);
+    const deckSize = BOT_DECK_SIZES[ruleset] ?? deckRules.minCards;
+    const size = deckSize - (inMain ? amount : 0);
+    while (main.length < size) {
         const id = next();
+        if (!id) {
+            if (inMain) break;
+            throw new Error(`${ruleset} has too few cards for a deck with ${mix.join(' and ')}`);
+        }
         if (prints[id].rare) {
             if (rares >= deckRules.maxRares || main.filter(other => other === id).length >= deckRules.maxRareCopies) continue;
             rares++;
         }
         main.push(id);
     }
-    return { main, side: buildSide(ruleset, mix, main) };
+    const fuel = buildFuel(ruleset, mix, main, inMain ? deckSize - main.length : amount);
+    return inMain ? { main: [...fuel, ...main], side: [] } : { main, side: fuel };
 }
 
 /** Which theme's side deck a mixed deck uses. Mox and blood cards can't be paid for without theirs. */
@@ -112,10 +145,13 @@ function pickMixes(themes: readonly DeckTheme[], rand: Rand, rated?: Record<stri
 }
 
 /** A legal deck of random cards that fit these themes, with about as many from each. */
-export function randomDeck(ruleset: RulesetId, themes: readonly DeckTheme[], rand: Rand): DeckCards {
+export function randomDeck(ruleset: RulesetId, themes: readonly DeckTheme[], rand: Rand, anyAmount = false): DeckCards {
     const { mixes, deckMix } = pickMixes(themes, rand);
     const pools = mixes.map(({ theme, mix }) => getThemePool(ruleset, theme, mix));
-    return buildDeck(ruleset, deckMix, () => pickOne(pickOne(pools, rand), rand));
+    const amount = anyAmount
+        ? pickOne(getFuelAmounts(ruleset, deckMix), rand)
+        : pickAmount(ruleset, deckMix, mixes.map(({ mix }) => getFuelSize(ruleset, mix)));
+    return buildDeck(ruleset, deckMix, amount, () => pickOne(pickOne(pools, rand), rand));
 }
 
 /**
@@ -125,6 +161,17 @@ export function randomDeck(ruleset: RulesetId, themes: readonly DeckTheme[], ran
 export type CardRatings = Partial<Record<RulesetId, Record<string, Record<string, number>>>>;
 const savedRatings: CardRatings = cardRatings;
 
+export type FuelRatings = Partial<Record<RulesetId, Partial<Record<DeckTheme, Record<string, number>>>>>;
+const savedFuelRatings: FuelRatings = fuelRatings;
+
+function draftFuelAmount(ruleset: RulesetId, theme: DeckTheme, mix: readonly string[], noise: number, rand: Rand, ratings: FuelRatings): number {
+    const rated = ratings[ruleset]?.[theme];
+    if (hasSideDecks(rulesets[ruleset]) || !rated) return getFuelSize(ruleset, mix);
+    return getFuelAmounts(ruleset, mix)
+        .map(amount => ({ amount, rating: (rated[amount] ?? 0) + noise * (2 * rand() - 1) }))
+        .reduce((best, other) => other.rating > best.rating ? other : best).amount;
+}
+
 /** Copies of one common card in a drafted deck. Mox decks have few cards to choose from, so they repeat the good ones. */
 const DRAFT_COPIES: Record<DeckTheme, number> = { blood: 2, bone: 2, energy: 2, mox: 4 };
 
@@ -133,7 +180,7 @@ const DRAFT_COPIES: Record<DeckTheme, number> = { blood: 2, bone: 2, energy: 2, 
  * shifts each card's rating at random by about that much, so drafts differ: 0 always gives the same deck, apart from
  * the gem colors of a mox deck.
  */
-export function draftDeck(ruleset: RulesetId, themes: readonly DeckTheme[], noise: number, rand: Rand, ratings = savedRatings): DeckCards {
+export function draftDeck(ruleset: RulesetId, themes: readonly DeckTheme[], noise: number, rand: Rand, ratings = savedRatings, fuelRatings = savedFuelRatings): DeckCards {
     const allRated = ratings[ruleset] ?? {};
     const { mixes, deckMix } = pickMixes(themes, rand, allRated);
     const ranked = mixes.map(({ theme, mix }) => {
@@ -153,11 +200,8 @@ export function draftDeck(ruleset: RulesetId, themes: readonly DeckTheme[], nois
         copies[id] = (copies[id] ?? 0) + 1;
         return copies[id] <= maxCopies;
     });
-    return buildDeck(ruleset, deckMix, () => {
-        const id = offers.shift();
-        if (!id) throw new Error(`${ruleset} has too few cards for a ${themes.join(' and ')} deck`);
-        return id;
-    });
+    const amount = pickAmount(ruleset, deckMix, mixes.map(({ theme, mix }) => draftFuelAmount(ruleset, theme, mix, noise, rand, fuelRatings)));
+    return buildDeck(ruleset, deckMix, amount, () => offers.shift());
 }
 
 /** The first bot's deck, made by hand: cheap creatures early, then hard hitters once its energy has grown. */
