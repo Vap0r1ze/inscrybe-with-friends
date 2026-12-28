@@ -17,9 +17,13 @@ export function isBotLevel(name: string): name is BotLevel {
 
 const findLevel = (settings: BotSettings) => Object.values(BOT_LEVELS).findIndex(preset => isEqual(preset, settings));
 
+export function getLevel(settings: BotSettings): BotLevel | null {
+    return (Object.keys(BOT_LEVELS) as BotLevel[])[findLevel(settings)] ?? null;
+}
+
 /** What to call a bot that thinks like this: its level's name, or "Custom" if its settings were changed. */
 export function getLevelName(settings: BotSettings): string {
-    return upperFirst(Object.keys(BOT_LEVELS)[findLevel(settings)] ?? 'custom');
+    return upperFirst(getLevel(settings) ?? 'custom');
 }
 
 /** For listing bots from easy to hard, with custom ones last. */

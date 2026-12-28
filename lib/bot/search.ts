@@ -22,6 +22,7 @@ export interface BotSettings {
     reply: boolean;
     /** How easily it settles for a worse move, in points of board score. 0 always plays the best one it found. */
     temperature: number;
+    drawGuesses?: number;
     weights?: ScoreWeights;
 }
 
@@ -238,7 +239,7 @@ export async function chooseMove<Side extends FightSide>(view: SeatView<Side>, s
     if (!moves.length) throw new Error('It isn\'t this bot\'s move');
     if (moves.length === 1) return moves[0];
 
-    const guesses = Math.max(settings.guesses, fight.turn.phase === 'draw' ? DRAW_GUESSES : 1);
+    const guesses = Math.max(settings.guesses, fight.turn.phase === 'draw' ? settings.drawGuesses ?? DRAW_GUESSES : 1);
     const totals = new Map<string, { move: PlayerMessage; score: number; count: number }>();
     const tried = { main: new Map(), side: new Map(), turn: new Map() };
     for (let i = 0; i < guesses; i++) {

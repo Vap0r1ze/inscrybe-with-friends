@@ -93,6 +93,43 @@
     border: calc(1em / 12) solid var(--flow);
 }
 
+.code {
+    composes: name;
+    width: 100%;
+}
+
+.changes {
+    min-height: 60em;
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4em;
+}
+
+.change {
+    display: flex;
+    align-items: flex-start;
+    gap: 4em;
+}
+
+.change > :first-child {
+    flex: none;
+    width: 8em;
+}
+
+.changeDecks {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2em;
+}
+
+.page .modalButton {
+    flex: 1;
+    height: var(--button-main);
+}
+
 .muted {
     color: var(--ui-dark);
 }
@@ -112,6 +149,16 @@
     }
 
     .page .list {
+        width: auto;
+    }
+
+    .change {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 2em;
+    }
+
+    .change > :first-child {
         width: auto;
     }
 }

@@ -95,6 +95,7 @@ I use the free-tier of everthing listed here
   - `pnpm bots <a> <b> [games] [seed]` &ndash; Plays two bot levels against each other and prints how often each one wins (`random`, `easy`, `normal`, `hard` or `master`)
   - `pnpm bots:train` &ndash; Rates every card for drafting bot decks, or only the ones you name
   - `pnpm bots:decks` &ndash; Checks how often drafted decks beat random ones
+  - `pnpm bots:mixes [ruleset] [games]` &ndash; Ranks every mix of deck types at every bot level, for all rulesets unless you name one, and prints a code of the best 4 to paste into the bots page
   - `pnpm bots:add [name] [level]` &ndash; Adds a bot to the database in `DATABASE_URL`, or resets it if it's already there
 
 ## Codebase Terms

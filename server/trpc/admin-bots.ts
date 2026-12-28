@@ -1,26 +1,26 @@
 import { z } from 'zod';
+import { Prisma } from '@prisma/client';
 import { TRPCError } from '@trpc/server';
 import { adminProcedure, router } from '.';
 import { prisma } from '../db';
 import { saveAvatar } from '../avatar';
 import { shareDeck } from '../decks';
 import { isUploadedAvatar } from '@/lib/avatars';
-import { DECK_THEMES, DeckTheme, draftDeck, randomDeck } from '@/lib/bot/decks';
-import { getDraftNoise } from '@/lib/bot/levels';
+import { DECK_THEMES, draftDeck, randomDeck } from '@/lib/bot/decks';
+import { getDraftNoise, getLevel } from '@/lib/bot/levels';
+import { Mix, getMixName, parseMixPlan, planRedraft } from '@/lib/bot/mixes';
 import type { BotSettings } from '@/lib/bot/search';
 import { zBotSettings } from '@/lib/bot/settings';
 import { RULESET_IDS, RulesetId, isRulesetId, rulesets } from '@/lib/defs/prints';
 import { MAX_DECKS } from '@/lib/engine/Deck';
-import { upperFirst } from '@/lib/utils';
+import { entries, upperFirst } from '@/lib/utils';
 
 // Discord's default avatars, so bots look like anyone else without a picture
 const AVATARS = 6;
 
 /** The first free name like "Blood 1" or "Vanilla Blood Bone 1", since deck names are unique per owner. */
-function nextDeckName(ruleset: RulesetId, themes: DeckTheme[], taken: string[]) {
-    const words = themes.map(upperFirst);
-    if (ruleset !== RULESET_IDS[0]) words.unshift(rulesets[ruleset].name);
-    const label = words.join(' ');
+function nextDeckName(ruleset: RulesetId, themes: Mix, taken: string[]) {
+    const label = ruleset === RULESET_IDS[0] ? getMixName(themes) : `${rulesets[ruleset].name} ${getMixName(themes)}`;
     for (let i = 1; ; i++) {
         const name = `${label} ${i}`;
         if (!taken.includes(name)) return name;
@@ -34,7 +34,7 @@ function getDeckThemes(name: string) {
 }
 
 /** Picks cards the way a bot of this level drafts them. */
-function draftCards({ settings }: { settings: BotSettings }, ruleset: RulesetId, themes: DeckTheme[]) {
+function draftCards({ settings }: { settings: BotSettings }, ruleset: RulesetId, themes: Mix) {
     const noise = getDraftNoise(settings);
     const cards = noise == null
         ? randomDeck(ruleset, themes, Math.random)
@@ -119,6 +119,35 @@ export const adminBotRouter = router({
             const themes = getDeckThemes(deck.name);
             if (!themes.length) throw new TRPCError({ code: 'BAD_REQUEST', message: 'This deck wasn\'t drafted' });
             await prisma.deck.update({ where: { id: deck.id }, data: { ...draftCards(deck.owner.bot, ruleset, themes), updatedAt: new Date() } });
+        }),
+    redraftAll: adminProcedure
+        .input(z.object({ code: z.string().max(1000) }))
+        .mutation(async ({ input }) => {
+            const plan = parseMixPlan(input.code);
+            if (!plan) throw new TRPCError({ code: 'BAD_REQUEST', message: 'This isn\'t a redraft code' });
+            const bots = await prisma.bot.findMany({ include: { user: { select: { decks: { orderBy: { createdAt: 'asc' } } } } } });
+            const updatedAt = new Date();
+            const changes = bots.flatMap(bot => {
+                const level = getLevel(bot.settings);
+                if (!level) return [];
+                const decks = bot.user.decks.map(deck => ({ ...deck, themes: getDeckThemes(deck.name) }));
+                const names = decks.map(({ name }) => name);
+                const added: Prisma.DeckCreateManyInput[] = [];
+                const updates: Prisma.PrismaPromise<unknown>[] = [];
+                for (const [ruleset, levels] of entries(plan)) {
+                    const redraft = planRedraft(decks, ruleset, levels[level]);
+                    updates.push(prisma.deck.deleteMany({ where: { id: { in: redraft.removed.map(({ id }) => id) }, ownerId: bot.userId } }));
+                    for (const { id, themes } of redraft.redrafted)
+                        updates.push(prisma.deck.update({ where: { id }, data: { ...draftCards(bot, ruleset, themes), updatedAt } }));
+                    for (const themes of redraft.added) {
+                        const name = nextDeckName(ruleset, themes, names);
+                        names.push(name);
+                        added.push({ name, ...draftCards(bot, ruleset, themes), ownerId: bot.userId, createdAt: new Date(updatedAt.getTime() + added.length) });
+                    }
+                }
+                return [...updates, prisma.deck.createMany({ data: added })];
+            });
+            await prisma.$transaction(changes);
         }),
     shareDeck: adminProcedure
         .input(z.object({ deckId: z.string() }))

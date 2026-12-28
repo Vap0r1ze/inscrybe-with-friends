@@ -1,6 +1,6 @@
 import styles from './bots.module.css';
 import classNames from 'classnames';
-import { useRef, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import { xor } from 'lodash';
 import { Button } from '@/components/inputs/Button';
 import { rangeSheet } from '@/components/inputs/Range';
@@ -8,15 +8,17 @@ import { Select } from '@/components/inputs/Select';
 import { Sprite } from '@/components/sprites/Sprite';
 import { Avatar } from '@/components/ui/Avatar';
 import { Box } from '@/components/ui/Box';
+import { Modal } from '@/components/ui/Modal';
 import { Text } from '@/components/ui/Text';
 import { readAvatar } from '@/lib/avatars';
 import { DECK_THEMES, DeckTheme } from '@/lib/bot/decks';
-import { BOT_LEVELS, BotLevel, getLevelName } from '@/lib/bot/levels';
+import { BOT_LEVELS, BotLevel, getLevel, getLevelName } from '@/lib/bot/levels';
+import { getMixName, parseMixPlan, planRedraft } from '@/lib/bot/mixes';
 import type { BotSettings } from '@/lib/bot/search';
 import { RULESET_IDS, RulesetId, isRulesetId, rulesets } from '@/lib/defs/prints';
 import { Spritesheets } from '@/lib/spritesheets';
 import { RouterOutputs, trpc } from '@/lib/trpc';
-import { upperFirst } from '@/lib/utils';
+import { entries, upperFirst } from '@/lib/utils';
 
 type Bot = RouterOutputs['adminBots']['list'][number];
 type Draft = Pick<Bot, 'name' | 'enabled' | 'settings'> & {
@@ -33,6 +35,7 @@ export default function Bots() {
     const bots = trpc.adminBots.list.useQuery(void 0, { refetchOnWindowFocus: false, retry: false });
     // What's being edited: a saved bot by id, or a new one
     const [selected, setSelected] = useState<string | 'new' | null>(null);
+    const [isRedrafting, setIsRedrafting] = useState(false);
     const current = bots.data?.find(bot => bot.id === selected) ?? (selected === 'new' ? null : bots.data?.[0]);
 
     if (bots.error) return <div className={styles.page}>
@@ -55,6 +58,7 @@ export default function Bots() {
                 </Button>
             ))}
             <Button className={styles.button} onClick={() => setSelected('new')}><Text>Add Bot</Text></Button>
+            <Button className={styles.button} onClick={() => setIsRedrafting(true)}><Text>Redraft All</Text></Button>
         </Box>
         <BotEditor
             key={current?.id ?? 'new'}
@@ -65,7 +69,56 @@ export default function Bots() {
             }}
             onDecksChanged={() => bots.refetch()}
         />
+        {isRedrafting && <RedraftAllModal bots={bots.data} onRedrafted={() => bots.refetch()} onClose={() => setIsRedrafting(false)} />}
     </div>;
+}
+
+function RedraftAllModal({ bots, onRedrafted, onClose }: {
+    bots: Bot[];
+    onRedrafted: () => Promise<unknown>;
+    onClose: () => void;
+}) {
+    const [code, setCode] = useState('');
+    const redraft = trpc.adminBots.redraftAll.useMutation({
+        onSuccess: async () => {
+            await onRedrafted();
+            onClose();
+        },
+    });
+    const plan = parseMixPlan(code);
+    const changes = plan && entries(plan).map(([ruleset, levels]) => ({
+        ruleset,
+        bots: bots.map(({ id, name, settings, decks }) => {
+            const level = getLevel(settings);
+            return { id, name, level, mixes: level && levels[level], removed: level ? planRedraft(decks, ruleset, levels[level]).removed : [] };
+        }),
+    }));
+    const canRedraft = !!changes?.some(({ bots }) => bots.some(({ level }) => level));
+
+    return <Modal title="Redraft all decks" wide locked={redraft.isPending} onClose={onClose}>
+        <Text>Paste the code from pnpm bots:mixes</Text>
+        <input className={styles.code} aria-label="Redraft code" autoFocus spellCheck={false} value={code} onChange={event => setCode(event.target.value)} />
+        {!!code.trim() && !plan && <Text className={styles.error}>This isn&apos;t a redraft code</Text>}
+        {changes && <div className={styles.changes}>{changes.map(({ ruleset, bots }) => <Fragment key={ruleset}>
+            <Text size={12}>{rulesets[ruleset].name}</Text>
+            {bots.map(({ id, name, level, mixes, removed }) => <div key={id} className={styles.change}>
+                <Text>{name} ({upperFirst(level ?? 'custom')})</Text>
+                <span className={styles.changeDecks}>
+                    {mixes
+                        ? <Text>{mixes.map(getMixName).join(', ')}</Text>
+                        : <Text className={styles.muted}>Skipped, since its settings don&apos;t match a level</Text>}
+                    {!!removed.length && <Text className={styles.error}>Deletes {removed.map(deck => deck.name).join(', ')}</Text>}
+                </span>
+            </div>)}
+        </Fragment>)}</div>}
+        {redraft.error && <Text className={styles.error}>{redraft.error.message}</Text>}
+        <div className={styles.group}>
+            <Button className={styles.modalButton} onClick={onClose} disabled={redraft.isPending}><Text size={12}>Cancel</Text></Button>
+            <Button className={classNames(styles.modalButton, styles.dark)} border="--ui" onClick={() => redraft.mutate({ code })} disabled={!canRedraft || redraft.isPending}>
+                <Text size={12}>Redraft</Text>
+            </Button>
+        </div>
+    </Modal>;
 }
 
 function BotEditor({ bot, onSaved, onDecksChanged }: {
