@@ -7,24 +7,25 @@ import type { FightHost } from './Host';
 /** Max energy on either player's first turn. */
 const FIRST_TURN_ENERGY = 1;
 
-/** Whether a card can be paid for on a player's first turn, with at most their opening side deck card on the board. */
+/** Whether a card can be paid for on a player's first turn, with at most their opening side deck card on the board or hammered for a bone. */
 function isPlayable(fight: Fight, printId: string, sideCard?: string): boolean {
-    const { prints } = rulesets[fight.opts.ruleset];
-    const canPay = (id: string, energy: number, field: string[]) => {
+    const { hammersPerTurn, ruleset } = fight.opts;
+    const { prints } = rulesets[ruleset];
+    const canPay = (id: string, energy: number, bones: number, field: string[]) => {
         const { cost } = prints[id];
         const cards = field.map(id => initCardFromPrint(prints, id));
         switch (cost?.type) {
             case undefined: return true;
             case 'blood': return getBloods(prints, cards) >= cost.amount;
-            case 'bone': return cost.amount <= 0;
+            case 'bone': return bones >= cost.amount;
             case 'energy': return energy >= cost.amount;
             case 'mox': return (getMoxes(cards) & cost.needs) === cost.needs;
         }
     };
-    if (canPay(printId, FIRST_TURN_ENERGY, [])) return true;
-    if (sideCard == null || !canPay(sideCard, FIRST_TURN_ENERGY, [])) return false;
+    if (canPay(printId, FIRST_TURN_ENERGY, 0, [])) return true;
+    if (sideCard == null || !canPay(sideCard, FIRST_TURN_ENERGY, 0, [])) return false;
     const sideCost = prints[sideCard].cost;
-    return canPay(printId, FIRST_TURN_ENERGY - (sideCost?.type === 'energy' ? sideCost.amount : 0), [sideCard]);
+    return canPay(printId, FIRST_TURN_ENERGY - (sideCost?.type === 'energy' ? sideCost.amount : 0), hammersPerTurn === 0 ? 0 : 1, [sideCard]);
 }
 
 /**
