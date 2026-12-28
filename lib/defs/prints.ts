@@ -304,7 +304,6 @@ const RULESETS = {
             },
             skunk: {
                 name: 'Skunk',
-                banned: true,
                 power: 0,
                 health: 3,
                 cost: { type: 'bone', amount: 2 },
@@ -1341,6 +1340,7 @@ const RULESETS = {
             },
             skunk: {
                 name: 'Skunk',
+                banned: true,
                 power: 0,
                 health: 3,
                 cost: { type: 'blood', amount: 1 },
@@ -1508,11 +1508,9 @@ const RULESETS = {
             },
             explodeBot: {
                 name: 'Explode Bot',
-                face: 'common',
                 power: 1,
                 health: 1,
                 cost: { type: 'energy', amount: 2 },
-                noSac: true,
                 sigils: ['detonator'],
             },
             gamblobot: {
@@ -2074,7 +2072,7 @@ const RULESETS = {
             bombSpewer: ['explodeBot'],
             boneDigger: [1],
             damBuilder: ['dam'],
-            detonator: [5],
+            detonator: [10],
             skeletonStrafe: ['skeleton', 1, 1],
             squirrelStrafe: ['squirrel'],
             activatedDealDamage: [1, 1],
