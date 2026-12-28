@@ -194,6 +194,9 @@ export function handleAction(tick: FightTick, side: FightSide, action: Action): 
             break;
         }
         case 'bellRing': {
+            const mustPlay = tick.fight.mustPlay[side];
+            if (mustPlay != null && tick.fight.field[side].includes(null))
+                throw FightError.create(ErrorType.InvalidAction, `You must play your ${prints[tick.fight.hands[side][mustPlay].print].name}`);
             stack.push({ type: 'phase', phase: 'pre-attack' });
             break;
         }

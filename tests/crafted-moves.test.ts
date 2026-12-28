@@ -49,6 +49,37 @@ describe('sacrifices', () => {
     });
 });
 
+describe('a card that was sacrificed for', () => {
+    const waiting = async (field = ['squirrel', 'squirrel']) => {
+        const s = scenario({
+            field: { player: field },
+            hands: { player: ['stoat', 'squirrel'] },
+            decks: { player: { main: ['wolf'] }, opposing: { main: ['wolf'] } },
+        });
+        await s.act('player', { type: 'play', card: 0, lane: 0, sacs: [0] });
+        return s;
+    };
+
+    it('has to be played before the bell', async () => {
+        const s = await waiting();
+        await expect(s.act('player', { type: 'bellRing' })).rejects.toThrow('You must play your Stoat');
+        await s.act('player', { type: 'play', card: 0, lane: 0 });
+        await s.act('player', { type: 'bellRing' });
+        expect(s.fight.turn.side).toBe('opposing');
+    });
+
+    it('can still be played in a game where the bell was already rung', async () => {
+        const s = await waiting();
+        await s.run({ type: 'phase', phase: 'pre-attack' });
+        await s.act('opposing', { type: 'draw', deck: 'main' });
+        await s.act('opposing', { type: 'bellRing' });
+        await s.act('player', { type: 'draw', deck: 'main' });
+        await expect(s.act('player', { type: 'bellRing' })).rejects.toThrow('You must play your Stoat');
+        await s.act('player', { type: 'play', card: 0, lane: 0 });
+        expect(s.printAt('player', 0)).toBe('stoat');
+    });
+});
+
 describe('answering a pick', () => {
     const sniping = async () => {
         const s = scenario({ field: { player: ['sniperBot'], opposing: ['stoat', 'mole', 'stoat', 'stoat'] } });
