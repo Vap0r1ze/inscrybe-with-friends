@@ -1175,7 +1175,7 @@ function changePrints(base: Record<string, CardPrint>, changes: Record<string, P
         last = ids.indexOf(id);
     }
     return Object.fromEntries(ids.filter(id => changes[id] !== null).map(id => {
-        const fields = Object.entries({ ...base[id], ...changes[id] });
+        const fields = Object.entries({ ...base[id], banned: undefined, ...changes[id] });
         return [id, Object.fromEntries(fields.filter(([, value]) => value !== undefined)) as unknown as CardPrint];
     }));
 }
@@ -1193,64 +1193,42 @@ const RULESETS = {
     imfComp: changeRuleset(VANILLA, {
         name: 'Inscrybe',
         prints: {
+            starvation: { banned: true },
+            greaterSmoke: { banned: true },
             adder: { cost: { type: 'blood', amount: 1 } },
-            bat: { banned: false },
             beaver: {
                 health: 2,
                 cost: { type: 'blood', amount: 1 },
-                banned: false,
             },
+            dam: { banned: true },
+            bee: { banned: true },
             beehive: {
                 health: 3,
                 sigils: ['beesWithin', 'mightyLeap'],
-                banned: false,
             },
-            blackGoat: {
-                sigils: ['twoSacs'],
-                banned: false,
-            },
+            blackGoat: { sigils: ['twoSacs'] },
             bullfrog: { health: 3 },
-            cockroach: { banned: false },
-            corpseMaggots: { banned: false },
-            theDaus: { banned: false },
+            catUndead: { banned: true },
+            chime: { banned: true },
             direWolfPup: {
                 health: 2,
                 cost: { type: 'blood', amount: 1 },
-                banned: false,
             },
-            direWolf: { banned: false },
             elkCub: { health: 2 },
-            fieldMice: { banned: false },
-            ratKing: { banned: false },
-            ravenEgg: { banned: false },
-            kingfisher: { banned: false },
-            alpha: {
-                cost: { type: 'bone', amount: 5 },
-                banned: false,
-            },
-            magpie: { banned: false },
-            mantis: { banned: false },
-            mooseBuck: { banned: false },
-            opossum: { banned: false },
-            skunk: {
-                cost: { type: 'bone', amount: 2 },
-                banned: false,
-            },
-            coyote: { banned: false },
-            greatWhite: { banned: false },
+            fieldMiceFused: { banned: true },
+            alpha: { cost: { type: 'bone', amount: 5 } },
+            skunk: { cost: { type: 'bone', amount: 2 } },
             grizzly: { health: 6 },
-            porcupine: { banned: false },
-            pronghorn: { banned: false },
-            rattler: { banned: false },
-            riverSnapper: {
-                cost: { type: 'blood', amount: 1 },
-                banned: false,
-            },
-            sparrow: { banned: false },
-            strangeLarva: { banned: false },
-            turkeyVulture: { banned: false },
+            riverSnapper: { cost: { type: 'blood', amount: 1 } },
+            strangePupa: { banned: true },
+            mothman: { banned: true },
+            bellTentacle: { banned: true },
+            handTentacle: { banned: true },
+            mirrorTentacle: { banned: true },
             squirrel: { banned: true },
+            gravediggerFused: { banned: true },
             skeleton: { banned: true },
+            witheredCorpse: { banned: true },
             emptyVessel: { banned: true },
             moxG: { banned: true },
             moxO: { banned: true },
@@ -1259,11 +1237,7 @@ const RULESETS = {
                 desc: 'Note: Health was increased to 3 to make it better than Bullfrog in at least one way. Bears a unique ability from Act 1.',
                 health: 3,
             },
-            wolf: { banned: false },
             wolfCub: { health: 2 },
-            workerAnt: { banned: false },
-            queenAnt: { banned: false },
-            flyingAnt: { banned: false },
             automaton: {
                 desc: 'Note: The energy cost of this card was reduced to make it less terrible.',
                 cost: { type: 'energy', amount: 2 },
@@ -1290,7 +1264,7 @@ const RULESETS = {
                 cost: { type: 'energy', amount: 2 },
                 sigils: ['twoSacs'],
             },
-            sniperBot: { banned: false },
+            sentryBotFused: { banned: true },
             steambot: {
                 desc: 'Note: This card\'s attack was increased to make it worth 6 energy.',
                 power: 3,
@@ -1326,6 +1300,7 @@ const RULESETS = {
                 rare: true,
                 scrybe: 'wizard',
             },
+            blueMageFused: { banned: true },
             hoverMage: { health: 2 },
             greenMage: { power: 'moxCards' },
             masterGO: {
@@ -1337,6 +1312,7 @@ const RULESETS = {
                 desc: 'Note: Attack was increased to make it an acceptable rare card and to demonstrate its sigil effect more clearly.',
                 health: 3,
             },
+            moxAll: { banned: true },
             muscleMage: { health: 2 },
             practiceMage: { sigils: ['stone'] },
             deadHand: null,
