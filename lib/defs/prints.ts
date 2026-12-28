@@ -1761,7 +1761,7 @@ const RULESETS = {
                 name: 'Skelemagus',
                 power: 4,
                 health: 1,
-                cost: { type: 'bone', amount: 4 },
+                cost: { type: 'bone', amount: 2 },
                 sigils: ['brittle', 'gemDependant'],
             },
             tombRobber: {
