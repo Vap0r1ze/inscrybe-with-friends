@@ -86,7 +86,7 @@ export const resourceSigils = {
                 payCost(this, side, 'bones', cost);
                 this.createEvent('stats', {
                     pos: event.pos,
-                    power: this.getPower(event.pos)! + incr,
+                    power: this.getBasePower(event.pos)! + incr,
                     health: this.card.state.health + incr,
                 });
             },
@@ -104,7 +104,7 @@ export const resourceSigils = {
                 payCost(this, side, 'energy', cost);
                 this.createEvent('stats', {
                     pos: event.pos,
-                    power: this.getPower(event.pos)! + incr,
+                    power: this.getBasePower(event.pos)! + incr,
                     health: this.card.state.health + incr,
                 });
             },

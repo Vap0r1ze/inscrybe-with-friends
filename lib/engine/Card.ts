@@ -183,8 +183,7 @@ export function getBuffSources(fight: Fight<'player'>): BuffSource[] {
     return sources;
 }
 
-/** Pass `buffSources` when asking about many cards on the same board, so they are only looked up once. */
-export function getCardPower(prints: Record<string, CardPrint>, fight: Fight<'player'>, pos: FieldPos, buffSources?: BuffSource[]): number | null {
+export function getBasePower(prints: Record<string, CardPrint>, fight: Fight<'player'>, pos: FieldPos, buffSources?: BuffSource[]): number | null {
     const [side, lane] = pos;
     const card = fight.field[side][lane];
     if (card == null) return null;
@@ -215,6 +214,14 @@ export function getCardPower(prints: Record<string, CardPrint>, fight: Fight<'pl
     } else {
         power += card.state.power;
     }
+
+    return power;
+}
+
+/** Pass `buffSources` when asking about many cards on the same board, so they are only looked up once. */
+export function getCardPower(prints: Record<string, CardPrint>, fight: Fight<'player'>, pos: FieldPos, buffSources?: BuffSource[]): number | null {
+    let power = getBasePower(prints, fight, pos, buffSources);
+    if (power == null) return null;
 
     // (De)buffs
     for (const [buff, source] of buffSources ?? getBuffSources(fight))

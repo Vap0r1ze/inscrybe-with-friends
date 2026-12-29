@@ -648,6 +648,22 @@ sigil('activatedStatsUp', () => {
         const s = scenario({ field: { player: ['boneHeap'] }, bones: { player: 2 } });
         await expect(s.act('player', { type: 'activate', lane: 0, sigil: 'activatedStatsUp' })).rejects.toThrow();
     });
+
+    it('does not keep power from Leader or lost to Stinky', async () => {
+        const s = scenario({ field: { player: ['boneHeap', 'alpha'] }, bones: { player: 6 } });
+        for (const power of [1, 2]) {
+            await s.act('player', { type: 'activate', lane: 0, sigil: 'activatedStatsUp' });
+            expect(s.at('player', 0)!.state.power).toBe(power);
+            expect(s.powerAt('player', 0)).toBe(power + 1);
+        }
+
+        const stunk = scenario({ field: { player: ['boneHeap'], opposing: ['stoat'] }, bones: { player: 3 } });
+        stunk.at('player', 0)!.state.power = 1;
+        stunk.addSigils('opposing', 0, 'stinky');
+        await stunk.act('player', { type: 'activate', lane: 0, sigil: 'activatedStatsUp' });
+        expect(stunk.at('player', 0)!.state.power).toBe(2);
+        expect(stunk.powerAt('player', 0)).toBe(1);
+    });
 });
 
 sigil('activatedStatsUpEnergy', () => {
@@ -657,6 +673,22 @@ sigil('activatedStatsUpEnergy', () => {
         expect(s.fight.players.player.energy[0]).toBe(0);
         expect(s.powerAt('player', 0)).toBe(1);
         expect(s.at('player', 0)!.state.health).toBe(3);
+    });
+
+    it('does not keep power from Leader or lost to Stinky', async () => {
+        const s = scenario({ field: { player: ['stimMage', 'alpha'] }, energy: { player: 6 } });
+        for (const power of [1, 2]) {
+            await s.act('player', { type: 'activate', lane: 0, sigil: 'activatedStatsUpEnergy' });
+            expect(s.at('player', 0)!.state.power).toBe(power);
+            expect(s.powerAt('player', 0)).toBe(power + 1);
+        }
+
+        const stunk = scenario({ field: { player: ['stimMage'], opposing: ['stoat'] }, energy: { player: 3 } });
+        stunk.at('player', 0)!.state.power = 1;
+        stunk.addSigils('opposing', 0, 'stinky');
+        await stunk.act('player', { type: 'activate', lane: 0, sigil: 'activatedStatsUpEnergy' });
+        expect(stunk.at('player', 0)!.state.power).toBe(2);
+        expect(stunk.powerAt('player', 0)).toBe(1);
     });
 });
 

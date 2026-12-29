@@ -1,5 +1,5 @@
 import { ActionReq, ActionRes } from './Actions';
-import { Card, CardInfo, CardPos, CardPrint, CardState, FieldPos, HandPos, Ruleset, getCardPower, hasSideDecks, initCardFromPrint } from './Card';
+import { Card, CardInfo, CardPos, CardPrint, CardState, FieldPos, HandPos, Ruleset, getBasePower, getCardPower, hasSideDecks, initCardFromPrint } from './Card';
 import { Event } from './Events';
 import { FIGHT_SIDES, Fight, FightFeatures, FightSide } from './Fight';
 import { FightTick } from './Tick';
@@ -66,6 +66,7 @@ export type EffectContext = {
     getCardInfo(pos: FieldPos): Readonly<CardInfo> | null;
     getCard(pos: FieldPos): Readonly<Card> | null;
     getPower(pos: FieldPos): number | null;
+    getBasePower(pos: FieldPos): number | null;
     /** Picks one at random. Sigils must use this, never Math.random, so a game's seed decides everything. */
     pickRandom<T>(list: readonly T[]): T;
 };
@@ -146,6 +147,9 @@ class SigilContext implements CardContext {
     }
     getPower(pos: FieldPos) {
         return getCardPower(this.prints, this.tick.fight, pos);
+    }
+    getBasePower(pos: FieldPos) {
+        return getBasePower(this.prints, this.tick.fight, pos);
     }
     pickRandom<T>(list: readonly T[]) {
         return list[Math.floor(rollRandom(this.tick.host) * list.length)];
