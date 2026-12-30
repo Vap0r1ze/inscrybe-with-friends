@@ -48,7 +48,7 @@ export function NSlice({
         }
 
         return images;
-    }, []);
+    }, [sheet.path, name]);
     /* eslint-enable react-hooks/exhaustive-deps */
 
     if (computedImages) cache.set(`${sheet.path}:${name}`, computedImages);

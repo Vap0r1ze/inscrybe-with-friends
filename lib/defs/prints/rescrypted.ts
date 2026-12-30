@@ -622,6 +622,7 @@ export const RESCRYPTED = changeRuleset(VANILLA, {
         witheredCorpse: null,
         emptyVessel: null,
     },
+    theme: 'undead',
     deckRules: {
         minCards: 20,
         maxCards: 40,

@@ -7,6 +7,10 @@
     container-type: size;
 }
 
+.root[data-theme="undead"] {
+    --client-muted: #043040;
+}
+
 /* The whole client sits on one grid of game pixels (which the scanlines share), so its size rounds up to
    whole ones, cut off at the edge by .root. Steps of 4 in width and 6 in height keep the parts that the
    layout splits it into whole too (4em is the height of .middle). Inside, a part with an odd size in an

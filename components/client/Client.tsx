@@ -12,7 +12,7 @@ import { RightInfo } from './RightInfo';
 import { Hand } from './Hand';
 import { DebugEvents, DebugInfo } from './Debug';
 import { NSlice } from '../ui/NSlice';
-import { useBattleSheet } from '@/hooks/useBattleTheme';
+import { useBattleSheet, useBattleThemeStore } from '@/hooks/useBattleTheme';
 import classNames from 'classnames';
 import { OpponentStrip, PlayerStrip } from './mobile/Strips';
 import { useReplay } from './ReplayContext';
@@ -39,6 +39,7 @@ export interface ClientProps {
 export const Client = memo(function Client({ id, className, debug, deckName = null, forceReducedMotion = false, ended = false, notice, watching = null }: ClientProps) {
     const replay = useReplay();
     const battleTheme = useBattleSheet();
+    const theme = useBattleThemeStore(state => state.theme);
     // Only what this component draws: children subscribe to their own parts of the client
     const hasClient = useClientStore(state => !!state.clients[id]);
     const lanes = useClientStore(state => state.clients[id]?.fight.opts.lanes);
@@ -73,7 +74,7 @@ export const Client = memo(function Client({ id, className, debug, deckName = nu
         return () => document.removeEventListener('visibilitychange', onVisibilityChange);
     }, [id]);
 
-    return <div className={classNames(styles.root, className)}>
+    return <div className={classNames(styles.root, className)} data-theme={theme}>
         <ErrorBoundary fallbackRender={ClientError}>
             {hasClient ? <div className={classNames(styles.client, { [styles.replay]: replay })} style={{
                 '--lane-count': lanes,
