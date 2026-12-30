@@ -1,0 +1,91 @@
+.sheet {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    pointer-events: none;
+}
+
+.panel {
+    box-sizing: border-box;
+    display: flex;
+    gap: 6em;
+    max-width: calc(100% - 20em);
+    padding: 6em 10em;
+    background: var(--flow);
+    color: var(--ui);
+    border: 1em solid var(--ui-dark);
+    pointer-events: auto;
+}
+
+.give {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4em;
+}
+
+.given {
+    opacity: .7;
+    pointer-events: none;
+}
+
+.divider {
+    flex: none;
+    width: 1em;
+    background: var(--ui-dark);
+}
+
+.cards {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 6em;
+}
+
+.card {
+    position: relative;
+    height: 58em;
+}
+
+.copies {
+    position: absolute;
+    top: 0;
+    left: 0;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    height: 13em;
+    padding: 0 2em;
+    background: var(--flow);
+    color: var(--ui);
+    border: 1em solid var(--ui);
+}
+
+@media (max-width: 600px) {
+    .sheet {
+        top: 0;
+        align-items: stretch;
+        background: var(--client-bg);
+        pointer-events: auto;
+    }
+
+    .panel {
+        flex: 1;
+        min-height: 0;
+        max-width: none;
+        padding: 6em 4em;
+        gap: 4em;
+        border-width: 0;
+        overflow-y: auto;
+    }
+
+    .cards {
+        gap: 4em;
+    }
+}

@@ -28,6 +28,6 @@ export const ActivatedSigilSprites: Spritesheet = {
 
 /** The picture for a sigil with these params, or its usual one if they don't have their own. */
 export function getSigilButtonSprite(sigil: string, params: readonly unknown[] = []) {
-    const name = [sigil, ...params.filter(param => typeof param === 'number')].join('_');
+    const name = [sigil, ...params.filter(param => typeof param === 'number').slice(0, 2)].join('_');
     return Object.hasOwn(ActivatedSigilSprites.sprites, name) ? name : sigil;
 }

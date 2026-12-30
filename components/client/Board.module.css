@@ -76,6 +76,10 @@
     pointer-events: auto;
 }
 
+.targets .slot.notTarget {
+    visibility: hidden;
+}
+
 .targets .slot:not(:hover) .targetHover {
     display: none;
 }
@@ -122,6 +126,21 @@
 .opposingHand.canExceedBoard {
     left: -20em;
     right: -20em;
+}
+
+.opposingHand.seen {
+    z-index: 1;
+    --hand-hover: 25em;
+}
+
+.asker {
+    position: absolute;
+    box-sizing: border-box;
+    top: 0;
+    width: 44em;
+    height: 58em;
+    border: 1em dashed var(--ui);
+    pointer-events: none;
 }
 
 .boardTiles {

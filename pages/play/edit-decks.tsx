@@ -1,7 +1,8 @@
 import styles from './edit-decks.module.css';
 import { useRulebookRuleset } from '@/hooks/useRulebook';
 import { RULESET_IDS, RulesetId, isRulesetId, rulesets } from '@/lib/defs/prints';
-import { DeckProblem, countRares, getDeckProblems } from '@/lib/defs/deckRules';
+import { DeckProblem, countRares, getDeckProblems, getTemples } from '@/lib/defs/deckRules';
+import { hasTemples } from '@/lib/defs/temples';
 import { entries } from '@/lib/utils';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import classNames from 'classnames';
@@ -13,6 +14,7 @@ import { useDeckSync } from '@/hooks/useDeckStore';
 import { useLeaveGuard } from '@/hooks/useLeaveGuard';
 import { useMusic } from '@/hooks/useMusic';
 import { PrintList } from '@/components/ui/PrintList';
+import { TempleSections } from '@/components/play/TempleSections';
 import { CardSelection } from '@/components/client/animations/CardSelection';
 import { useCardScrub } from '@/hooks/useCardScrub';
 import { Select } from '@/components/inputs/Select';
@@ -38,6 +40,8 @@ const SAVE_ERROR_CODES = ['FORBIDDEN', 'NOT_FOUND', 'CONFLICT'];
 
 // On phones the editor shows one of these at a time, picked from the tab bar
 type MobileTab = 'deck' | 'cards';
+
+const NO_IDS: string[] = [];
 
 export default function EditDecks() {
     useMusic('muffled');
@@ -357,7 +361,9 @@ export default function EditDecks() {
                         </Button>)}
                     </div>
                 </Box>
-                <PrintList editable centered showNames prints={showBanned ? allIds : undefined} counts={printCounts} invalid={markedPrints} onSelect={onPrintSelect} ruleset={selectedRuleset} />
+                {hasTemples(selectedRuleset)
+                    ? <TempleSections key={selectedRuleset} bannedIds={showBanned ? bannedIds : NO_IDS} counts={printCounts} invalid={markedPrints} onSelect={onPrintSelect} ruleset={selectedRuleset} />
+                    : <PrintList editable centered showNames prints={showBanned ? allIds : undefined} counts={printCounts} invalid={markedPrints} onSelect={onPrintSelect} ruleset={selectedRuleset} />}
             </div>
             {addedPrint && <div className={styles.added} role="status">
                 <Text size={10}>Added {addedPrint.name}</Text>
@@ -427,9 +433,12 @@ export default function EditDecks() {
     );
 }
 
+const COUNTED: DeckProblem['type'][] = ['cards', 'rares', 'temples'];
+
 /** Whether the deck can be played, with how it stands on each of the ruleset's deck rules. */
 function DeckStatus({ deck, ruleset, problems }: { deck: DeckCards, ruleset: RulesetId, problems: DeckProblem[] }) {
-    const { minCards, maxCards, maxRares } = rulesets[ruleset].deckRules;
+    const { minCards, maxCards, maxRares, maxTemples } = rulesets[ruleset].deckRules;
+    const temples = getTemples(ruleset, deck.main).length;
     const has = (type: DeckProblem['type']) => problems.some(p => p.type === type);
     const failed = (type: DeckProblem['type']) => classNames({ [styles.failed]: has(type) });
     return <div className={styles.status} role="status">
@@ -438,7 +447,8 @@ function DeckStatus({ deck, ruleset, problems }: { deck: DeckCards, ruleset: Rul
         </span>
         <Text size={10} className={failed('cards')}>{deck.main.length} cards ({minCards} to {maxCards})</Text>
         <Text size={10} className={failed('rares')}>{countRares(ruleset, deck)} rares (max {maxRares})</Text>
-        {problems.filter(p => p.type !== 'cards' && p.type !== 'rares').map(({ message }) => (
+        {maxTemples != null && <Text size={10} className={failed('temples')}>{temples} temple{temples === 1 ? '' : 's'} (max {maxTemples})</Text>}
+        {problems.filter(p => !COUNTED.includes(p.type)).map(({ message }) => (
             <Text key={message} size={10} className={styles.failed}>{message}</Text>
         ))}
     </div>;

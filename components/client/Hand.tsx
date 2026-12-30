@@ -2,9 +2,10 @@ import styles from './Hand.module.css';
 import { isCatchingUp, useClient, useClientActions, useClientProp, useFight, useHasSide, useHolding } from '@/hooks/useClientStore';
 import classNames from 'classnames';
 import { HoverBorder } from '../ui/HoverBorder';
-import { ReactNode, memo, useCallback, useContext, useMemo } from 'react';
+import { ReactNode, memo, useCallback, useContext, useMemo, useState } from 'react';
 import { Sprite } from '../sprites/Sprite';
 import { Spritesheets } from '@/lib/spritesheets';
+import { ActionReq } from '@/lib/engine/Actions';
 import { DeckType } from '@/lib/engine/Deck';
 import { CardSelection } from './animations/CardSelection';
 import { useMediaQuery } from '@mantine/hooks';
@@ -21,6 +22,9 @@ import { useReplay } from './ReplayContext';
 import { Piles } from './ui/Piles';
 import { PlayerPlates } from './ui/PlayerPlates';
 import { useWatching } from './WatchContext';
+import { EyeChip } from './ui/EyeChip';
+import { PickPrompt, useAsker } from './ui/PickPrompt';
+import { TradeSheet } from './ui/TradeSheet';
 
 const HAND_PADDING = 20;
 
@@ -72,7 +76,17 @@ export const Hand = memo(function Hand({ ended = false, notice }: HandProps) {
         if (!choiceDeck || !choiceIdxs?.length) return null;
         return choiceIdxs.map(idx => ({ print: choiceDeck[idx] }));
     }, [choiceDeck, choiceIdxs]);
-    const canPlay = isPlayTurn && !choices && !hidden;
+    const asker = useAsker();
+    const trade = useFight(fight => !watching && fight.waitingFor?.side === 'player' && fight.waitingFor.req.type === 'trade' ? fight.waitingFor.req : null);
+    const [given, setGiven] = useState<{ trade: ActionReq<'trade'>, card: number } | null>(null);
+    const giving = given && given.trade === trade ? given.card : null;
+    const canGive = !!trade && !pending && giving == null;
+    const giveCard = useCallback((card: number) => {
+        if (trade?.hand.includes(card)) setGiven({ trade, card });
+    }, [trade]);
+    const isSeen = useFight(fight => !!fight.watched?.player);
+    const opponentName = useClient(true, client => client.opponent?.name) ?? 'Your opponent';
+    const canPlay = isPlayTurn && !choices && !hidden && !asker;
 
     const draw = (deck: DeckType) => {
         if (!canDraw) return;
@@ -89,15 +103,16 @@ export const Hand = memo(function Hand({ ended = false, notice }: HandProps) {
     const scrubber = useCardScrub({
         count: hand.length,
         padding: HAND_PADDING,
-        enabled: !!replay || (canPlay && !choices),
-        onPick: replay ? undefined : (i, moved) => setSelected(!moved && i === selected ? null : i),
+        enabled: !!replay || canPlay || canGive,
+        onPick: replay ? undefined : (i, moved) => canGive ? giveCard(i) : setSelected(!moved && i === selected ? null : i),
     });
     const { peek, justScrubbed } = scrubber;
     const onCardClick = useCallback((i: number) => {
-        if (!canPlay) return;
         if (justScrubbed()) return;
+        if (canGive) return giveCard(i);
+        if (!canPlay) return;
         setSelected(selected === i ? null : i);
-    }, [canPlay, setSelected, selected, justScrubbed]);
+    }, [canPlay, canGive, giveCard, setSelected, selected, justScrubbed]);
 
     if (replay) return <div className={classNames(styles.hand, styles.replay)}>
         <div className={styles.cardsArea} {...scrubber.handlers}>
@@ -109,6 +124,8 @@ export const Hand = memo(function Hand({ ended = false, notice }: HandProps) {
     return <div className={classNames(styles.hand, {
         [styles.canDraw]: canDraw,
         [styles.choosing]: !!choices,
+        [styles.prompted]: !!asker,
+        [styles.trading]: giving != null,
     })} data-hover-target>
         <div
             className={styles.cardsArea}
@@ -118,13 +135,16 @@ export const Hand = memo(function Hand({ ended = false, notice }: HandProps) {
                 ref={scrubber.ref}
                 padding={HAND_PADDING}
                 cards={hand}
-                disabled={!canPlay}
+                disabled={!canPlay && !canGive && giving == null}
+                choosable={trade?.hand}
                 value={peek == null ? selected : null}
                 peek={peek}
                 onSelect={onCardClick}
             />
         </div>
-        <div className={styles.dock}>
+        {asker && isPhone ? <div className={styles.dock}>
+            <PickPrompt asker={asker} text={trade ? 'Choose a Mox to trade' : undefined} tall />
+        </div> : <div className={styles.dock}>
             <div className={classNames(styles.decks, {
                 [styles.noDraw]: !canDraw || pending,
                 [styles.onePile]: !hasSide,
@@ -144,8 +164,20 @@ export const Hand = memo(function Hand({ ended = false, notice }: HandProps) {
                 <SpriteButton sheet={battleTheme} name="bell" disabled={!turnButtons.enabled} onClick={turnButtons.ringBell} />
                 <WideSpriteButton className={styles.hammer} sheet={battleTheme} name="hammer" cap={3} disabled={!turnButtons.canHammer} selected={turnButtons.hammering} onClick={turnButtons.toggleHammer} />
             </div>}
-        </div>
-        {notice && !choices && <div className={styles.notice}>{notice}</div>}
+        </div>}
+        {isSeen && !watching && <EyeChip className={styles.seen} label={`${opponentName} sees your hand`} />}
+        {(notice || (asker && !isPhone)) && !choices && giving == null && <div className={styles.notice}>
+            {asker && !isPhone && <PickPrompt asker={asker} />}
+            {notice}
+        </div>}
+        {trade && asker && giving != null && !pending && <TradeSheet
+            asker={asker}
+            card={realHand[giving]}
+            choices={trade.choices}
+            phone={isPhone}
+            onBack={() => setGiven(null)}
+            onChoose={idx => sendResponse('trade', { card: giving, idx })}
+        />}
         {choices && (
             <div className={styles.choices}>
                 <div className={styles.choicesHeader}>

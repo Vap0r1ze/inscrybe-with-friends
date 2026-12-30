@@ -1,7 +1,6 @@
 import { z } from 'zod';
-import type { RulesetId } from './defs/prints';
+import { RulesetId, rulesets } from './defs/prints';
 import { FightFeatures, FightOptions } from './engine/Fight';
-import { defaultFightOptions } from './online/z';
 
 /** What a player can change about a game before starting it. */
 export const zGameSettings = z.object({
@@ -13,6 +12,7 @@ export const zGameSettings = z.object({
     fairHand: z.boolean(),
     /** Whether decks must follow their ruleset's size and rare limits, and leave out banned cards */
     deckRestrictions: z.boolean(),
+    secondPlayerDraws: z.boolean().default(true),
 });
 export type GameSettings = z.infer<typeof zGameSettings>;
 
@@ -23,32 +23,40 @@ export const DEFAULT_GAME_SETTINGS: GameSettings = {
     starvation: true,
     fairHand: true,
     deckRestrictions: true,
+    secondPlayerDraws: true,
 };
 
-export function toFightOptions(settings: GameSettings, ruleset?: RulesetId): FightOptions {
-    const { lives, startingHand, hammersPerTurn, starvation, fairHand } = settings;
+export const getDefaultSettings = (ruleset: RulesetId): GameSettings => ({ ...DEFAULT_GAME_SETTINGS, ...rulesets[ruleset].settings });
+
+export function toFightOptions(settings: GameSettings, ruleset: RulesetId = 'imfComp'): FightOptions {
+    const { lives, startingHand, hammersPerTurn, starvation, fairHand, secondPlayerDraws } = settings;
     return {
-        ...defaultFightOptions(ruleset),
+        ruleset,
+        lanes: 4,
         lives,
         startingHand,
         hammersPerTurn,
         features: [
             ...(starvation ? [FightFeatures.Starvation] : []),
             ...(fairHand ? [FightFeatures.FairHand] : []),
+            ...(secondPlayerDraws === false ? [FightFeatures.NoSecondDraw] : []),
         ],
     };
 }
 
-/** What differs from the default settings, in a few words each. */
-export function describeChanges(settings: GameSettings): string[] {
-    const { lives, startingHand, hammersPerTurn, starvation, fairHand, deckRestrictions } = settings;
-    const base = DEFAULT_GAME_SETTINGS;
+export const defaultFightOptions = (ruleset: RulesetId = 'imfComp') => toFightOptions(getDefaultSettings(ruleset), ruleset);
+
+/** What differs from the ruleset's default settings, in a few words each. */
+export function describeChanges(settings: GameSettings, ruleset: RulesetId = 'imfComp'): string[] {
+    const { lives, startingHand, hammersPerTurn, starvation, fairHand, deckRestrictions, secondPlayerDraws } = settings;
+    const base = getDefaultSettings(ruleset);
     return [
         lives !== base.lives && `${lives} ${lives === 1 ? 'life' : 'lives'}`,
         startingHand !== base.startingHand && `${startingHand} card opening hand`,
         hammersPerTurn !== base.hammersPerTurn && (hammersPerTurn === -1 ? 'Unlimited hammers' : 'No hammer'),
-        starvation !== base.starvation && 'No starvation',
+        starvation !== base.starvation && (starvation ? 'Starvation' : 'No starvation'),
         fairHand !== base.fairHand && 'No fair hands',
         deckRestrictions !== base.deckRestrictions && 'No deck restrictions',
+        secondPlayerDraws !== base.secondPlayerDraws && (secondPlayerDraws ? 'Second player draws first turn' : 'No first turn draws'),
     ].filter(change => change !== false);
 }

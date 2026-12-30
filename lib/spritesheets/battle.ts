@@ -1,6 +1,8 @@
 import { Spritesheet } from '.';
 
-export const BattleSprites = (id: string): Spritesheet => ({
+export type BattleTheme = 'nature';
+
+export const BattleSprites = (id: BattleTheme): Spritesheet => ({
     path: `/assets/gbc/fight/${id}.png`,
     size: [573, 252],
     sprites: {

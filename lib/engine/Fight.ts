@@ -1,7 +1,8 @@
 import { Card } from './Card';
 import type { RulesetId } from '../defs/prints';
+import type { Sigil } from '../defs/sigils';
 import { fromEntries } from '../utils';
-import { ActionReq } from './Actions';
+import { ActionReq, Asker, flipAsker, flipReq, hideReq } from './Actions';
 import { DECK_TYPES, DeckType, DeckCards, ShuffledDecks } from './Deck';
 
 export enum FightFeatures {
@@ -15,6 +16,7 @@ export enum FightFeatures {
     Starvation = 'starvation',
     /** Opening hands always have a main deck card that can be played on the first turn, if the deck has one. */
     FairHand = 'fair-hand',
+    NoSecondDraw = 'no-second-draw',
 }
 
 export const FIGHT_SIDES = ['player', 'opposing'] as const;
@@ -41,8 +43,11 @@ export interface Fight<InclSide extends FightSide = never> {
     waitingFor: {
         side: FightSide;
         req: ActionReq;
+        by?: Asker;
     } | null;
     field: Record<FightSide, (Card | null)[]>;
+    haunted?: Record<FightSide, (Sigil[] | null)[]>;
+    watched?: Record<FightSide, boolean>;
     players: Record<FightSide, PlayerState>;
 
     // TODO: Move private per-player state to a single key
@@ -58,6 +63,7 @@ export interface PlayerState {
     deckSizes: Record<DeckType, number>; // cards left in each pile
     handSize: number;
     turnHammers: number;
+    gems?: number;
     starvations?: number; // Starvation cards dealt so far; missing in games saved before starvation
 }
 
@@ -88,6 +94,10 @@ export function createFight<Side extends FightSide = never>(opts: FightOptions, 
             player: Array(opts.lanes).fill(null),
             opposing: Array(opts.lanes).fill(null),
         },
+        haunted: {
+            player: Array(opts.lanes).fill(null),
+            opposing: Array(opts.lanes).fill(null),
+        },
         players,
         hands,
         mustPlay,
@@ -95,15 +105,18 @@ export function createFight<Side extends FightSide = never>(opts: FightOptions, 
     };
 }
 
+export const hideUids = (cards: readonly Card[]): Card[] => cards.map(({ print, state }) => ({ print, state }));
+
 /**
  * The fight as one side's client sees it. Pass the host's shuffled piles to send that side's real
  * pile sizes (fights saved before deckSizes was tracked hold 0 there); the opponent's stay hidden.
  * `hideOwn` also hides this side's hand and deck list, for watchers.
  */
 export function translateFight<Side extends FightSide>(hostFight: Fight<FightSide>, side: Side, hostDecks?: Record<FightSide, ShuffledDecks>, hideOwn = false): Fight<'player'> {
-    const { opts, points, turn, waitingFor, field, players, mustPlay, hands, decks } = hostFight;
+    const { opts, points, turn, waitingFor, field, haunted, watched, players, mustPlay, hands, decks } = hostFight;
     const opposingSide = side === 'player' ? 'opposing' : 'player';
     const hidesReq = hideOwn || waitingFor?.side !== side;
+    const req = waitingFor && (side === 'player' ? waitingFor.req : flipReq(waitingFor.req));
     const deckSizes = hostDecks
         ? fromEntries(DECK_TYPES.map(type => [type, hostDecks[side][type].length]))
         : players[side].deckSizes;
@@ -117,12 +130,15 @@ export function translateFight<Side extends FightSide>(hostFight: Fight<FightSid
         waitingFor: waitingFor && {
             side: waitingFor.side === side ? 'player' : 'opposing',
             // The choices say how many cards are left in that deck, and which
-            req: hidesReq && waitingFor.req.type === 'chooseDraw' ? { ...waitingFor.req, choices: [] } : waitingFor.req,
+            req: hidesReq ? hideReq(req!) : req!,
+            ...(waitingFor.by && { by: side === 'player' ? waitingFor.by : flipAsker(waitingFor.by) }),
         },
         field: {
             player: field[side],
             opposing: field[opposingSide],
         },
+        ...(haunted && { haunted: { player: haunted[side], opposing: haunted[opposingSide] } }),
+        ...(watched && { watched: { player: watched[side], opposing: watched[opposingSide] } }),
         players: {
             player: { ...players[side], deckSizes },
             opposing: { ...players[opposingSide], deckSizes: fromEntries(DECK_TYPES.map(type => [type, 0])) },
@@ -132,6 +148,7 @@ export function translateFight<Side extends FightSide>(hostFight: Fight<FightSid
         },
         hands: {
             player: hideOwn ? [] : hands[side],
+            ...(watched?.[opposingSide] && !hideOwn && { opposing: hideUids(hands[opposingSide]) }),
         },
         decks: {
             player: hideOwn ? fromEntries(DECK_TYPES.map(type => [type, []])) : decks[side],

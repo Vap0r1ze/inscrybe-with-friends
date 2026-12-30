@@ -13,7 +13,7 @@ export interface EventPresentation<T extends Event['type'] = Event['type']> {
      */
     quiet?: boolean;
     /** What draws it, so a missing visual is easy to spot. */
-    shownBy: 'PlayedCard' | 'Projectiles' | 'CardSprite' | 'CardSelection' | 'counters' | 'prompt' | null;
+    shownBy: 'PlayedCard' | 'Projectiles' | 'CardSprite' | 'CardSelection' | 'SigilEffects' | 'HauntedSpace' | 'counters' | 'prompt' | null;
 }
 
 type PresentationTable = { [T in Event['type']]: EventPresentation<T> };
@@ -38,15 +38,23 @@ export const eventPresentation: PresentationTable = {
     discardHand: { duration: 0.3, shownBy: 'CardSelection', sound: () => 'blip' },
     lifeLoss: { duration: 0.2, shownBy: 'counters', sound: () => 'loseLife' },
     points: { duration: 0.2, shownBy: 'counters' },
-    // Nothing animates these yet: keep the pause short until they get a visual.
+    returnCard: { duration: 0.2, shownBy: 'CardSelection', sound: () => 'blip' },
+    newSigil: { duration: 0.4, shownBy: 'SigilEffects', sound: () => 'blip' },
+    loseSigil: { duration: 0.5, shownBy: 'SigilEffects' },
+    haunt: { duration: 0.1, quiet: true, shownBy: 'HauntedSpace' },
+    reveal: { duration: 0.1, quiet: true, shownBy: 'CardSelection' },
+    // Nothing animates this yet: keep the pause short until it gets a visual.
     heal: { duration: 0.3, shownBy: null },
-    newSigil: { duration: 0.3, shownBy: null },
     stats: { duration: 0.1, quiet: true, shownBy: null },
+    irradiate: { duration: 0.1, quiet: true, shownBy: null },
     bones: { duration: 0.1, quiet: true, shownBy: 'counters' },
     energy: { duration: 0.1, quiet: true, shownBy: 'counters' },
     energySpend: { duration: 0.1, quiet: true, shownBy: 'counters' },
     activate: { duration: 0.1, quiet: true, shownBy: null },
     mustPlay: { duration: 0.1, quiet: true, shownBy: null },
+    count: { duration: 0, quiet: true, shownBy: null },
+    gems: { duration: 0.1, quiet: true, shownBy: 'counters' },
+    ask: { duration: 0, quiet: true, shownBy: null },
     request: { duration: 0.1, quiet: true, shownBy: 'prompt' },
     response: { duration: 0.1, quiet: true, shownBy: 'prompt' },
 };

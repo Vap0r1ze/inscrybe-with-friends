@@ -12,17 +12,19 @@ import { Sigil } from '@/lib/defs/sigils';
 import { useRulebookRuleset } from '@/hooks/useRulebook';
 import { useSet } from '@/hooks/useSet';
 import { FieldPos } from '@/lib/engine/Card';
-import { getBloods, getCircuit, getRoomOnSac } from '@/lib/engine/field';
+import { getBloods, getCircuit, getRoomOnSac, getSacRules } from '@/lib/engine/field';
 import { PlayedCard } from './animations/PlayedCard';
 import { AnimatePresence } from 'motion/react';
-import { FIGHT_SIDES } from '@/lib/engine/Fight';
+import { FIGHT_SIDES, Fight, FightSide } from '@/lib/engine/Fight';
 import { entries, fromEntries } from '@/lib/utils';
 import { SpriteBorder } from '../ui/SpriteBorder';
 import { NSlice } from '../ui/NSlice';
-import { useBattleSheet } from '@/hooks/useBattleTheme';
+import { useBattleSheet, useBattleTheme } from '@/hooks/useBattleTheme';
 import { Projectiles } from './animations/Projectiles';
 import { triggerSound } from '@/hooks/useAudio';
 import { HiddenHand } from './ui/HiddenHand';
+import { HauntedSpace } from './ui/HauntedSpace';
+import { useAsker } from './ui/PickPrompt';
 import { useElementSize, useMediaQuery } from '@mantine/hooks';
 import { useEm } from '@/hooks/dom/useEm';
 import { useReplay } from './ReplayContext';
@@ -34,6 +36,9 @@ export const Board = memo(function Board() {
     const { prints } = rulesets[ruleset];
     useRulebookRuleset(ruleset);
     const field = useFight(fight => fight.field);
+    const haunted = useFight(fight => fight.haunted);
+    const seesHand = useFight(fight => !!(fight as Partial<Fight<FightSide>>).hands?.opposing);
+    const asker = useAsker();
     const hand = useFight(fight => fight.hands.player);
     const replay = useReplay();
     // Replays and watched games only show the moves
@@ -47,7 +52,9 @@ export const Board = memo(function Board() {
     const [sacs, { clear: clearSacs, toggle: toggleSac }] = useSet<number>();
     // No hover on touch screens: show the marching-ants border on everything you can tap right now.
     const isTouch = useMediaQuery('(hover: none)') ?? false;
-    const wantsTarget = useFight(fight => !viewOnly && fight.waitingFor?.req.type === 'snipe' && fight.waitingFor.side === 'player') && !pending;
+    const request = useFight(fight => !viewOnly && fight.waitingFor?.side === 'player' ? fight.waitingFor.req : null);
+    const pick = request?.type === 'pick' && !pending ? request : null;
+    useBattleTheme(rulesets[ruleset].theme);
 
     const holding = holdingIdx == null ? null : hand[holdingIdx];
     const holdingPrint = holding && prints[holding.print];
@@ -56,7 +63,8 @@ export const Board = memo(function Board() {
         canPlay = false;
     }
 
-    const laneBloods = field.player.map((card) => getBloods(prints, [card]));
+    const sacRules = useMemo(() => getSacRules(field.player, holding), [field.player, holding]);
+    const laneBloods = field.player.map((card) => getBloods(prints, [card], sacRules));
     const laneCanSac = field.player.map((card, i) => {
         if (!card) return false;
         if (laneBloods[i] <= 0) return false;
@@ -81,10 +89,33 @@ export const Board = memo(function Board() {
         if (canPlay) sendPlay(lane);
     }, [canPlay, sendPlay]);
 
-    const onTarget = (lane: number) => {
-        if (!wantsTarget) return;
-        sendResponse('snipe', { lane });
+    const onPick = (idx: number) => {
+        sendResponse('pick', { idx });
         setHammering(false);
+    };
+    const pickOverlay = (side: FightSide) => {
+        if (!pick?.targets.some(target => target[0] === side)) return null;
+        return <div className={styles.targets}>
+            {field[side].map((_, lane) => {
+                const idx = pick.targets.findIndex(target => target[0] === side && target[1] === lane);
+                return <div
+                    key={lane}
+                    className={classNames(styles.slot, cursors.clickable, { [styles.notTarget]: idx < 0 })}
+                    onClick={() => onPick(idx)}
+                >
+                    <Sprite className={styles.target} sheet={Spritesheets.cards} name={pick.overlay} />
+                    <Sprite className={styles.targetHover} sheet={Spritesheets.cards} name={`${pick.overlay}Hover`} />
+                </div>;
+            })}
+        </div>;
+    };
+    const hauntedSpace = (side: FightSide, lane: number) => {
+        const sigils = field[side][lane] ? null : haunted?.[side][lane];
+        return sigils?.length ? <HauntedSpace sigils={sigils} /> : null;
+    };
+    const askerOutline = (side: FightSide) => {
+        if (asker?.pos[0] !== 'field' || asker.pos[1][0] !== side) return null;
+        return <div className={styles.asker} style={{ left: `${44 * asker.pos[1][1]}em` }} />;
     };
     const onHammer = (lane: number) => {
         if (pending) return;
@@ -107,12 +138,12 @@ export const Board = memo(function Board() {
 
     useEffect(() => {
         if (holdingPrint?.cost?.type === 'blood') {
-            const bloods = getBloods(prints, sacs.map(i => field.player[i]));
+            const bloods = getBloods(prints, sacs.map(i => field.player[i]), sacRules);
             if (bloods >= holdingPrint.cost.amount) {
                 sendPlay(holdingIdx!);
             };
         }
-    }, [field.player, holdingIdx, sacs, sendPlay, holdingPrint?.cost, prints]);
+    }, [field.player, holdingIdx, sacs, sendPlay, holdingPrint?.cost, prints, sacRules]);
 
     useEffect(() => {
         clearSacs();
@@ -129,9 +160,11 @@ export const Board = memo(function Board() {
     const { ref: boardRef, height: boardHeight } = useElementSize<HTMLDivElement>();
     const em = useEm(boardRef);
     const canOpposingHandExceedBoard = !!replay || boardHeight / em >= 186;
+    const handOnTop = canOpposingHandExceedBoard || seesHand;
     const opposingHand = (
         <div key="opposing-hand" className={classNames(styles.opposingHand, {
-            [styles.canExceedBoard]: canOpposingHandExceedBoard && !replay,
+            [styles.canExceedBoard]: canOpposingHandExceedBoard && !replay && !seesHand,
+            [styles.seen]: seesHand && !replay,
         })}>
             <HiddenHand side="opposing" fill={!!replay} />
         </div>
@@ -145,6 +178,7 @@ export const Board = memo(function Board() {
                 <div key={i} data-hover-target className={classNames(styles.cardSlot, { [cursors.clickable]: canPlay })} onClick={() => onTryPlay(i)}>
                     <Sprite className={styles.cardSlotBase} sheet={battleTheme} name="slot" />
                     <Sprite className={styles.cardSlotHover} sheet={battleTheme} name="slotHover" />
+                    {hauntedSpace('player', i)}
                     {canPlay && !isTouch && <HoverBorder color="--ui" />}
                 </div>
             ))}
@@ -191,11 +225,14 @@ export const Board = memo(function Board() {
                     </div>
                 ))}
             </div>}
+            {pickOverlay('player')}
+            {askerOutline('player')}
         </div>
         <div data-z-plane className={styles.boardRow}>
             {field.opposing.map((card, i) => <div key={i} className={styles.cardSlot}>
                 <Sprite className={styles.cardSlotBase} sheet={battleTheme} name="slot" />
                 <Sprite className={styles.cardSlotHover} sheet={battleTheme} name="slotHover" />
+                {hauntedSpace('opposing', i)}
             </div>)}
             <div className={styles.played}>
                 {field.opposing.map((card, i) => (
@@ -221,16 +258,10 @@ export const Board = memo(function Board() {
                     </div>
                 ))}
             </div>
-            {wantsTarget && <div className={styles.targets}>
-                {field.player.map((card, i) => (
-                    <div key={i} className={classNames(styles.slot, cursors.clickable)} onClick={() => onTarget(i)}>
-                        <Sprite className={styles.target} sheet={Spritesheets.cards} name="target" />
-                        <Sprite className={styles.targetHover} sheet={Spritesheets.cards} name="targetHover" />
-                    </div>
-                ))}
-            </div>}
+            {pickOverlay('opposing')}
+            {askerOutline('opposing')}
         </div>
-        {!canOpposingHandExceedBoard && opposingHand}
+        {!handOnTop && opposingHand}
         <NSlice
             className={styles.border}
             sheet={battleTheme}
@@ -238,7 +269,7 @@ export const Board = memo(function Board() {
             rows={[4, 0, 4, 60]}
             cols={[4, 0, 4]}
         />
-        {canOpposingHandExceedBoard && opposingHand}
+        {handOnTop && opposingHand}
         <Projectiles />
     </div>;
 });

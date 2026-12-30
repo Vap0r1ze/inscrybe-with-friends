@@ -1,7 +1,7 @@
 import styles from './Status.module.css';
 import { useFight } from '@/hooks/useClientStore';
 import { rulesets } from '@/lib/defs/prints';
-import { getBloods, getMoxes } from '@/lib/engine/field';
+import { getBloods, getGems, getSacRules } from '@/lib/engine/field';
 import { MoxType } from '@/lib/engine/constants';
 import { FightSide } from '@/lib/engine/Fight';
 import { Sprite } from '../../sprites/Sprite';
@@ -24,9 +24,9 @@ export const Status = memo(function Status({ side, className }: { side: FightSid
         return 'energyEmpty';
     };
 
-    const moxes = getMoxes(lanes);
+    const moxes = useFight(fight => getGems(fight, side));
 
-    const bloods = getBloods(prints, lanes);
+    const bloods = getBloods(prints, lanes, getSacRules(lanes));
 
     return <div className={classNames(styles.status, className)}>
         <div className={styles.statusRow}>

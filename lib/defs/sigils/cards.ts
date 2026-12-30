@@ -1,9 +1,11 @@
 import { ActionReq, ActionRes } from '../../engine/Actions';
+import type { ReaderCardContext } from '../../engine/Effects';
 import { ErrorType, FightError } from '../../engine/Errors';
+import { getMoxes } from '../../engine/field';
 import { lists } from '../../engine/utils';
 import { entries } from '../../utils';
 import type { PrintId } from '../prints';
-import { defineSigil } from './define';
+import { SigilDef, defineSigil, isCombatDeath } from './define';
 
 /** When played, puts a card (the sigil's `print` param) on each empty space next to it. */
 function placeOnAdjacentSpaces(name: string) {
@@ -17,10 +19,25 @@ function placeOnAdjacentSpaces(name: string) {
                 const [side, lane] = event.pos;
                 for (const adjacent of [lane - 1, lane + 1]) {
                     if (adjacent < 0 || adjacent >= this.tick.fight.opts.lanes) continue;
-                    this.createEvent('play', { pos: [side, adjacent], card: this.initCard(print) });
+                    const card = this.initCard(print);
+                    card.state.maker = this.card.uid;
+                    this.createEvent('play', { pos: [side, adjacent], card });
                 }
             },
         },
+    });
+}
+
+export function drawWhenDamaged(name: string): SigilDef<['print']> {
+    function onDamage(this: ReaderCardContext, event: unknown, [print]: [string]): void {
+        this.createEvent('draw', { side: this.side, card: this.initCard(print) });
+    }
+    return defineSigil({
+        name,
+        description: 'When this card takes damage, a(n) {0} is created in your hand.',
+        params: ['print'],
+        runAs: 'attackee',
+        preSettleRead: { attack: onDamage, shoot: onDamage },
     });
 }
 
@@ -40,20 +57,7 @@ export const cardSigils = {
             },
         },
     }),
-    beesWithin: defineSigil({
-        name: 'Bees Within',
-        description: 'When this card is struck, a(n) {0} is created in your hand.',
-        params: ['print'],
-        runAs: 'attackee',
-        preSettleRead: {
-            attack(event, [print]) {
-                this.createEvent('draw', {
-                    side: this.side,
-                    card: this.initCard(print),
-                });
-            },
-        },
-    }),
+    beesWithin: drawWhenDamaged('Bees Within'),
     bellist: placeOnAdjacentSpaces('Bellist'),
     damBuilder: placeOnAdjacentSpaces('Dam Builder'),
     bombSpewer: defineSigil({
@@ -164,15 +168,12 @@ export const cardSigils = {
     }),
     gemsDraw: defineSigil({
         name: 'Mental Gemnastics',
-        description: 'When this card is played, you draw cards equal to the amount of your [tribe:mox|Mox] cards played.',
+        description: 'When this card is played, draw a card for each color of [mox|Gem] your cards provide.',
         runAs: 'played',
         postSettle: {
             play() {
                 const [side] = this.fieldPos;
-                const moxCount = this.tick.fight.field[side].filter((pos) => {
-                    return pos?.print && this.prints[pos.print].tribes?.includes('mox');
-                }).length;
-                for (let i = 0; i < moxCount; i++) {
+                for (let gems = getMoxes(this.tick.fight.field[side]); gems; gems &= gems - 1) {
                     this.createEvent('draw', {
                         side: this.side,
                         source: 'main',
@@ -203,8 +204,7 @@ export const cardSigils = {
         runAs: 'global',
         postSettle: {
             perish(event) {
-                // Double Death's second death isn't by combat, even when the first one was
-                if (event.cause === 'sac' || event.cause === 'hammer' || event.cause === 'transient') return;
+                if (!isCombatDeath(event.cause)) return;
                 if (!this.tryMark('corpseEater')) return;
                 const [side, idx] = this.handPos;
                 if (side !== event.pos[0]) return;
@@ -235,6 +235,7 @@ export const cardSigils = {
                 card.state.sigils.push(...extraSigils);
                 const damage = this.cardPrint.health - this.card.state.health;
                 card.state.health -= damage;
+                if (this.card.state.irradiated) card.state.irradiated = this.card.state.irradiated;
 
                 this.createEvent('transform', {
                     pos: this.fieldPos,

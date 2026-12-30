@@ -9,6 +9,15 @@
     background: rgba(0, 0, 0, .4);
 }
 
+.missing {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 22em;
+    height: 10em;
+    color: var(--flow);
+}
+
 .buttonBottom {
     background: var(--flow);
     border: 1em solid var(--flow);

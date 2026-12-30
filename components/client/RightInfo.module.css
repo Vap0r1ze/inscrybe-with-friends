@@ -27,6 +27,13 @@
     margin-top: -9em;
 }
 
+.sees {
+    position: absolute;
+    top: 4em;
+    right: 6em;
+    z-index: 1;
+}
+
 .bg {
     position: absolute;
     bottom: 2em;

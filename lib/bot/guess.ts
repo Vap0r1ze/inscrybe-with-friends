@@ -79,7 +79,7 @@ export function guessHost<Side extends FightSide>({ side, fight: seen, left, pen
 
     fight.decks[them] = theirDeck;
     fight.players[them].deckSizes = { main: theirDeck.main.length, side: theirDeck.side.length };
-    fight.hands[them] = Array.from({ length: fight.players[them].handSize }, () => (
+    fight.hands[them] ??= Array.from({ length: fight.players[them].handSize }, () => (
         initCardFromPrint(prints, guessCard())
     ));
     // Known to be mid-play, but not with which card
@@ -96,7 +96,7 @@ export function guessHost<Side extends FightSide>({ side, fight: seen, left, pen
         backlog: pending ? clone(pending.backlog) : [],
         nextUid: Math.max(-1, ...cards.map(card => card?.uid ?? -1)) + 1,
         waitingFor: pending && {
-            ...clone({ event: pending.event, sigil: pending.sigil }),
+            ...clone({ event: pending.event, sigil: pending.sigil, pos: pending.pos, print: pending.print }),
             side,
             req: clone(seen.waitingFor!.req),
         },

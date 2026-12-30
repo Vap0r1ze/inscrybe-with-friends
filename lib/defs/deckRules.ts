@@ -1,9 +1,9 @@
 import { DeckRules, hasSideDecks, isSideDeck } from '../engine/Card';
 import { DeckCards } from '../engine/Deck';
-import { isRulesetId, rulesets } from './prints';
+import { RulesetId, isRulesetId, rulesets } from './prints';
 
 export type DeckProblem = {
-    type: 'ruleset' | 'side' | 'cards' | 'rares';
+    type: 'ruleset' | 'side' | 'cards' | 'rares' | 'temples';
     message: string;
 } | {
     /** A card that is banned or doesn't exist, or that the deck has too many copies of. */
@@ -21,6 +21,11 @@ export function countRares(ruleset: string, cards: DeckCards) {
     return cards.main.filter(id => Object.hasOwn(prints, id) && prints[id].rare).length;
 }
 
+export function getTemples(ruleset: RulesetId, ids: readonly string[]) {
+    const { prints } = rulesets[ruleset];
+    return [...new Set(ids.flatMap(id => Object.hasOwn(prints, id) ? prints[id].scrybe ?? [] : []))];
+}
+
 /**
  * Everything that stops a deck from being played under its ruleset. Empty when the deck is valid.
  * `restricted` is off in games without deck restrictions, which skips the size and rare limits
@@ -30,7 +35,7 @@ export function getDeckProblems(ruleset: string, cards: DeckCards, restricted = 
     if (!isRulesetId(ruleset)) return [{ type: 'ruleset', message: 'This deck\'s ruleset doesn\'t exist anymore' }];
 
     const { name, prints, sideDecks, deckRules } = rulesets[ruleset];
-    const { minCards, maxCards, maxRares, maxRareCopies } = restricted ? deckRules : UNLIMITED;
+    const { minCards, maxCards, maxRares, maxRareCopies, maxCopies = Infinity, maxTemples = Infinity } = restricted ? deckRules : UNLIMITED;
     const problems: DeckProblem[] = [];
 
     const missing = minCards - cards.main.length;
@@ -43,6 +48,10 @@ export function getDeckProblems(ruleset: string, cards: DeckCards, restricted = 
     if (rares > maxRares)
         problems.push({ type: 'rares', message: `Has ${rares} rare cards (max ${maxRares})` });
 
+    const temples = getTemples(ruleset, cards.main);
+    if (temples.length > maxTemples)
+        problems.push({ type: 'temples', message: `Has cards from ${temples.length} temples (max ${maxTemples})` });
+
     const copies = new Map<string, number>();
     for (const id of cards.main) copies.set(id, (copies.get(id) ?? 0) + 1);
     for (const [printId, count] of copies) {
@@ -51,8 +60,10 @@ export function getDeckProblems(ruleset: string, cards: DeckCards, restricted = 
             problems.push({ type: 'banned', printId, message: 'An unknown card can\'t be in decks' });
         else if (print.banned && restricted)
             problems.push({ type: 'banned', printId, message: `${print.name} is banned` });
-        else if (print.rare && count > maxRareCopies)
-            problems.push({ type: 'copies', printId, message: `Has ${count} copies of ${print.name} (max ${maxRareCopies})` });
+        else {
+            const max = print.rare ? maxRareCopies : print.abundant ? Infinity : maxCopies;
+            if (count > max) problems.push({ type: 'copies', printId, message: `Has ${count} copies of ${print.name} (max ${max})` });
+        }
     }
 
     if (!hasSideDecks(rulesets[ruleset])) {

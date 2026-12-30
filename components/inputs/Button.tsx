@@ -15,8 +15,9 @@ export interface ButtonProps {
     border?: string
     /** Shown as a tooltip, and read out by screen readers. */
     title?: string;
+    expanded?: boolean;
 }
-export function Button({ className, children, onClick, href, disabled, border, title }: ButtonProps) {
+export function Button({ className, children, onClick, href, disabled, border, title, expanded }: ButtonProps) {
     const props = {
         className: classNames(styles.button, className, disabled ? cursors.notAllowed : cursors.clickable, {
             [styles.disabled]: disabled,
@@ -25,6 +26,7 @@ export function Button({ className, children, onClick, href, disabled, border, t
         'data-hover-blip': !disabled || null,
         'data-tooltip': title,
         'aria-label': title,
+        'aria-expanded': expanded,
         onClick,
     };
     const content = <>

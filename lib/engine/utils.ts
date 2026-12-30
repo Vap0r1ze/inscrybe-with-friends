@@ -35,9 +35,9 @@ export const lists ={
 
 export const oppositeSide = (side: FightSide): FightSide => side === 'player' ? 'opposing' : 'player';
 
+export const isRooted = (card: Readonly<Card> | null): boolean => card?.state.sigils.includes('rooted') ?? false;
+
 export const cardCanPush = (lane: number, dx: number, lanes: (Card | null)[]) => {
-    // Line of Sight
-    const los = dx < 0 ? lanes.slice(0, lane) : lanes.slice(lane + 1);
-    const empty = los.filter(l => !l).length;
-    return empty >= Math.abs(dx);
+    for (; lanes[lane]; lane += dx) if (isRooted(lanes[lane])) return false;
+    return lane >= 0 && lane < lanes.length;
 };

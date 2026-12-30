@@ -1,17 +1,17 @@
 import { EntryData, getEntryData, parseEntryTag } from '@/hooks/useRulebook';
 import { RULESET_IDS, rulesets } from '@/lib/defs/prints';
 import { basePages, statPages, tribePages } from '@/lib/defs/rulebook';
-import { sigilInfos } from '@/lib/defs/sigils';
+import { isSigil, sigilInfos } from '@/lib/defs/sigils';
 import { describe, expect, it } from 'vitest';
 
 describe('rulebook', () => {
     for (const ruleset of RULESET_IDS) {
-        const { prints } = rulesets[ruleset];
+        const { prints, sigilParams } = rulesets[ruleset];
         const tags = [
             ...Object.keys(basePages),
             ...Object.keys(tribePages).map(id => `tribe:${id}`),
             ...Object.keys(statPages).map(id => `stat:${id}`),
-            ...Object.keys(sigilInfos).map(id => `sigil:${id}`),
+            ...Object.keys(sigilInfos).filter(id => isSigil(id) && (!sigilInfos[id].params || sigilParams[id])).map(id => `sigil:${id}`),
             ...Object.keys(prints).map(id => `print:${id}`),
             ...Object.values(prints).filter(print => typeof print.power !== 'number').map(print => `stat:${print.power}`),
         ];

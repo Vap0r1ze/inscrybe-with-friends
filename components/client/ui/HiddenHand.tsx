@@ -14,7 +14,6 @@ export type HiddenHandProps = {
 };
 export const HiddenHand = memo(function HiddenHand({ side, fill }: HiddenHandProps) {
     const handSize = useFight(fight => fight.players[side].handSize);
-    // Only replays know the other side's cards
     const known = useFight(fight => (fight as Fight<FightSide>).hands[side]);
 
     const dummyCards = Array.from<unknown, CardOrPrint>({ length: handSize }, () => ({

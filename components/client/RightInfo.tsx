@@ -5,9 +5,16 @@ import { Sprite } from '../sprites/Sprite';
 import { Scale } from './ui/Scale';
 import { useBattleSheet } from '@/hooks/useBattleTheme';
 import { Lives } from './ui/Lives';
+import { EyeChip } from './ui/EyeChip';
+import { useReplay } from './ReplayContext';
+import { useWatching } from './WatchContext';
 
 export const RightInfo = memo(function RightInfo() {
     const battleTheme = useBattleSheet();
+    const watching = useWatching();
+    const replay = useReplay();
+    const viewOnly = !!watching || !!replay;
+    const seesHand = useFight(fight => !viewOnly && !!fight.watched?.opposing);
     const points = useFight(fight => fight.points);
 
     return <div className={styles.right}>
@@ -17,5 +24,6 @@ export const RightInfo = memo(function RightInfo() {
             <Scale left={points.opposing} right={points.player} />
             <Lives side="player" />
         </div>
+        {seesHand && <EyeChip className={styles.sees} label="Surveillance" />}
     </div>;
 });

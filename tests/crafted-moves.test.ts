@@ -87,12 +87,12 @@ describe('answering a pick', () => {
         return s;
     };
 
-    it.each(BAD_LANES)('cannot snipe lane %s', async (lane) => {
+    it.each(BAD_LANES)('cannot pick space %s', async (lane) => {
         const s = await sniping();
-        await expect(s.respond('player', { type: 'snipe', lane })).rejects.toThrow('not on the board');
+        await expect(s.respond('player', { type: 'pick', idx: lane })).rejects.toThrow('cannot pick');
         expect(s.fight.points.player).toBe(0);
         // the pick is still open, so a real answer works
-        await s.respond('player', { type: 'snipe', lane: 1 });
+        await s.respond('player', { type: 'pick', idx: 1 });
         expect(s.fight.field.opposing.every(Boolean)).toBe(true);
     });
 

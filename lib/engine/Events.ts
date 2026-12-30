@@ -1,13 +1,15 @@
 import { rulesets } from '../defs/prints';
 import { Sigil } from '../defs/sigils';
-import { ActionReq, ActionRes } from './Actions';
+import { ActionReq, ActionRes, Asker, flipAsker, flipReq, hideReq } from './Actions';
 import { Card, CardPos, CardState, FieldPos, getCardPower, HandPos, withState } from './Card';
 import { FightTick } from './Tick';
 import { DeckType } from './Deck';
-import { FIGHT_SIDES, Fight, FightSide, Phase } from './Fight';
-import { oppositeSide } from './utils';
+import { FIGHT_SIDES, Fight, FightSide, Phase, hideUids } from './Fight';
+import { isRooted, oppositeSide } from './utils';
 
 export type Event<T extends keyof EventMap = keyof EventMap> = T extends keyof EventMap ? (EventMap[T] & { type: T }) : never;
+
+type InHand = { seen?: boolean };
 
 export type PerishCause = 'attack' | 'sac' | 'transient' | 'hammer' | 'death-touch';
 
@@ -16,23 +18,31 @@ type EventMap = {
     energy: { side: FightSide, amount: number; total?: number };
     energySpend: { side: FightSide, amount: number };
     bones: { side: FightSide; amount: number };
-    draw: { side: FightSide; card?: Card; source?: DeckType; idx?: number; starvation?: boolean };
+    draw: InHand & { side: FightSide; card?: Card; source?: DeckType; idx?: number; starvation?: boolean };
     discardHand: { side: FightSide };
-    perish: { pos: FieldPos; cause: PerishCause };
+    returnCard: InHand & { side: FightSide; card: number; print?: string; idx?: number };
+    reveal: { side: FightSide; shown: boolean; cards?: Card[]; forget?: boolean };
+    perish: { pos: FieldPos; cause: PerishCause; uid?: number; power?: number };
     triggerAttack: { pos: FieldPos };
-    attack: { from: FieldPos; to: FieldPos; direct?: boolean; damage?: number; hitsSubmerged?: boolean };
-    shoot: { from: FieldPos; to: FieldPos; damage: number };
-    play: { pos: FieldPos; card: Card; fromHand?: HandPos; transient?: boolean };
-    mustPlay: { side: FightSide; card: number };
+    attack: { from: FieldPos; to: FieldPos; direct?: boolean; damage?: number; hitsSubmerged?: boolean; onCue?: boolean };
+    shoot: { from: FieldPos; to: FieldPos; damage: number; posthumous?: boolean };
+    play: InHand & { pos: FieldPos; card: Card; fromHand?: HandPos; transient?: boolean };
+    mustPlay: InHand & { side: FightSide; card: number };
     transform: { pos: FieldPos; card: Card; };
-    move: { from: FieldPos; to: FieldPos; turnAround?: boolean, failed?: boolean };
+    move: { from: FieldPos; to: FieldPos; turnAround?: boolean, failed?: boolean; swap?: boolean; uid?: number };
     push: { from: FieldPos; dx: number, turnAround?: boolean, failed?: boolean };
     heal: { pos: FieldPos; amount: number };
     stats: { pos: FieldPos; power?: number; health?: number; };
     activate: { pos: FieldPos };
-    newSigil: { pos: CardPos; sigil: Sigil };
+    newSigil: InHand & { pos: CardPos; sigil: Sigil };
+    loseSigil: { pos: FieldPos; sigil: Sigil; uid?: number };
+    count: { pos: FieldPos; what: 'uses' | 'sacs' };
+    gems: { side: FightSide; gems: number };
     flip: { pos: FieldPos };
-    request: { side: FightSide; req: ActionReq; };
+    haunt: { pos: FieldPos; sigils: Sigil[] };
+    irradiate: { pos: FieldPos; amount: number };
+    ask: { pos: CardPos; uid?: number; print: string; sigil: Sigil; event: Event; nth?: number };
+    request: { side: FightSide; req: ActionReq; by?: Asker };
     response: { side: FightSide; req: ActionReq; res: ActionRes; };
     lifeLoss: { side: FightSide };
     points: { side: FightSide; amount: number };
@@ -40,6 +50,14 @@ type EventMap = {
 
 function changeCard(cards: (Card | null)[], idx: number, changes: Partial<CardState>) {
     cards[idx] = withState(cards[idx]!, changes);
+}
+
+function takeFromHand(fight: Fight<FightSide>, side: FightSide, idx: number) {
+    fight.hands[side]?.splice(idx, 1);
+    fight.players[side].handSize--;
+    const mustPlay = fight.mustPlay[side];
+    if (mustPlay === idx) fight.mustPlay[side] = null;
+    else if (mustPlay != null && mustPlay > idx) fight.mustPlay[side] = mustPlay - 1;
 }
 
 // NOTE: cards are shared with events and with copies of the fight, so replace them instead of changing them in place
@@ -51,6 +69,9 @@ export const eventSettlers: {
         if (event.side) {
             fight.turn.side = event.side;
             fight.players[event.side].turnHammers = 0;
+            delete fight.players[event.side].gems;
+            for (const side of FIGHT_SIDES)
+                for (const [lane, card] of fight.field[side].entries()) if (card?.state.uses) changeCard(fight.field[side], lane, { uses: undefined });
         }
     },
     energy(fight, event) {
@@ -66,7 +87,7 @@ export const eventSettlers: {
         fight.players[event.side].bones += event.amount;
     },
     draw(fight, event) {
-        if (event.card) fight.hands[event.side].push(event.card);
+        if (event.card) fight.hands[event.side]?.push(event.card);
         fight.players[event.side].handSize++;
         // only draws from a pile carry a source; created cards don't
         if (event.source) fight.players[event.side].deckSizes[event.source]--;
@@ -76,6 +97,18 @@ export const eventSettlers: {
         fight.hands[event.side]?.splice(0);
         fight.players[event.side].handSize = 0;
         fight.mustPlay[event.side] = null;
+    },
+    returnCard(fight, { side, card, print, idx }) {
+        takeFromHand(fight, side, card);
+        fight.players[side].deckSizes.main++;
+        const deck = fight.decks[side];
+        if (deck && print != null && idx === deck.main.length) fight.decks[side] = { main: [...deck.main, print], side: [...deck.side] };
+    },
+    reveal(fight, { side, shown, cards, forget }) {
+        fight.watched ??= { player: false, opposing: false };
+        fight.watched[side] = shown;
+        if (cards) fight.hands[side] = cards.slice();
+        else if (forget) delete (fight.hands as Partial<typeof fight.hands>)[side];
     },
     perish(fight, event) {
         const [side, lane] = event.pos;
@@ -101,16 +134,7 @@ export const eventSettlers: {
         const [side, lane] = event.pos;
         fight.field[side][lane] = event.card;
 
-        if (event.fromHand) {
-            const [side, idx] = event.fromHand;
-            fight.hands[side]?.splice(idx, 1);
-            fight.players[side].handSize--;
-            if (fight.mustPlay[side] === idx) {
-                fight.mustPlay[side] = null;
-            } else if (fight.mustPlay[side] != null && fight.mustPlay[side]! > idx) {
-                fight.mustPlay[side]!--;
-            }
-        }
+        if (event.fromHand) takeFromHand(fight, ...event.fromHand);
     },
     mustPlay(fight, event) {
         fight.mustPlay[event.side] = event.card;
@@ -125,8 +149,9 @@ export const eventSettlers: {
         const card = fight.field[fromSide][fromLane]!;
         if (event.turnAround) changeCard(fight.field[fromSide], fromLane, { backward: !card.state.backward });
         if (event.failed) return;
+        const swapped = event.swap ? fight.field[toSide][toLane] : null;
         fight.field[toSide][toLane] = fight.field[fromSide][fromLane];
-        fight.field[fromSide][fromLane] = null;
+        fight.field[fromSide][fromLane] = swapped;
     },
     push(fight, event) {
         const [fromSide, fromLane] = event.from;
@@ -167,13 +192,37 @@ export const eventSettlers: {
         const cards = area === 'field' ? fight.field[side] : fight.hands[side];
         changeCard(cards, idx, { sigils: [...cards[idx]!.state.sigils, event.sigil] });
     },
+    loseSigil(fight, event) {
+        const [side, lane] = event.pos;
+        const sigils = fight.field[side][lane]!.state.sigils.slice();
+        sigils.splice(sigils.lastIndexOf(event.sigil), 1);
+        changeCard(fight.field[side], lane, { sigils });
+    },
+    count(fight, event) {
+        const [side, lane] = event.pos;
+        const count = fight.field[side][lane]!.state[event.what] ?? 0;
+        changeCard(fight.field[side], lane, { [event.what]: count + 1 });
+    },
+    gems(fight, event) {
+        fight.players[event.side].gems = (fight.players[event.side].gems ?? 0) | event.gems;
+    },
+    ask(fight, event) {},
+    haunt(fight, event) {
+        const [side, lane] = event.pos;
+        fight.haunted ??= { player: fight.field.player.map(() => null), opposing: fight.field.opposing.map(() => null) };
+        fight.haunted[side][lane] = event.sigils.length ? event.sigils : null;
+    },
+    irradiate(fight, { pos: [side, lane], amount }) {
+        const { health, irradiated = 0 } = fight.field[side][lane]!.state;
+        changeCard(fight.field[side], lane, { health: Math.max(0, health + irradiated - amount), irradiated: amount || undefined });
+    },
     flip(fight, event) {
         const [side, lane] = event.pos;
         const card = fight.field[side][lane]!;
         changeCard(fight.field[side], lane, { flipped: !card.state.flipped });
     },
     request(fight, event) {
-        fight.waitingFor = { side: event.side, req: event.req };
+        fight.waitingFor = { side: event.side, req: event.req, ...(event.by && { by: event.by }) };
     },
     response(fight, event) {
         fight.waitingFor = null;
@@ -200,7 +249,7 @@ export function isEventInvalid({ fight, host }: FightTick, event: Event) {
             break;
         }
         case 'shoot': {
-            if (!fight.field[event.from[0]][event.from[1]]) return true;
+            if (!event.posthumous && !fight.field[event.from[0]][event.from[1]]) return true;
             if (!fight.field[event.to[0]][event.to[1]]) return true;
             if (fight.field[event.to[0]][event.to[1]]?.state.health === 0) return true;
             break;
@@ -226,6 +275,10 @@ export function isEventInvalid({ fight, host }: FightTick, event: Event) {
             if (fight.players[event.side].handSize === 0) return true;
             break;
         }
+        case 'returnCard': {
+            if (!fight.hands[event.side][event.card]) return true;
+            break;
+        }
         case 'energySpend': {
             if (fight.players[event.side].energy[0] < event.amount) return true;
             break;
@@ -234,6 +287,7 @@ export function isEventInvalid({ fight, host }: FightTick, event: Event) {
         case 'move': {
             const [fromSide, fromLane] = event.from;
             if (fight.field[fromSide][fromLane] == null) return true;
+            if (isRooted(fight.field[fromSide][fromLane])) return true;
             break;
         }
         case 'newSigil': {
@@ -242,8 +296,16 @@ export function isEventInvalid({ fight, host }: FightTick, event: Event) {
             if (!card) return true;
             break;
         };
+        case 'loseSigil': {
+            const [side, lane] = event.pos;
+            if (!fight.field[side][lane]?.state.sigils.includes(event.sigil)) return true;
+            break;
+        }
+        case 'stats':
+        case 'count':
         case 'heal':
         case 'flip':
+        case 'irradiate':
         case 'transform':
         case 'perish': {
             const [side, lane] = event.pos;
@@ -266,36 +328,55 @@ export function translateEvent(event: Event, side: FightSide, forClient: boolean
     const shouldFlip = side === 'opposing';
     // confidential events
     const isOwn = (owner: FightSide) => !hideBoth && owner === side;
+    const isSeen = !hideBoth && 'seen' in event && event.seen;
     if (forClient) {
         if (event.type === 'draw' && !isOwn(event.side)) {
             delete event.source;
-            delete event.card;
             delete event.idx;
-        } else if (event.type === 'newSigil' && event.pos[0] === 'hand' && !isOwn(event.pos[1][0])) {
+            if (isSeen && event.card) [event.card] = hideUids([event.card]);
+            else delete event.card;
+        } else if (event.type === 'newSigil' && event.pos[0] === 'hand' && !isOwn(event.pos[1][0]) && !isSeen) {
             return null;
-        } else if (event.type === 'play' && event.fromHand && !isOwn(event.fromHand[0])) {
+        } else if (event.type === 'play' && event.fromHand && !isOwn(event.fromHand[0]) && !isSeen) {
             event.fromHand[1] = 0; // hide index
-        } else if (event.type === 'mustPlay' && !isOwn(event.side)) {
+        } else if (event.type === 'mustPlay' && !isOwn(event.side) && !isSeen) {
             event.card = 0; // hide index
-        }
-        if ((event.type === 'request' || event.type === 'response') && !isOwn(event.side)) {
-            if (event.req.type === 'chooseDraw') {
-                event.req.choices = [];
+        } else if (event.type === 'returnCard' && !isOwn(event.side)) {
+            delete event.idx;
+            if (!isSeen) {
+                delete event.print;
+                event.card = 0;
             }
+        } else if (event.type === 'reveal') {
+            if (hideBoth || isOwn(event.side)) delete event.cards;
+            else if (event.shown) event.cards = hideUids(event.cards ?? []);
+            else event.forget = true;
         }
+        if ((event.type === 'request' || event.type === 'response') && !isOwn(event.side)) event.req = hideReq(event.req);
         if (event.type === 'response' && !isOwn(event.side)) {
             if (event.res.type === 'chooseDraw') {
                 event.res.idx = -1;
+            } else if (event.res.type === 'trade') {
+                event.res.idx = -1;
+                event.res.card = -1;
             }
         }
     }
+
+    if (event.type === 'ask') {
+        event.event = translateEvent(event.event, side, forClient, hideBoth) ?? event.event;
+        if (shouldFlip) event.pos[1][0] = oppositeSide(event.pos[1][0]);
+        return event;
+    }
+    if (shouldFlip && (event.type === 'request' || event.type === 'response')) event.req = flipReq(event.req);
+    if (shouldFlip && event.type === 'request' && event.by) event.by = flipAsker(event.by);
 
     // flip FightSides
     if (shouldFlip &&
         isEventType([
             'phase', 'energy', 'energySpend', 'bones',
-            'draw', 'discardHand', 'request', 'response', 'mustPlay',
-            'lifeLoss', 'points',
+            'draw', 'discardHand', 'returnCard', 'reveal', 'request', 'response', 'mustPlay',
+            'lifeLoss', 'points', 'gems',
         ], event)
     && event.side) {
         event.side = oppositeSide(event.side);
@@ -304,13 +385,15 @@ export function translateEvent(event: Event, side: FightSide, forClient: boolean
         event.pos[0] = oppositeSide(event.pos[0]);
     }
     // flip FieldPos
-    if (shouldFlip && isEventType(['perish', 'triggerAttack', 'transform', 'heal', 'activate', 'flip', 'stats'], event)) {
+    if (shouldFlip && isEventType(['perish', 'triggerAttack', 'transform', 'heal', 'activate', 'flip', 'stats', 'loseSigil', 'count', 'haunt', 'irradiate'], event)) {
         event.pos[0] = oppositeSide(event.pos[0]);
     } else if (shouldFlip && isEventType(['attack', 'shoot', 'move'], event)) {
         event.from[0] = oppositeSide(event.from[0]);
         event.to[0] = oppositeSide(event.to[0]);
     } else if (shouldFlip && isEventType(['push'], event)) {
         event.from[0] = oppositeSide(event.from[0]);
+    } else if (shouldFlip && event.type === 'newSigil') {
+        event.pos[1][0] = oppositeSide(event.pos[1][0]);
     }
     return event;
 }

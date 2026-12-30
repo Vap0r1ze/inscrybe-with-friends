@@ -1,0 +1,52 @@
+.prompt {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 4em;
+    height: 22em;
+    padding: 0 5em 0 2em;
+    background: var(--ui);
+    color: var(--flow);
+    border: solid var(--flow);
+    border-width: 1em 1em 3em;
+    white-space: nowrap;
+}
+
+.icon {
+    flex: none;
+}
+
+.chip {
+    flex: none;
+    display: flex;
+    align-items: center;
+    height: 13em;
+    padding: 0 3em;
+    background: var(--flow);
+    color: var(--ui);
+}
+
+.count {
+    flex: none;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    height: 13em;
+    padding: 0 3em;
+    border: 1em solid var(--flow);
+}
+
+.tall {
+    height: 32em;
+}
+
+.lines {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1em;
+}
+
+.name {
+    opacity: .7;
+}

@@ -18,8 +18,8 @@ export type EffectTarget = 'played' | 'drawn' | 'attackee' | 'opposing' | 'globa
 export type EffectTriggers<Params = never> = {
     requests?: {
         [T in Event['type']]?: {
-            callFor(this: NoopCardContext, event: Event<T>): [FightSide, ActionReq] | null;
-            onResponse(this: EffectContext, event: Event<T>, res: ActionRes, req: ActionReq): void;
+            callFor(this: NoopCardContext, event: Event<T>, params: Params): [FightSide, ActionReq] | null;
+            onResponse(this: ReaderCardContext, event: Event<T>, res: ActionRes, req: ActionReq, params: Params): void;
         };
     };
     preSettleWrite?: {
@@ -59,6 +59,7 @@ export type EffectContext = {
     tryMark(tag: string): boolean;
 
     prints: Ruleset['prints'];
+    traitParams: Ruleset['traitParams'];
     initCard(printId: string): Card;
     /** A fresh card with the same print and sigils, plus whatever its print's traits carry over. */
     copyCard(card: Readonly<Card>): Card;
@@ -125,13 +126,16 @@ class SigilContext implements CardContext {
     get prints() {
         return rulesets[this.tick.fight.opts.ruleset].prints;
     }
+    get traitParams() {
+        return rulesets[this.tick.fight.opts.ruleset].traitParams;
+    }
     initCard(printId: string) {
         return initCardFromPrint(this.prints, printId);
     }
     copyCard(card: Readonly<Card>) {
         const copy = this.initCard(card.print);
         copy.state.sigils = [...card.state.sigils];
-        for (const trait of this.prints[card.print].traits ?? []) traits[trait].onCopy?.(copy, card, this.event);
+        for (const trait of this.prints[card.print].traits ?? []) traits[trait].onCopy?.(copy, card, this.event, this.traitParams[trait]);
         return copy;
     }
     getCardState(pos: FieldPos) {
@@ -195,6 +199,9 @@ export function getTargets(fight: Fight<FightSide> | null, event: Event): Effect
 
             if (!event.direct) targets.attackee = ['field', event.to];
             break;
+        case 'shoot':
+            targets.attackee = ['field', event.to];
+            break;
         case 'perish':
         case 'activate':
         case 'play':
@@ -216,11 +223,19 @@ export function getTargets(fight: Fight<FightSide> | null, event: Event): Effect
 }
 
 type EffectKind = keyof EffectTriggers;
-/** Which kinds of hook run on each side of an event settling. */
+/**
+ * Which kinds of hook run on each side of an event settling. A card that perishes is gone afterwards, so its
+ * requests are looked up before.
+ */
 const EFFECT_KINDS = {
     before: ['preSettleWrite', 'preSettleRead'],
     after: ['postSettle', 'requests'],
 } as const satisfies Record<string, readonly EffectKind[]>;
+const PERISH_KINDS = {
+    before: ['preSettleWrite', 'preSettleRead', 'requests'],
+    after: ['postSettle'],
+} as const satisfies Record<string, readonly EffectKind[]>;
+const getKinds = (type: Event['type'], when: keyof typeof EFFECT_KINDS): readonly EffectKind[] => (type === 'perish' ? PERISH_KINDS : EFFECT_KINDS)[when];
 
 /** A sigil that does something on one type of event. */
 interface Listener {
@@ -233,17 +248,19 @@ interface EventListeners {
     sigils: Map<Sigil, Listener>;
     /** Whether any of them work from a hand. */
     inHand: boolean;
+    once: boolean;
 }
 
 function findListeners(type: Event['type'], when: keyof typeof EFFECT_KINDS): EventListeners {
     const found = new Map<Sigil, Listener>();
     for (const [sigil, def] of entries(sigils)) {
-        const kinds = EFFECT_KINDS[when].filter(kind => def[kind]?.[type]);
+        const kinds = getKinds(type, when).filter(kind => def[kind]?.[type]);
         const runAs = def.runAs ?? (def.runAt === 'field' ? 'global' : null);
         if (kinds.length && runAs) found.set(sigil, { runAt: def.runAt, runAs, kinds });
     }
     return {
         sigils: found,
+        once: type === 'activate',
         // The only target that can be in a hand is a drawn card
         inHand: [...found.values()].some(({ runAt, runAs }) => runAt !== 'field' && (runAs === 'global' || runAs === 'drawn')),
     };
@@ -289,7 +306,7 @@ export function getActiveSigils(tick: FightTick, event: Event, targets: EffectTa
         active = addActiveSigils(active, listening, targets, 'field', side, tick.fight.field[side]);
         if (listening.inHand) active = addActiveSigils(active, listening, targets, 'hand', side, tick.fight.hands[side]);
     }
-    if (active) for (const kind of EFFECT_KINDS[when]) active[kind] = sortSigils(active[kind]);
+    if (active) for (const kind of getKinds(event.type, when)) active[kind] = sortSigils(active[kind]);
     return active;
 }
 
@@ -304,7 +321,7 @@ function addActiveSigils(
     for (let idx = 0; idx < cards.length; idx++) {
         const card = cards[idx];
         if (!card) continue;
-        for (const sigil of card.state.sigils) {
+        for (const sigil of listening.once ? new Set(card.state.sigils) : card.state.sigils) {
             const listener = listening.sigils.get(sigil);
             if (!listener || (listener.runAt && listener.runAt !== area)) continue;
             if (listener.runAs !== 'global') {
@@ -367,10 +384,11 @@ export const defaultEffects: {
                 const opposing = side === 'player' ? 'opposing' : 'player';
                 const starving = this.fight.opts.features.includes(FightFeatures.Starvation) && !hasCardsInDecks(this, opposing);
                 const { prints } = rulesets[this.fight.opts.ruleset];
+                const skipsDraw = totalEnergy === 0 && side === 'opposing' && this.fight.opts.features.includes(FightFeatures.NoSecondDraw);
                 this.queue.unshift(
                     { type: 'energy', side, amount: totalEnergy - energy + 1 },
                     ...(starving && prints.starvation ? [starvationDraw(this, side)] : []),
-                    { type: 'phase', phase: 'draw' },
+                    { type: 'phase', phase: skipsDraw ? 'play' : 'draw' },
                 );
             } else if (event.phase === 'draw') {
                 // Nothing to draw from, so go straight to playing

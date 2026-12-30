@@ -1,5 +1,7 @@
 import { positions } from '../../engine/utils';
-import { ReaderCardContext } from '../../engine/Effects';
+import { CardContext, ReaderCardContext } from '../../engine/Effects';
+import type { FieldPos } from '../../engine/Card';
+import { traits } from '../traits';
 import type { PrintId } from '../prints';
 import { defineSigil } from './define';
 
@@ -7,6 +9,13 @@ function perishWithoutMox(ctx: ReaderCardContext) {
     const [side] = ctx.fieldPos;
     const hasMox = ctx.tick.fight.field[side].some(card => card && ctx.prints[card.print].tribes?.includes('mox'));
     if (!hasMox) ctx.createEvent('perish', { pos: ctx.fieldPos, cause: 'attack' });
+}
+
+export function detonate(ctx: CardContext, pos: FieldPos, damage: number) {
+    if (!ctx.tryMark('detonator')) return;
+    const [side, lane] = pos;
+    for (const to of [[side, lane - 1], positions.opposing(pos), [side, lane + 1]] satisfies FieldPos[])
+        ctx.prependEvent('shoot', { from: pos, to, damage });
 }
 
 // Sacrifices, deaths and what they leave behind.
@@ -35,7 +44,9 @@ export const deathSigils = {
         runAs: 'played',
         preSettleWrite: {
             perish(event) {
-                if (event.cause === 'sac') this.cancel();
+                if (event.cause !== 'sac') return;
+                this.cancel();
+                for (const trait of this.cardPrint.traits ?? []) traits[trait].onSpared?.(this, this.traitParams[trait]);
             },
         },
     }),
@@ -86,25 +97,7 @@ export const deathSigils = {
         runAs: 'played',
         preSettleWrite: {
             perish(event, [damage]) {
-                if (event.cause === 'sac') return;
-                if (!this.tryMark('detonator')) return;
-                const opposing = positions.opposing(event.pos);
-                const [side, lane] = event.pos;
-                this.prependEvent('shoot', {
-                    from: event.pos,
-                    to: [side, lane - 1],
-                    damage,
-                });
-                this.prependEvent('shoot', {
-                    from: event.pos,
-                    to: opposing,
-                    damage,
-                });
-                this.prependEvent('shoot', {
-                    from: event.pos,
-                    to: [side, lane + 1],
-                    damage,
-                });
+                if (event.cause !== 'sac') detonate(this, event.pos, damage);
             },
         },
     }),

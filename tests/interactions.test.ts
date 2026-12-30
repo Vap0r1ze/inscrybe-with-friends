@@ -129,13 +129,12 @@ describe('scale', () => {
 });
 
 describe('Vampiric', () => {
-    // Ruling: a killing blow heals only as much health as the target had left.
-    it('on a killing blow heals as much as the target had left', async () => {
+    it('heals the same on a killing blow', async () => {
         const s = scenario({ field: { player: ['grizzly'], opposing: ['stoat'] } });
         s.addSigils('player', 0, 'vampiric');
         s.at('player', 0)!.state.health = 1;
         await ringBell(s);
-        expect(s.at('player', 0)!.state.health).toBe(4);
+        expect(s.at('player', 0)!.state.health).toBe(2);
     });
 
     it('still dies to Sharp Quills before it can heal', async () => {

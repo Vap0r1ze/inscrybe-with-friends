@@ -4,10 +4,10 @@ import { TRPCError } from '@trpc/server';
 import { protectedProcedure, router } from '.';
 import { getBotDecks, startBotGame, startBotTurn } from '../bots';
 import { prisma } from '../db';
-import { assertPlayable, findDeck } from '../decks';
+import { assertPlayable, findDeck, getDeckSettings } from '../decks';
 import { kv } from '../kv';
 import { logger } from '../logger';
-import { DEFAULT_GAME_SETTINGS, zGameSettings } from '@/lib/gameSettings';
+import { zGameSettings } from '@/lib/gameSettings';
 import { getLevelName, getLevelRank } from '@/lib/bot/levels';
 import { RULESET_IDS } from '@/lib/defs/prints';
 
@@ -33,15 +33,16 @@ export const botRouter = router({
         .input(z.object({
             botId: z.string(),
             deckId: z.string(),
-            settings: zGameSettings.default(DEFAULT_GAME_SETTINGS),
+            settings: zGameSettings.optional(),
         }))
         .mutation(async ({ ctx, input }) => {
             const userId = ctx.session.user.id;
             const deck = await findDeck(userId, input.deckId);
             if (!deck) throw new TRPCError({ code: 'BAD_REQUEST', message: 'Pick one of your saved decks' });
-            assertPlayable(deck, 'Your', input.settings);
+            const settings = input.settings ?? getDeckSettings(deck);
+            assertPlayable(deck, 'Your', settings);
             try {
-                const gameId = await startBotGame(input.botId, userId, deck, input.settings);
+                const gameId = await startBotGame(input.botId, userId, deck, settings);
                 await kv.setLastDeck(userId, deck.id);
                 return { gameId };
             } finally {

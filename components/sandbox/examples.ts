@@ -7,9 +7,11 @@ import { clone } from '@/lib/utils';
 import { playRandomGame } from '@/tests/random-games';
 import type { Reel } from './reels';
 
-/** Events with an animation of their own. Nothing in the engine emits `points` yet, so it has no examples. */
+const NO_EXAMPLES: Event['type'][] = ['points', 'loseSigil', 'returnCard'];
+
+/** Events with an animation of their own. Random games don't cause the ones in NO_EXAMPLES yet, so they are left out. */
 export const ANIMATED_EVENTS = (Object.keys(eventPresentation) as Event['type'][])
-    .filter(type => type !== 'points')
+    .filter(type => !NO_EXAMPLES.includes(type))
     .filter(type => eventPresentation[type].shownBy != null && !eventPresentation[type].quiet && eventPresentation[type].duration > 0)
     .sort();
 
@@ -21,8 +23,9 @@ export const ANIMATED_EVENTS = (Object.keys(eventPresentation) as Event['type'][
 export async function findExample(type: Event['type'], skip = 0, maxGames = 150): Promise<Reel | null> {
     let found: Reel | null = null;
     let matches = 0;
-    for (const ruleset of RULESET_IDS) {
-        for (let game = 0; game < maxGames && !found; game++) {
+    for (let game = 0; game < maxGames; game++) {
+        for (const ruleset of RULESET_IDS) {
+            if (found) return found;
             const seed = `game-${game}`;
             let moveNo = 0;
             await playRandomGame(seed, {

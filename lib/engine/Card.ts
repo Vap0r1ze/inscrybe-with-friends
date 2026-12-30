@@ -1,11 +1,13 @@
 import { FIGHT_SIDES, Fight, FightSide } from './Fight';
 import { positions } from './utils';
-import { Sigil, SigilParamMap, sigilInfos } from '../defs/sigils';
+import { RulesetSigilParams, Sigil, SigilParamMap, sigilInfos } from '../defs/sigils';
 import { Buff, buffs } from '../defs/buffs';
 import { entries } from '../utils';
 import { MoxType } from './constants';
 import { getMoxes } from './field';
-import type { Trait } from '../defs/traits';
+import type { Trait, TraitParamMap } from '../defs/traits';
+import type { GameSettings } from '../gameSettings';
+import type { BattleTheme } from '../spritesheets/battle';
 
 export type SpecialStat =
     | 'ants'
@@ -34,8 +36,11 @@ export interface Ruleset<Strict = false> {
     name: string;
     prints: Record<string, Readonly<CardPrint>>;
     sideDecks: Record<string, Readonly<SideDeck>>;
-    sigilParams: Strict extends true ? OmitNever<SigilParamMap> : Record<string, SigilParamMap[keyof SigilParamMap][number][]>;
+    sigilParams: Strict extends true ? RulesetSigilParams : Record<string, SigilParamMap[keyof SigilParamMap][number][]>;
+    traitParams: Partial<TraitParamMap>;
     deckRules: Readonly<DeckRules>;
+    theme: BattleTheme;
+    settings?: Partial<GameSettings>;
 }
 /** The params a card's sigil works with: the card's own, or else the ruleset's. */
 export function getSigilParams({ prints, sigilParams }: Ruleset, printId: string | undefined, sigil: Sigil) {
@@ -50,6 +55,8 @@ export interface DeckRules {
     maxRares: number;
     /** Copies of the same rare card. */
     maxRareCopies: number;
+    maxCopies?: number;
+    maxTemples?: number;
 }
 export interface SideDeck {
     name: string;
@@ -82,12 +89,13 @@ export interface CardPrint {
     desc?: string;
     portrait?: string;
     face?: 'rare' | 'terrain' | 'rare_terrain' | 'common';
-    frame?: 'nature_frame' | 'tech_frame' | 'undead_frame' | 'wizard_frame';
+    frame?: 'nature_frame' | 'techno_frame' | 'undead_frame' | 'magick_frame';
 
     fused?: boolean;
     banned?: boolean;
     rare?: boolean;
-    scrybe?: 'nature' | 'tech' | 'undead' | 'wizard';
+    abundant?: boolean;
+    scrybe?: 'nature' | 'undead' | 'techno' | 'magick';
 
     health: number;
     power: Stat;
@@ -109,11 +117,15 @@ export interface CardState {
     sigils: Sigil[];
     flipped?: boolean;
     backward?: boolean;
+    uses?: number;
+    sacs?: number;
+    maker?: number;
     evolved?: boolean;
     /** Permanent stat gains, already included in health and power. Kept apart so copies don't pick up damage or buffs. */
     growth?: [health: number, power: number];
     /** Health gained on the board, on top of growth. Already included in health, and not kept by copies. */
     bonusHealth?: number;
+    irradiated?: number;
 }
 
 export type Card = {

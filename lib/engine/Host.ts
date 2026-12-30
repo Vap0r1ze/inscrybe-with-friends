@@ -3,6 +3,8 @@ import { FIGHT_SIDES, Fight, FightSide, PlayerState } from '../engine/Fight';
 import { ActionReq } from './Actions';
 import { Sigil } from '../defs/sigils';
 import { Event } from './Events';
+import { CardPos } from './Card';
+import { oppositeSide } from './utils';
 import { FightTick } from './Tick';
 import { fromEntries } from '../utils';
 
@@ -23,7 +25,21 @@ export interface FightHost {
         req: ActionReq;
         sigil: Sigil;
         event: Event;
+        pos: CardPos;
+        print: string;
     } | null;
+}
+
+export function upgradeHost(host: FightHost): FightHost {
+    const { waitingFor, fight } = host;
+    if (!waitingFor || (waitingFor.req.type as string) !== 'snipe' || waitingFor.event.type !== 'triggerAttack') return host;
+    const [side, lane] = waitingFor.event.pos;
+    const req: ActionReq = { type: 'pick', overlay: 'target', targets: fight.field[side].map((_, lane) => [oppositeSide(side), lane]) };
+    return {
+        ...host,
+        fight: { ...fight, waitingFor: { side: waitingFor.side, req } },
+        waitingFor: { ...waitingFor, req, pos: ['field', [side, lane]], print: fight.field[side][lane]!.print },
+    };
 }
 
 /** Without a `seed`, shuffles and random effects differ every time. */
@@ -49,7 +65,7 @@ const copyPlayer = (player: PlayerState): PlayerState => ({
 
 /** A copy that can be played on without touching the original. Cards, deck lists and rules never change, so both share them. */
 export function copyFight<Side extends FightSide>(fight: Fight<Side>): Fight<Side> {
-    const { points, turn, field, players, mustPlay, decks } = fight;
+    const { points, turn, field, haunted, players, mustPlay, decks } = fight;
     const hands: Fight<Side>['hands'] = { ...fight.hands };
     for (const side in hands) hands[side] = hands[side].slice();
     return {
@@ -57,6 +73,8 @@ export function copyFight<Side extends FightSide>(fight: Fight<Side>): Fight<Sid
         points: { ...points },
         turn: { ...turn },
         field: { player: field.player.slice(), opposing: field.opposing.slice() },
+        ...(haunted && { haunted: { player: haunted.player.slice(), opposing: haunted.opposing.slice() } }),
+        ...(fight.watched && { watched: { ...fight.watched } }),
         players: { player: copyPlayer(players.player), opposing: copyPlayer(players.opposing) },
         mustPlay: { ...mustPlay },
         hands,

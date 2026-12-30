@@ -145,6 +145,6 @@ describe('getLegalMoves', () => {
         expect(legal(s, 'opposing')).toEqual([]);
         await s.act('player', { type: 'bellRing' });
         expect(legal(s, 'opposing')).toEqual([]);
-        expect(legal(s)).toEqual([0, 1, 2, 3].map(lane => ({ type: 'snipe', lane })));
+        expect(legal(s)).toEqual([0, 1, 2, 3].map(idx => ({ type: 'pick', idx })));
     });
 });

@@ -1,0 +1,62 @@
+.sections {
+    display: flex;
+    flex-direction: column;
+    gap: 3em;
+}
+
+.sections .header {
+    position: sticky;
+    top: 24em;
+    z-index: 2;
+    width: 100%;
+    box-sizing: border-box;
+    height: 20em;
+    padding: 0 4em;
+    gap: 4em;
+    justify-content: flex-start;
+    background: var(--flow);
+    color: var(--ui);
+    border-color: var(--ui);
+}
+
+.sections .header.unused {
+    border-color: var(--ui-dark);
+}
+
+.sections .header.open {
+    background: var(--ui);
+    color: var(--flow);
+    border-color: var(--flow);
+}
+
+.caret {
+    display: flex;
+    flex: none;
+}
+
+.open .caret {
+    transform: rotate(90deg);
+}
+
+.total {
+    flex: 1;
+}
+
+.inDeck {
+    flex: none;
+    display: flex;
+    align-items: center;
+    height: 11em;
+    padding: 0 3em;
+    border: 1em solid currentColor;
+}
+
+.cards {
+    padding: 4em 0;
+}
+
+@media (max-width: 600px) {
+    .sections .header {
+        top: 30em;
+    }
+}

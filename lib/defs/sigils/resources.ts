@@ -1,26 +1,28 @@
-import { getCircuit, getMoxes } from '../../engine/field';
+import { getCircuit, getGems } from '../../engine/field';
 import { MoxType } from '../../engine/constants';
 import { ErrorType, FightError } from '../../engine/Errors';
 import { positions } from '../../engine/utils';
+import type { Card } from '../../engine/Card';
 import type { ReaderCardContext } from '../../engine/Effects';
 import type { Fight, FightSide } from '../../engine/Fight';
-import { defineSigil, isOwnerTurnEnd } from './define';
+import { defineSigil, isOwnerTurnEnd, type Resource } from './define';
 
-type Resource = 'bones' | 'energy';
-
-function canPay(fight: Fight, side: FightSide, resource: Resource, cost: number) {
+export function canPay(fight: Fight, side: FightSide, resource: Resource, cost: number) {
     const { bones, energy } = fight.players[side];
     return (resource === 'bones' ? bones : energy[0]) >= cost;
 }
 
 /** Spends an activated sigil's cost, or throws if its owner can't afford it. */
-function payCost(ctx: ReaderCardContext, side: FightSide, resource: Resource, cost: number) {
+export function payCost(ctx: ReaderCardContext, side: FightSide, resource: Resource, cost: number) {
     if (!canPay(ctx.tick.fight, side, resource, cost)) throw FightError.create(ErrorType.InsufficientResources, `Not enough ${resource}.`);
     if (resource === 'bones') ctx.createEvent('bones', { side, amount: -cost });
     else ctx.createEvent('energySpend', { side, amount: cost });
 }
 
-const hasBlueGem = (fight: Fight, side: FightSide) => (getMoxes(fight.field[side]) & MoxType.Blue) !== 0;
+const hasBlueGem = (fight: Fight, side: FightSide) => (getGems(fight, side) & MoxType.Blue) !== 0;
+
+const canGrow = (card: Readonly<Card> | null, max: number | null) => max == null || typeof card?.state.power !== 'number' || card.state.power < max;
+const hasUses = (card: Readonly<Card> | null, max: number | null) => max == null || (card?.state.uses ?? 0) < max;
 
 // Bones, energy, Mox gems, conduits and activated abilities.
 export const resourceSigils = {
@@ -76,13 +78,15 @@ export const resourceSigils = {
     }),
     activatedStatsUp: defineSigil({
         name: 'Enlarge',
-        description: '[activate|Activate]: Pay {0} [bones|Bones] to increase the [power|Power] and [health|Health] of this card by {1}.',
-        params: ['number', 'number'],
+        description: '[activate|Activate]: Pay {0} [bones|Bones] to increase the [power|Power] and [health|Health] of this card by {1}{2|, to a maximum of #}.',
+        params: ['number', 'number', 'limit'],
         runAs: 'played',
-        canActivate: (fight, [side], [cost]) => canPay(fight, side, 'bones', cost),
+        pays: 'bones',
+        canActivate: (fight, [side, lane], [cost, , max]) => canPay(fight, side, 'bones', cost) && canGrow(fight.field[side][lane], max),
         preSettleRead: {
-            activate(event, [cost, incr]) {
+            activate(event, [cost, incr, max]) {
                 const [side] = event.pos;
+                if (!canGrow(this.card, max)) throw FightError.create(ErrorType.InvalidAction, 'This card can\'t grow any more.');
                 payCost(this, side, 'bones', cost);
                 this.createEvent('stats', {
                     pos: event.pos,
@@ -97,6 +101,7 @@ export const resourceSigils = {
         description: '[activate|Activate]: Pay {0} [energy|Energy] to increase the [power|Power] and [health|Health] of this card by {1}.',
         params: ['number', 'number'],
         runAs: 'played',
+        pays: 'energy',
         canActivate: (fight, [side], [cost]) => canPay(fight, side, 'energy', cost),
         preSettleRead: {
             activate(event, [cost, incr]) {
@@ -112,13 +117,16 @@ export const resourceSigils = {
     }),
     activatedEnergyToBones: defineSigil({
         name: 'Bonehorn',
-        description: '[activate|Activate]: Pay {0} [energy|Energy] to gain {1} [bones|Bone].',
-        params: ['number', 'number'],
+        description: '[activate|Activate]: Pay {0} [energy|Energy] to gain {1} [bones|Bone]{2|, up to # times per turn}.',
+        params: ['number', 'number', 'limit'],
         runAs: 'played',
-        canActivate: (fight, [side], [cost]) => canPay(fight, side, 'energy', cost),
+        pays: 'energy',
+        canActivate: (fight, [side, lane], [cost, , max]) => canPay(fight, side, 'energy', cost) && hasUses(fight.field[side][lane], max),
         preSettleRead: {
-            activate(event, [cost, bones]) {
+            activate(event, [cost, bones, max]) {
                 const [side] = event.pos;
+                if (!hasUses(this.card, max)) throw FightError.create(ErrorType.InvalidAction, `You can only use this ${max} times per turn.`);
+                if (max != null) this.createEvent('count', { pos: event.pos, what: 'uses' });
                 payCost(this, side, 'energy', cost);
                 this.createEvent('bones', {
                     side,
@@ -132,6 +140,7 @@ export const resourceSigils = {
         description: '[activate|Activate]: Pay {0} [energy|Energy] to set the [power|Power] of this card randomly between 1 and 6.',
         params: ['number'],
         runAs: 'played',
+        pays: 'energy',
         canActivate: (fight, [side], [cost]) => canPay(fight, side, 'energy', cost),
         preSettleRead: {
             activate(event, [cost]) {
@@ -150,6 +159,7 @@ export const resourceSigils = {
         description: '[activate|Activate]: Pay {0} [bones|Bones] to create a(n) {1} in your hand.',
         params: ['number', 'print'],
         runAs: 'played',
+        pays: 'bones',
         canActivate: (fight, [side], [cost]) => canPay(fight, side, 'bones', cost),
         preSettleRead: {
             activate(event, [cost, print]) {
@@ -192,6 +202,7 @@ export const resourceSigils = {
         description: '[activate|Activate]: Pay {0} [energy|Energy] to deal {1} damage to the space across from this card.',
         params: ['number', 'number'],
         runAs: 'played',
+        pays: 'energy',
         canActivate: (fight, pos, [cost]) => {
             const [side, lane] = positions.opposing(pos);
             return fight.field[side][lane] != null && canPay(fight, pos[0], 'energy', cost);

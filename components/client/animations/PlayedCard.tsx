@@ -1,8 +1,9 @@
-import { usePresence, useAnimate, AnimationPlaybackControls } from 'motion/react';
+import { usePresence, useAnimate, useReducedMotionConfig, AnimationPlaybackControls } from 'motion/react';
 import { useClientProp } from '@/hooks/useClientStore';
 import { ReactNode, useEffect, useRef } from 'react';
 import { positions } from '@/lib/engine/utils';
 import { FieldPos } from '@/lib/engine/Card';
+import { SigilEffects } from './SigilEffects';
 import { ATTACK_IMPACT, ATTACK_LEAN_EM, ROW_PITCH_EM, eventSeconds, rowIndex } from './timing';
 
 const getParents = (el: HTMLElement, selector?: string) => {
@@ -29,6 +30,7 @@ export function PlayedCard({ children, opposing, lane, uid }: PlayedCardProps) {
     const [animation] = useClientProp('animating');
     const [isPresent, safeToRemove] = usePresence();
     const [scope, animate] = useAnimate<HTMLDivElement>();
+    const reducedMotion = useReducedMotionConfig();
     const lastAnimationRef = useRef<typeof animation>(undefined);
     // The step that was playing when this card mounted: if it's a push, this card is one it shifted.
     const mountedDuringRef = useRef(animation);
@@ -79,10 +81,11 @@ export function PlayedCard({ children, opposing, lane, uid }: PlayedCardProps) {
             if (event.type === 'play' && is(event.pos)) {
                 // Fade in
                 controls.push(animate(el, { opacity: [0, 1] }, { duration: eventSeconds('play') }));
-            } else if (event.type === 'move' && is(event.to) && !event.failed && slides) {
+            } else if (event.type === 'move' && (is(event.to) || event.swap && is(event.from)) && !event.failed && slides) {
                 // Slide in from where it was
-                const dx = (event.from[1] - event.to[1]) * 100;
-                const dy = (rowOf(event.from) - rowOf(event.to)) * ROW_PITCH_EM;
+                const from = is(event.to) ? event.from : event.to;
+                const dx = (from[1] - lane) * 100;
+                const dy = (rowOf(from) - rowOf(pos)) * ROW_PITCH_EM;
                 controls.push(animate(el, { x: [`${dx}%`, '0%'], y: [`${dy}em`, '0em'] }, { duration: eventSeconds('move'), ease: 'easeInOut' }));
             } else if (event.type === 'move' && is(event.to) && !event.failed) {
                 // Pop in
@@ -122,6 +125,14 @@ export function PlayedCard({ children, opposing, lane, uid }: PlayedCardProps) {
                 }, { duration: eventSeconds('push'), ease: 'easeInOut' }));
             } else if (event.type === 'transform' && is(event.pos)) {
                 controls.push(animate(el, { opacity: [0, 1] }, { duration: eventSeconds('transform') }));
+            } else if (event.type === 'newSigil' && event.pos[0] === 'field' && is(event.pos[1]) && !reducedMotion) {
+                controls.push(animate(el, {
+                    y: ['0em', '0em', '2em', '2em', '0em'],
+                }, { duration: eventSeconds('newSigil'), times: [0, 0.5, 0.51, 0.75, 0.76] }));
+            } else if (event.type === 'loseSigil' && event.sigil === 'armored' && is(event.pos) && !reducedMotion) {
+                controls.push(animate(el, {
+                    x: ['2em', '2em', '-1em', '-1em', '0em'],
+                }, { duration: eventSeconds('loseSigil'), times: [0, 0.15, 0.16, 0.3, 0.31] }));
             }
         }
 
@@ -135,7 +146,10 @@ export function PlayedCard({ children, opposing, lane, uid }: PlayedCardProps) {
             if (lastAnimationRef.current !== animation) safeToRemove?.();
             lastAnimationRef.current = animation;
         };
-    }, [isPresent, animation, safeToRemove, animate, scope, lane, opposing, slides]);
+    }, [isPresent, animation, safeToRemove, animate, scope, lane, opposing, slides, reducedMotion]);
 
-    return <div ref={scope}>{children}</div>;
+    return <div ref={scope}>
+        {children}
+        {isPresent && <SigilEffects pos={[opposing ? 'opposing' : 'player', lane]} />}
+    </div>;
 }

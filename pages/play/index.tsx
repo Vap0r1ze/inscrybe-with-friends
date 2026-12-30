@@ -19,9 +19,11 @@ export default function Play() {
     const router = useRouter();
     useMusic('full');
     const queryOpts = { refetchOnWindowFocus: false } as const;
-    const settings = useGameSettings(state => state.settings);
-    const decks = useDeckPick(void 0, void 0, settings.deckRestrictions);
+    const { settings: { deckRestrictions } } = useGameSettings();
+    const decks = useDeckPick(void 0, void 0, deckRestrictions);
     const { deckId, problems } = decks;
+    const ruleset = decks.decks.find(deck => deck.id === deckId)?.ruleset;
+    const { settings } = useGameSettings(ruleset);
     const home = trpc.challenges.home.useQuery(void 0, queryOpts);
     const games = trpc.game.listOwn.useQuery(void 0, queryOpts);
 
@@ -34,7 +36,6 @@ export default function Play() {
 
     const bots = trpc.bots.list.useQuery(void 0, queryOpts);
     // Bots play the ruleset of your deck, if they have one for it too
-    const ruleset = decks.decks.find(deck => deck.id === deckId)?.ruleset;
     const playableBots = (bots.data ?? []).filter(({ rulesets }) => !ruleset || rulesets.some(id => id === ruleset));
     const playBot = trpc.bots.play.useMutation({
         onSuccess: ({ gameId }) => router.push(`/play/game/${gameId}`),
@@ -58,7 +59,7 @@ export default function Play() {
                 <Text size={16}>New Game</Text>
                 <Text size={12}>Your deck</Text>
                 <DeckPicker decks={decks} />
-                <GameSettingsButton />
+                <GameSettingsButton ruleset={ruleset} />
                 <Button
                     className={styles.challenge}
                     onClick={onChallenge}

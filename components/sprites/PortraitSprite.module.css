@@ -1,0 +1,11 @@
+.missing {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 41em;
+    height: 28em;
+    padding-top: 12em;
+    border: 1em dashed var(--flow);
+    color: var(--flow);
+}

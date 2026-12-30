@@ -41,6 +41,12 @@ const BUFFS = {
             return null;
         },
     },
+    incrZeroPower: {
+        check(fight, source, [side, lane]): { power: number } | null {
+            const card = fight.field[side][lane];
+            return card && rulesets[fight.opts.ruleset].prints[card.print].power === 0 ? { power: 1 } : null;
+        },
+    },
     incrCircuitPower: {
         check(fight, source, target) {
             const [side, lane] = source;

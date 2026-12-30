@@ -77,7 +77,26 @@
     left: 0;
     right: 0;
     display: flex;
-    justify-content: center;
+    flex-direction: column;
+    align-items: center;
+    pointer-events: none;
+    z-index: 3;
+}
+
+.seen {
+    position: absolute;
+    top: -6em;
+    left: 6em;
+    z-index: 4;
+}
+
+.prompted .cardsArea {
+    margin-top: 16em;
+}
+
+.trading .cardsArea,
+.trading .decks {
+    filter: brightness(0.4);
     pointer-events: none;
 }
 
@@ -125,7 +144,21 @@
     /* No room above the cards here, so it sits over the separator */
     .notice {
         top: -8em;
-        z-index: 3;
+    }
+
+    .seen {
+        left: 4em;
+    }
+
+    .prompted .cardsArea {
+        margin-top: 0;
+    }
+
+    .prompted .dock {
+        align-items: center;
+        justify-content: center;
+        height: 63em;
+        box-sizing: border-box;
     }
 
     .dock {

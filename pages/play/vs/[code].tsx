@@ -77,7 +77,7 @@ export default function ChallengePage() {
     return <div className={styles.page}>
         <PageTitle name={data.isMine ? 'Waiting for your friend' : `${data.from.name}'s challenge`} />
         {data.isMine
-            ? <Waiting code={code} from={data.from} settings={data.settings} expiresAt={data.expiresAt} />
+            ? <Waiting code={code} from={data.from} ruleset={data.ruleset} settings={data.settings} expiresAt={data.expiresAt} />
             : (watching || data.forSomeoneElse)
                 ? <Box className={styles.panel}>
                     <Text size={16}>{data.forSomeoneElse ? `${data.from.name} is waiting on a rematch` : `${data.from.name}'s challenge`}</Text>
@@ -111,7 +111,7 @@ function Versus({ left, right }: { left?: User | null; right?: User | null }) {
     </div>;
 }
 
-function Waiting({ code, from, settings, expiresAt }: { code: string; from: User; settings: GameSettings; expiresAt: number }) {
+function Waiting({ code, from, ruleset, settings, expiresAt }: { code: string; from: User; ruleset: string; settings: GameSettings; expiresAt: number }) {
     const router = useRouter();
     const [link, setLink] = useState('');
     const [copied, setCopied] = useState(false);
@@ -132,7 +132,7 @@ function Waiting({ code, from, settings, expiresAt }: { code: string; from: User
     return <Box className={styles.panel}>
         <Text size={16}>Waiting for your friend</Text>
         <Versus left={from} right={null} />
-        <ChangedSettings settings={settings} />
+        <ChangedSettings settings={settings} ruleset={ruleset} />
         <Text size={12}>Challenge link</Text>
         <input className={styles.link} readOnly value={link} onFocus={e => e.target.select()} aria-label="Challenge link" />
         <div className={styles.row}>
@@ -168,7 +168,7 @@ function Accept({ code, from, me, ruleset, settings, onWatch }: {
     return <Box className={styles.panel}>
         <Text size={16}>{from.name} challenges you!</Text>
         <Versus left={from} right={me} />
-        <ChangedSettings settings={settings} />
+        <ChangedSettings settings={settings} ruleset={ruleset} />
         <Text size={12}>Your deck</Text>
         <DeckPicker decks={decks} filtered />
         <DeckProblems problems={problems} />

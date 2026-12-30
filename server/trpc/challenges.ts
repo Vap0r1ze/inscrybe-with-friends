@@ -5,7 +5,7 @@ import { randomCode } from '../codes';
 import { prisma } from '../db';
 import { Challenge, kv } from '../kv';
 import { logger } from '../logger';
-import { assertPlayable, findDeck } from '../decks';
+import { assertPlayable, findDeck, getDeckSettings } from '../decks';
 import { startBotGame } from '../bots';
 import { cancelChallenge } from '../challenges';
 import { createGame, getGameSettings } from '../games';
@@ -56,7 +56,7 @@ export const challengesRouter = router({
     create: protectedProcedure
         .input(z.object({
             deckId: z.string(),
-            settings: zGameSettings.default(DEFAULT_GAME_SETTINGS),
+            settings: zGameSettings.optional(),
         }))
         .mutation(async ({ ctx, input }) => {
             const userId = ctx.session.user.id;
@@ -66,14 +66,15 @@ export const challengesRouter = router({
 
             const deck = await findDeck(userId, input.deckId);
             if (!deck) throw new TRPCError({ code: 'BAD_REQUEST', message: 'Pick one of your saved decks' });
-            assertPlayable(deck, 'Your', input.settings);
+            const settings = input.settings ?? getDeckSettings(deck);
+            assertPlayable(deck, 'Your', settings);
 
             const challenge: Challenge = {
                 code: await newCode(),
                 fromId: userId,
                 deckId: deck.id,
                 createdAt: Date.now(),
-                settings: input.settings,
+                settings,
             };
             await kv.setChallenge(challenge);
             await kv.setLastDeck(userId, deck.id);

@@ -1,0 +1,17 @@
+.chip {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 4em;
+    height: 15em;
+    padding: 0 5em;
+    background: var(--ui);
+    color: var(--flow);
+    border: 1em solid var(--flow);
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.eye {
+    flex: none;
+}

@@ -16,5 +16,6 @@ const MAIN_FUEL: readonly FuelPool[] = [
 export const FUEL_AMOUNTS: readonly number[] = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20];
 
 export const getFuelPools = (ruleset: RulesetId): readonly FuelPool[] => (
-    hasSideDecks(rulesets[ruleset]) ? Object.values(rulesets[ruleset].sideDecks) : MAIN_FUEL
+    hasSideDecks(rulesets[ruleset]) ? Object.values(rulesets[ruleset].sideDecks)
+        : MAIN_FUEL.filter(({ pool }) => pool.every(id => Object.hasOwn(rulesets[ruleset].prints, id)))
 );

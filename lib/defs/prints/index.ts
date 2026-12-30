@@ -1,10 +1,12 @@
 import { CardPrint, Ruleset, SideDeck } from '../../engine/Card';
 import { IMF_COMP } from './imfComp';
+import { RESCRYPTED } from './rescrypted';
 import { VANILLA } from './vanilla';
 
 const RULESETS = {
     imfComp: IMF_COMP,
     vanilla: VANILLA,
+    rescrypted: RESCRYPTED,
 } satisfies Record<string, Ruleset<true>>;
 
 export type RulesetId = keyof typeof RULESETS;

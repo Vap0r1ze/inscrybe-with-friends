@@ -1,6 +1,6 @@
 import { isLocalDevelopment } from '@/lib/environment';
 import { FightSide } from '@/lib/engine/Fight';
-import { FightHost } from '@/lib/engine/Host';
+import { FightHost, upgradeHost } from '@/lib/engine/Host';
 import type { BotSettings } from '@/lib/bot/search';
 import type { GameSettings } from '@/lib/gameSettings';
 import { zFightSides } from '@/lib/online/z';
@@ -150,7 +150,7 @@ export const kv = {
         try {
             const hostParsed = JSON.parse(hostJson);
             // FIXME: create zFightHost
-            return hostParsed as FightHost;
+            return upgradeHost(hostParsed as FightHost);
         } catch {
             return null;
         }

@@ -1,4 +1,5 @@
 import { DECK_TYPES, DeckType } from '../engine/Deck';
+import type { CardPos } from '../engine/Card';
 import { Event, translateEvent } from '../engine/Events';
 import { Fight, FightSide, translateFight } from '../engine/Fight';
 import { FightHost, copyFight } from '../engine/Host';
@@ -14,7 +15,7 @@ export interface SeatView<Side extends FightSide = FightSide> {
     /** Which of this seat's own cards are still in each pile, as indexes in its deck list. Sorted, since their order is secret. */
     left: Record<DeckType, number[]>;
     /** When this seat has a choice to make mid-move: what asked for it, and what happens after. */
-    pending: { event: Event; sigil: Sigil; backlog: Event[] } | null;
+    pending: { event: Event; sigil: Sigil; pos: CardPos; print: string; backlog: Event[] } | null;
 }
 
 /** An event as `side` may see it, still with the host's sides. */
@@ -38,6 +39,8 @@ export function getSeatView<Side extends FightSide>(host: FightHost, side: Side)
         pending: event ? {
             event,
             sigil: waitingFor!.sigil,
+            pos: waitingFor!.pos,
+            print: waitingFor!.print,
             backlog: host.backlog.flatMap(event => hideEvent(event, side)),
         } : null,
     };

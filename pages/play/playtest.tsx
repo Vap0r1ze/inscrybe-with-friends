@@ -17,7 +17,7 @@ import { oppositeSide } from '@/lib/engine/utils';
 import { clone, entries, fromEntries } from '@/lib/utils';
 import { useEffect, useMemo, useState } from 'react';
 import { ErrorBoundary, FallbackProps } from 'react-error-boundary';
-import { rulesets } from '@/lib/defs/prints';
+import { isRulesetId, rulesets } from '@/lib/defs/prints';
 import classNames from 'classnames';
 
 export default function PlayTest() {
@@ -110,7 +110,7 @@ function PlayTestPage() {
 
         const decks = fromEntries(entries(selectedDecks).map(([side, deckId]) => [side, deckStore[deckId!].cards]));
 
-        const fight = createFight(defaultFightOptions(), FIGHT_SIDES, decks);
+        const fight = createFight(defaultFightOptions(isRulesetId(ruleset) ? ruleset : undefined), FIGHT_SIDES, decks);
         const host = createFightHost(fight);
 
         useGameStore.getState().newLocalGame('playtest', host);

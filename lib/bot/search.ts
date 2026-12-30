@@ -53,7 +53,7 @@ export function isSameCard(a: Card | null, b: Card | null): boolean {
     if (!a || !b || a.print !== b.print) return false;
     const [s, t] = [a.state, b.state];
     return s === t || s.health === t.health && s.power === t.power && !s.flipped === !t.flipped && !s.backward === !t.backward
-        && !s.evolved === !t.evolved && (s.bonusHealth ?? 0) === (t.bonusHealth ?? 0)
+        && !s.evolved === !t.evolved && s.uses === t.uses && s.sacs === t.sacs && s.maker === t.maker && s.irradiated === t.irradiated && (s.bonusHealth ?? 0) === (t.bonusHealth ?? 0)
         && s.growth?.[0] === t.growth?.[0] && s.growth?.[1] === t.growth?.[1]
         && s.sigils.length === t.sigils.length && s.sigils.every((sigil, i) => sigil === t.sigils[i]);
 }
@@ -67,8 +67,9 @@ function getUsefulMoves({ fight }: FightHost, side: FightSide): PlayerMessage[] 
     const drawn = new Set<string>();
     return getLegalMoves(fight, side).filter(move => {
         if (move.type === 'action') return move.action.type !== 'play' || fight.mustPlay[side] != null || isFirst[move.action.card];
-        if (move.res.type !== 'chooseDraw') return true;
-        const print = deck[move.res.idx];
+        if (move.res.type === 'pick') return true;
+        const given = move.res.type === 'trade' ? hand[move.res.card].print : '';
+        const print = `${given}:${deck[move.res.idx]}`;
         if (drawn.has(print)) return false;
         drawn.add(print);
         return true;
@@ -87,6 +88,7 @@ function hasSameCards(a: readonly Card[], b: readonly Card[]) {
 const isSamePlayer = (a: PlayerState, b: PlayerState) => (
     a.deaths === b.deaths && a.bones === b.bones && a.energy[0] === b.energy[0] && a.energy[1] === b.energy[1]
     && a.handSize === b.handSize && a.turnHammers === b.turnHammers && (a.starvations ?? 0) === (b.starvations ?? 0)
+    && (a.gems ?? 0) === (b.gems ?? 0)
     && DECK_TYPES.every(type => a.deckSizes[type] === b.deckSizes[type])
 );
 

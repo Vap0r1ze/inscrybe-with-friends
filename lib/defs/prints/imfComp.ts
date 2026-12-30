@@ -62,7 +62,7 @@ export const IMF_COMP = changeRuleset(VANILLA, {
             face: 'common',
             noSac: true,
         },
-        gamblobot: { sigilParams: undefined },
+        gamblobot: { sigilParams: null },
         insectodrone: { health: 2 },
         leapingBot: {
             power: 1,
@@ -70,6 +70,7 @@ export const IMF_COMP = changeRuleset(VANILLA, {
         },
         meatbot: {
             name: 'M3atB0t',
+            scrybe: 'techno',
             power: 0,
             health: 1,
             cost: { type: 'energy', amount: 2 },
@@ -88,9 +89,9 @@ export const IMF_COMP = changeRuleset(VANILLA, {
             desc: 'Note: This card gives only 1 bone per 1 energy due to the previous effect being overpowered in combination with Bone Heap.',
             rare: true,
             scrybe: 'undead',
-            sigilParams: undefined,
+            sigilParams: null,
         },
-        boneHeap: { sigilParams: undefined },
+        boneHeap: { sigilParams: null },
         franknstein: { conduit: true },
         pharoahsPets: {
             rare: true,
@@ -100,7 +101,7 @@ export const IMF_COMP = changeRuleset(VANILLA, {
         skeletonMage: { cost: { type: 'bone', amount: 3 } },
         tombRobber: {
             desc: 'Note: Withered corpses have the Boneless sigil and will not drop bones. This change was made to prevent multiple infinite combos involving Tomb Robber.',
-            sigilParams: undefined,
+            sigilParams: null,
         },
         zombie: {
             desc: 'This card was given the stinky sigil to differentiate it from Opossum. Suggested by FishGuy101.',
@@ -109,7 +110,7 @@ export const IMF_COMP = changeRuleset(VANILLA, {
         },
         blueMage: {
             rare: true,
-            scrybe: 'wizard',
+            scrybe: 'magick',
         },
         blueMageFused: { banned: true },
         hoverMage: { health: 2 },

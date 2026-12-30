@@ -3,12 +3,9 @@ import { BuffSource, getCardPower } from '../engine/Card';
 import { Fight, FightSide } from '../engine/Fight';
 import { oppositeSide } from '../engine/utils';
 
-/** A lead on the scale that costs the other side a life. */
-export const LIFE_LEAD = 5;
-
 /** The spaces a card strikes, in order. */
 function getStrikes(sigils: readonly string[], lane: number): number[] {
-    if (sigils.includes('tristrike')) return [lane - 1, lane, lane + 1];
+    if (sigils.includes('tristrike') || sigils.includes('areaOfEffect')) return [lane - 1, lane, lane + 1];
     if (sigils.includes('bistrike')) return [lane - 1, lane + 1];
     if (sigils.includes('doubleAttack')) return [lane, lane];
     return [lane];
@@ -31,6 +28,7 @@ export function getDirectDamage(fight: Fight<FightSide>, side: FightSide, buffSo
         const power = card && getCardPower(prints, fight, [side, lane], buffSources);
         if (!power) continue;
         const { sigils } = card.state;
+        if (sigils.includes('nutty') || sigils.includes('shackled')) continue;
         const isAirborne = sigils.includes('airborne');
         const isOpen = (target: number) => !blockers[target] || isAirborne && !blockers[target].sigils.includes('mightyLeap');
 

@@ -17,6 +17,7 @@ export interface CardSelectionProps {
     onSelect?: (idx: number) => void;
     value?: number | null;
     disabled?: boolean;
+    choosable?: number[];
     prompt?: boolean;
     padding?: number;
     /** Card raised under a finger while scrubbing the hand (not yet selected). */
@@ -37,6 +38,7 @@ export const CardSelection = memo(function CardSelection({
     onSelect,
     value,
     disabled,
+    choosable,
     prompt,
     padding = 0,
     peek,
@@ -66,8 +68,9 @@ export const CardSelection = memo(function CardSelection({
         cardsRef.current.style.setProperty('--c-sel-w', width + 'px');
     }, [width, cardsRef]);
 
+    const canChoose = (i: number) => !choosable || choosable.includes(i);
     const onCardClick = (i: number) => {
-        if (disabled) return;
+        if (disabled || !canChoose(i)) return;
         if (onSelect) {
             onSelect(i);
             triggerSound('blip');
@@ -96,7 +99,9 @@ export const CardSelection = memo(function CardSelection({
                     className={classNames(styles.card, {
                         [styles.selected]: value === i,
                         [styles.peek]: peek === i,
-                        [cursors.clickable]: onSelect && !disabled,
+                        [styles.choosable]: choosable && canChoose(i),
+                        [styles.unchoosable]: !canChoose(i),
+                        [cursors.clickable]: onSelect && !disabled && canChoose(i),
                     })}
                     style={{
                         '--dxm': `${dxMid}`,

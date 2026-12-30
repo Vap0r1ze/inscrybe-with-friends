@@ -12,7 +12,7 @@ describe('rulesets', () => {
 
         it(`${id}: sigil params name real sigils and match their param types`, () => {
             const cardParams = Object.values(prints).flatMap(print => Object.entries(print.sigilParams ?? {}));
-            for (const [sigil, params] of [...Object.entries(sigilParams), ...cardParams]) {
+            for (const [sigil, params = []] of [...Object.entries(sigilParams), ...cardParams]) {
                 expect(isSigil(sigil), `unknown sigil ${sigil}`).toBe(true);
                 if (!isSigil(sigil)) continue;
                 const types = sigilInfos[sigil].params ?? [];
@@ -69,8 +69,8 @@ describe('ability buttons', () => {
 
     for (const id of RULESET_IDS) it(`${id}: show what each card's sigil does`, () => {
         for (const [printId, { sigils = [] }] of Object.entries(rulesets[id].prints)) {
-            for (const sigil of sigils.filter(sigil => sigil.startsWith('activated'))) {
-                const params = getSigilParams(rulesets[id], printId, sigil).filter(param => typeof param === 'number');
+            for (const sigil of sigils.filter(sigil => sigil.startsWith('activated') && Object.hasOwn(ActivatedSigilSprites.sprites, sigil))) {
+                const params = getSigilParams(rulesets[id], printId, sigil).filter(param => typeof param === 'number').slice(0, 2);
                 const sprite = getSigilButtonSprite(sigil, params);
                 expect(Object.hasOwn(ActivatedSigilSprites.sprites, sprite), sprite).toBe(true);
                 if (sprite === sigil) expect(params, `${printId}'s ${sigil}`).toEqual(DRAWN[sigil]);

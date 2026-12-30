@@ -1,0 +1,73 @@
+.gain,
+.hit {
+    position: absolute;
+    inset: 1em;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.gain {
+    background: #74ffdc;
+    animation: gain var(--event-newSigil-duration, 0s);
+}
+
+@keyframes gain {
+    0%, 25% { opacity: .55; }
+    26%, 100% { opacity: 0; }
+}
+
+.break {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.hit {
+    background: #e4f5ff;
+    animation: hit var(--event-loseSigil-duration, 0s);
+}
+
+@keyframes hit {
+    0%, 18% { opacity: .8; }
+    19%, 100% { opacity: 0; }
+}
+
+.shard {
+    position: absolute;
+    inset: 1em;
+    opacity: 0;
+    background: rgba(110, 190, 255, .6);
+    box-shadow: inset 0 0 0 1em #8fd0ff;
+    animation: shard var(--event-loseSigil-duration, 0s);
+}
+
+@keyframes shard {
+    0%, 18% { opacity: 0; transform: none; }
+    19% { opacity: 1; transform: none; }
+    32%, 52% { opacity: 1; transform: var(--crack); }
+    100% { opacity: 0; transform: var(--fall); }
+}
+
+.topLeft {
+    --crack: translate(-3em, -3em);
+    --fall: translate(-7em, 2em);
+    clip-path: polygon(0 0, 55% 0, 40% 45%, 0 35%);
+}
+
+.topRight {
+    --crack: translate(3em, -3em);
+    --fall: translate(7em, 3em);
+    clip-path: polygon(55% 0, 100% 0, 100% 50%, 40% 45%);
+}
+
+.bottomLeft {
+    --crack: translate(-3em, 2em);
+    --fall: translate(-5em, 6em);
+    clip-path: polygon(0 35%, 40% 45%, 50% 100%, 0 100%);
+}
+
+.bottomRight {
+    --crack: translate(3em, 2em);
+    --fall: translate(5em, 7em);
+    clip-path: polygon(40% 45%, 100% 50%, 100% 100%, 50% 100%);
+}

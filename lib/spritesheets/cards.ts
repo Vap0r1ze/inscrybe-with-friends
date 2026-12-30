@@ -19,9 +19,9 @@ export const CardSprites: Spritesheet = {
         stitches: [0, 3],
         noSac: [1, 3],
         nature_frame: [4, 0],
-        tech_frame: [4, 1],
+        techno_frame: [4, 1],
         undead_frame: [4, 2],
-        wizard_frame: [4, 3],
+        magick_frame: [4, 3],
 
         common_back: [2, 2],
         submerged_back: [1, 2],

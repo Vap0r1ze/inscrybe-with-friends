@@ -43,8 +43,8 @@ function usedGuess(before: FightHost, after: FightHost, side: FightSide) {
     return before.rolls !== after.rolls
         // Their hand only grows on some moves, like striking a Beehive
         || before.fight.hands[them].length !== after.fight.hands[them].length
-        // It lists the cards left in the pile
-        || after.fight.waitingFor?.req.type === 'chooseDraw'
+        // They list the cards left in the pile
+        || after.fight.waitingFor?.req.type === 'chooseDraw' || after.fight.waitingFor?.req.type === 'trade'
         || FIGHT_SIDES.some(side => DECK_TYPES.some(type => before.decks[side][type].length !== after.decks[side][type].length));
 }
 

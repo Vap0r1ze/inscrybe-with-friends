@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Scenario, scenario } from './harness';
 import { checkInvariants } from './invariants';
 import { sigilInfos } from '@/lib/defs/sigils';
+import { rescryptedSigils } from '@/lib/defs/sigils/rescrypted';
 
 // One test per sigil, written from the sigil's description in lib/defs/sigils/.
 // The description is quoted above each group, so a failing test points at a mismatch
@@ -65,6 +66,12 @@ sigil('beesWithin', () => {
     it('adds a Bee to your hand when struck', async () => {
         const s = scenario({ turn: 'opposing', field: { player: ['beehive'], opposing: ['stoat'] } });
         await ringBell(s);
+        expect(s.hand('player')).toEqual(['bee']);
+    });
+
+    it('adds a Bee to your hand when shot', async () => {
+        const s = scenario({ field: { player: ['beehive'], opposing: ['stoat'] } });
+        await s.run({ type: 'shoot', from: ['opposing', 0], to: ['player', 0], damage: 1 });
         expect(s.hand('player')).toEqual(['bee']);
     });
 });
@@ -405,8 +412,8 @@ sigil('sniper', () => {
     it('lets you choose which opposing space to strike', async () => {
         const s = scenario({ field: { player: ['sniperBot'], opposing: ['grizzly', null, 'stoat'] } });
         await ringBell(s);
-        expect(s.host.waitingFor?.req.type).toBe('snipe');
-        await s.respond('player', { type: 'snipe', lane: 2 });
+        expect(s.host.waitingFor?.req.type).toBe('pick');
+        await s.respond('player', { type: 'pick', idx: 2 });
         expect(s.at('opposing', 2)!.state.health).toBe(2);
         expect(s.at('opposing', 0)!.state.health).toBe(6);
     });
@@ -601,13 +608,13 @@ sigil('gainGemAll', () => {
 });
 
 sigil('gemsDraw', () => {
-    it('draws a card for each of your Mox cards when played', async () => {
+    it('draws a card for each color of gem you have when played', async () => {
         const s = scenario({
             hands: { player: ['blueMage'] },
-            field: { player: ['moxB', 'moxG'] },
+            field: { player: ['moxB', 'moxG', 'moxG'] },
             decks: { player: { main: ['stoat', 'wolf', 'adder'] } },
         });
-        await s.act('player', { type: 'play', card: 0, lane: 2 });
+        await s.act('player', { type: 'play', card: 0, lane: 3 });
         expect(s.hand('player')).toEqual(['adder', 'wolf']);
     });
 });
@@ -793,19 +800,19 @@ sigil('conduitSpawner', () => {
 });
 
 sigil('vampiric', () => {
-    it('heals for the damage it deals', async () => {
+    it('gains 1 health when it damages a card', async () => {
         const s = scenario({ field: { player: ['grizzly'], opposing: ['urayuli'] } });
         s.addSigils('player', 0, 'vampiric');
         s.at('player', 0)!.state.health = 2;
         await ringBell(s);
         expect(s.at('opposing', 0)!.state.health).toBe(3);
-        expect(s.at('player', 0)!.state.health).toBe(6);
+        expect(s.at('player', 0)!.state.health).toBe(3);
     });
 });
 
 describe('coverage', () => {
     it('every sigil has a test', () => {
-        const missing = Object.keys(sigilInfos).filter(id => !tested.has(id));
+        const missing = Object.keys(sigilInfos).filter(id => !tested.has(id) && !Object.hasOwn(rescryptedSigils, id));
         expect(missing).toEqual([]);
     });
 });

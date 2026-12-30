@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getDeckProblems } from '@/lib/defs/deckRules';
 import { rulesets } from '@/lib/defs/prints';
 import { getSideDeckPrintIds } from '@/lib/engine/Card';
-import { FIGHT_SIDES, createFight } from '@/lib/engine/Fight';
+import { FIGHT_SIDES, FightFeatures, createFight } from '@/lib/engine/Fight';
 import { createFightHost, createTick } from '@/lib/engine/Host';
 import { handleMessage, startGame } from '@/lib/engine/Tick';
 import { shuffleDecks } from '@/lib/engine/random';
@@ -32,9 +32,9 @@ describe('game settings', () => {
     });
 
     it('names every changed setting', () => {
-        const changed: GameSettings = { lives: 1, startingHand: 5, hammersPerTurn: -1, starvation: false, fairHand: false, deckRestrictions: false };
+        const changed: GameSettings = { lives: 1, startingHand: 5, hammersPerTurn: -1, starvation: false, fairHand: false, deckRestrictions: false, secondPlayerDraws: false };
         expect(describeChanges(changed)).toHaveLength(Object.keys(DEFAULT_GAME_SETTINGS).length);
-        expect(toFightOptions(changed).features).toEqual([]);
+        expect(toFightOptions(changed).features).toEqual([FightFeatures.NoSecondDraw]);
     });
 
     it('deals the chosen opening hand, plus a side deck card', async () => {

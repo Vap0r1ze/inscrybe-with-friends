@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { RULESET_IDS, RulesetId } from '../defs/prints';
+import { RULESET_IDS } from '../defs/prints';
 import { Sigil, isSigil } from '../defs/sigils';
 import { FightFeatures, FightOptions, FightSide } from '../engine/Fight';
 import { DeckCards, DeckType } from '../engine/Deck';
@@ -15,6 +15,7 @@ export const zFightOptions = z.object({
         z.literal(FightFeatures.Rotary),
         z.literal(FightFeatures.Starvation),
         z.literal(FightFeatures.FairHand),
+        z.literal(FightFeatures.NoSecondDraw),
     ])),
     startingHand: z.number(),
     lives: z.number(),
@@ -22,14 +23,7 @@ export const zFightOptions = z.object({
     ruleset: z.enum(RULESET_IDS),
 }) satisfies z.ZodType<FightOptions>;
 
-export const defaultFightOptions = (ruleset: RulesetId = 'imfComp'): FightOptions => ({
-    features: [FightFeatures.Starvation, FightFeatures.FairHand],
-    lanes: 4,
-    lives: 2,
-    startingHand: 3,
-    hammersPerTurn: 1,
-    ruleset,
-});
+export { defaultFightOptions } from '../gameSettings';
 
 export const zDeckCards = z.object({
     main: z.array(z.string()),
@@ -101,11 +95,16 @@ export const zAction = z.union([
 
 export const zActionRes = z.union([
     z.object({
-        type: z.literal('snipe'),
-        lane: z.number(),
+        type: z.literal('pick'),
+        idx: z.number(),
     }),
     z.object({
         type: z.literal('chooseDraw'),
+        idx: z.number(),
+    }),
+    z.object({
+        type: z.literal('trade'),
+        card: z.number(),
         idx: z.number(),
     }),
 ]) satisfies z.ZodType<ActionRes>;

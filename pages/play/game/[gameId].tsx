@@ -83,6 +83,9 @@ function GameView({ gameId }: { gameId: string }) {
             client = useClientStore.getState().clients[data.id]!;
         }
 
+        const opponentName = data.side && data.players.find(p => p.side !== data.side)?.name;
+        if (opponentName) useClientStore.getState().setClient(data.id, client => ({ ...client, opponent: { name: opponentName } }));
+
         const onPacket = (packet: NumberedPacket) => useGameStore.getState().receiveCloudPacket(data.id, packet);
         const catchUp = () => void useGameStore.getState().catchUp(data.id);
         if (willPlayInit) onPacket({ n: 1, packet: data.initPacket! });
@@ -283,7 +286,7 @@ function AcceptRematch({ code, ruleset, settings, lastDeckId }: { code: string; 
     });
 
     return <>
-        <ChangedSettings settings={settings} />
+        <ChangedSettings settings={settings} ruleset={ruleset} />
         <Text size={12}>Your deck</Text>
         <DeckPicker decks={decks} filtered />
         <DeckProblems problems={problems} />

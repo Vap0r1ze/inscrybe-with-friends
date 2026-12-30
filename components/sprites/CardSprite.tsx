@@ -6,9 +6,12 @@ import { CardPrint, CardState, FieldPos, getCardPower, getMaxHealth, getSigilPar
 import { CircuitSlot, getCircuit } from '@/lib/engine/field';
 import { CostSprite } from './CostSprite';
 import { StatSprite } from './StatSprite';
+import { PortraitSprite } from './PortraitSprite';
 import { Sprite } from './Sprite';
+import { SigilSprite } from './SigilSprite';
 import { Spritesheets } from '@/lib/spritesheets';
 import { Sigil } from '@/lib/defs/sigils';
+import { positions } from '@/lib/engine/utils';
 import { SigilButton } from '../inputs/SigilButton';
 import { RulebookSpot } from '../ui/RulebookSpot';
 import { ClientContext, useClientStore } from '@/hooks/useClientStore';
@@ -19,9 +22,13 @@ const horizonalSigils: Sigil[] = [
     'squirrelStrafe',
     'strafe',
     'strafePush',
+    'spinewalker',
+    'leapLeaver',
+    'rampager',
 ];
 const verticalSigils: Sigil[] = [
     'detonator',
+    'detonatorCombat',
 ];
 const waterborneSigils: Sigil[] = [
     'waterborne',
@@ -59,7 +66,18 @@ export const CardSprite = memo(function CardSprite({
     const portrait = print.portrait ?? 'empty';
     const face = print.face ?? 'common';
 
-    const { rowSigils, stampedSigils } = splitSigils(print.sigils ?? [], state?.sigils);
+    const change = useSigilChange(fieldPos);
+    const lost = change?.type === 'loseSigil' ? change.sigil : null;
+    const gained = change?.type === 'newSigil' ? change.sigil : null;
+    const { rowSigils, stampedSigils } = splitSigils(print.sigils ?? [], state?.sigils, lost);
+    const allSigils = [...rowSigils, ...stampedSigils];
+    const changing = lost ? allSigils.find(sigil => sigil.lost) : gained && allSigils.findLast(({ sigil }) => sigil === gained);
+    const changeClass = (sigil: ShownSigil) => classNames({
+        [styles.gained]: gained && sigil === changing,
+        [styles.lost]: lost && lost !== 'armored' && sigil === changing,
+        [styles.falling]: lost === 'armored' && sigil === changing,
+    });
+    const shields = allSigils.filter(({ sigil }) => sigil === 'armored');
 
     const paramsOf = (sigil: Sigil) => getSigilParams(rulesets[ruleset], portrait, sigil);
 
@@ -89,7 +107,7 @@ export const CardSprite = memo(function CardSprite({
                     <Sprite sheet={Spritesheets.cards} name={face} />
                 </div>
                 <RulebookSpot className={styles.portrait} tag={`print:${portrait}`}>
-                    <Sprite sheet={Spritesheets.portraits} name={portrait} />
+                    <PortraitSprite portrait={portrait} />
                 </RulebookSpot>
                 {print.frame && <div className={styles.face}>
                     <Sprite sheet={Spritesheets.cards} name={print.frame} />
@@ -119,17 +137,21 @@ export const CardSprite = memo(function CardSprite({
                         // Keeps an odd row on whole game pixels in the even card
                         marginRight: `${(rowSigils.length % 2) && i === rowSigils.length - 1 ? 1 : 0}em`,
                     }} tag={getSigilTag(sigil, portrait, print)}>
-                        {added
-                            ? <SigilStamp sigil={sigil} params={paramsOf(sigil)} onActivate={onActivate} />
-                            : <SigilIcon sigil={sigil} params={paramsOf(sigil)} onActivate={onActivate} />}
+                        <div className={changeClass(rowSigils[i])}>
+                            {added
+                                ? <SigilStamp sigil={sigil} params={paramsOf(sigil)} onActivate={onActivate} />
+                                : <SigilIcon sigil={sigil} params={paramsOf(sigil)} onActivate={onActivate} />}
+                        </div>
                     </RulebookSpot>)}
                 </div>
                 {stampedSigils.length > 0 && <div className={styles.stamps}>
-                    {stampedSigils.map((sigil, i) => <RulebookSpot key={i} className={classNames(styles.sigil, {
+                    {stampedSigils.map(({ sigil }, i) => <RulebookSpot key={i} className={classNames(styles.sigil, {
                         [styles.backward]: state?.backward && horizonalSigils.includes(sigil),
                         [styles.upsideDown]: isOpposing && verticalSigils.includes(sigil),
                     })} tag={getSigilTag(sigil, portrait, print)}>
-                        <SigilStamp sigil={sigil} params={paramsOf(sigil)} onActivate={onActivate} />
+                        <div className={changeClass(stampedSigils[i])}>
+                            <SigilStamp sigil={sigil} params={paramsOf(sigil)} onActivate={onActivate} />
+                        </div>
                     </RulebookSpot>)}
                 </div>}
                 {!noCost && print.cost && <div className={styles.cost}>
@@ -145,6 +167,9 @@ export const CardSprite = memo(function CardSprite({
                         [styles.warningStat]: health < getMaxHealth(print, state),
                     })} stat={health} />
                 </div>
+                {shields.length > 0 && <div className={classNames(styles.shield, { [styles.broken]: shields.every(sigil => sigil.lost) })}>
+                    <svg className={styles.glint} viewBox="0 0 44 58" shapeRendering="crispEdges" aria-hidden><path d={GLINT} /></svg>
+                </div>}
             </div>
             <div className={styles.back}>
                 <Sprite sheet={Spritesheets.cards} name={back} />
@@ -153,26 +178,46 @@ export const CardSprite = memo(function CardSprite({
     </div>;
 });
 
+const GLINT = Array.from({ length: 58 }, (_, y) => `M${46 - y} ${y}h7v1h-7zM${57 - y} ${y}h2v1h-2z`).join('');
+
+function useSigilChange(fieldPos?: FieldPos) {
+    const clientId = useContext(ClientContext);
+    return useClientStore(state => {
+        const event = clientId && fieldPos ? state.clients[clientId]?.animating?.event : null;
+        if (event?.type === 'loseSigil') return positions.isSameField(event.pos, fieldPos!) ? event : null;
+        if (event?.type !== 'newSigil' || event.pos[0] !== 'field') return null;
+        return positions.isSameField(event.pos[1], fieldPos!) ? event : null;
+    });
+}
+
+interface ShownSigil {
+    sigil: Sigil;
+    added: boolean;
+    lost?: boolean;
+}
+
 /**
  * Printed sigils stay in the sigil row. Sigils the card gained during the game are stamped: in the
  * portrait's corner, or in the row when the card has no printed sigil left to show there.
  */
-function splitSigils(printed: Sigil[], current?: Sigil[]) {
+function splitSigils(printed: Sigil[], current: Sigil[] | undefined, lost: Sigil | null): { rowSigils: ShownSigil[], stampedSigils: ShownSigil[] } {
     if (!current) return { rowSigils: printed.map(sigil => ({ sigil, added: false })), stampedSigils: [] };
 
     const unclaimed = [...printed];
-    const rowSigils: { sigil: Sigil; added: boolean }[] = [];
-    const added: Sigil[] = [];
+    const rowSigils: ShownSigil[] = [];
+    const added: ShownSigil[] = [];
     for (const sigil of current) {
         const idx = unclaimed.indexOf(sigil);
         if (idx === -1) {
-            added.push(sigil);
+            added.push({ sigil, added: true });
         } else {
             unclaimed.splice(idx, 1);
             rowSigils.push({ sigil, added: false });
         }
     }
-    if (rowSigils.length === 0 && added.length) rowSigils.push({ sigil: added.shift()!, added: true });
+    if (lost && unclaimed.includes(lost)) rowSigils.splice(printed.indexOf(lost), 0, { sigil: lost, added: false, lost: true });
+    else if (lost) added.push({ sigil: lost, added: true, lost: true });
+    if (rowSigils.length === 0 && added.length) rowSigils.push(added.shift()!);
     return { rowSigils, stampedSigils: added };
 }
 
@@ -185,7 +230,7 @@ interface SigilIconProps {
 function SigilIcon({ sigil, params, scale, onActivate }: SigilIconProps) {
     return sigil.startsWith('activated')
         ? <SigilButton sigil={sigil} params={params} onClick={() => onActivate?.(sigil)} />
-        : <Sprite sheet={Spritesheets.sigils} name={sigil} scale={scale} />;
+        : <SigilSprite sigil={sigil} scale={scale} />;
 }
 
 function SigilStamp({ sigil, params, onActivate }: SigilIconProps) {

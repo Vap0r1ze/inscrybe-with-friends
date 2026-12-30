@@ -4,6 +4,7 @@ import { DECK_TYPES, DeckCards, DeckType } from './Deck';
 import { Event, settleEvent } from './Events';
 import { FIGHT_SIDES, Fight, FightOptions, FightSide, createFight } from './Fight';
 import type { GameSettings } from '../gameSettings';
+import { flipAsker, flipReq } from './Actions';
 import { oppositeSide } from './utils';
 
 /** What a game began with. Saved in its first packet, since the packets only hold what happened after. */
@@ -119,8 +120,17 @@ function describeMove(before: Fight<FightSide>, events: Event[]): { type: MoveTy
     for (const event of events) {
         switch (event.type) {
             case 'response': {
-                if (event.res.type === 'snipe') return { type: 'response', text: `aims at lane ${event.res.lane + 1}` };
+                if (event.res.type === 'pick' && event.req.type === 'pick') {
+                    const [side, lane] = event.req.targets[event.res.idx];
+                    const card = before.field[side][lane];
+                    return { type: 'response', text: card ? `picks ${nameOf(card.print)} in lane ${lane + 1}` : `picks lane ${lane + 1}` };
+                }
+                if ('lane' in event.res) return { type: 'response', text: `aims at lane ${Number(event.res.lane) + 1}` };
                 const draw = events.find(event => event.type === 'draw');
+                if (event.res.type === 'trade') {
+                    const given = before.hands[event.side][event.res.card];
+                    return { type: 'response', text: `trades ${nameOf(given?.print)} for ${nameOf(draw?.card?.print)}` };
+                }
                 return { type: 'response', text: `picks ${nameOf(draw?.card?.print)} from their deck` };
             }
             case 'draw': return { type: 'draw', text: `draws ${nameOf(event.card?.print)}` };
@@ -154,11 +164,17 @@ export function swapSides(fight: Fight<FightSide>): Fight<FightSide> {
         ...fight,
         points: swap(fight.points),
         field: swap(fight.field),
+        ...(fight.haunted && { haunted: swap(fight.haunted) }),
+        ...(fight.watched && { watched: swap(fight.watched) }),
         players: swap(fight.players),
         hands: swap(fight.hands),
         decks: swap(fight.decks),
         mustPlay: swap(fight.mustPlay),
         turn: { ...fight.turn, side: oppositeSide(fight.turn.side) },
-        waitingFor: fight.waitingFor && { ...fight.waitingFor, side: oppositeSide(fight.waitingFor.side) },
+        waitingFor: fight.waitingFor && {
+            req: flipReq(fight.waitingFor.req),
+            side: oppositeSide(fight.waitingFor.side),
+            ...(fight.waitingFor.by && { by: flipAsker(fight.waitingFor.by) }),
+        },
     };
 }

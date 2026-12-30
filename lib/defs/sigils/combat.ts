@@ -1,8 +1,8 @@
-import { ActionRes } from '../../engine/Actions';
+import { ActionReq, ActionRes } from '../../engine/Actions';
 import type { Card } from '../../engine/Card';
 import type { ReaderCardContext } from '../../engine/Effects';
-import { cardCanPush, positions } from '../../engine/utils';
-import { defineSigil } from './define';
+import { cardCanPush, isRooted, positions } from '../../engine/utils';
+import { SigilDef, defineSigil } from './define';
 
 /** Whether a push from `fromLane` puts a card in `lane`: the pusher moves one space, with every card in a row ahead of it. */
 function cardMovesInto(lanes: readonly (Card | null)[], fromLane: number, dx: number, lane: number) {
@@ -13,6 +13,31 @@ function cardMovesInto(lanes: readonly (Card | null)[], fromLane: number, dx: nu
 
 function sentryAttack(ctx: ReaderCardContext) {
     ctx.createEvent('attack', { from: ctx.fieldPos, to: positions.opposing(ctx.fieldPos), damage: 1, hitsSubmerged: true });
+}
+
+export function whenFaced(name: string, description: string, react: (ctx: ReaderCardContext) => void): SigilDef<[]> {
+    return defineSigil({
+        name,
+        description,
+        runAt: 'field',
+        preSettleRead: {
+            // Before the cards move, so it can still see which ones will
+            push({ from, dx }) {
+                const [side, lane] = positions.opposing(this.fieldPos);
+                if (from[0] === side && cardMovesInto(this.tick.fight.field[side], from[1], dx, lane)) react(this);
+            },
+        },
+        postSettle: {
+            play(event) {
+                if (!event.transient && positions.isOpposing(this.fieldPos, event.pos)) react(this);
+            },
+            move(event) {
+                if (event.failed) return;
+                const entered = event.swap && this.getCard(event.from) ? [event.to, event.from] : [event.to];
+                if (entered.some(pos => positions.isOpposing(this.fieldPos, pos))) react(this);
+            },
+        },
+    });
 }
 
 // Attacking, blocking and stat changes.
@@ -138,6 +163,7 @@ export const combatSigils = {
     sniper: defineSigil({
         name: 'Sniper',
         description: 'You may choose which opposing spaces this card strikes.',
+        prompt: 'Choose a space to strike',
         runAs: 'played',
         preSettleWrite: {
             triggerAttack(event) {
@@ -146,12 +172,14 @@ export const combatSigils = {
         },
         requests: {
             triggerAttack: {
-                callFor: (event) => [event.pos[0], { type: 'snipe' }],
-                onResponse(event, res: ActionRes<'snipe'>) {
-                    const target = positions.opposing(event.pos, res.lane);
+                callFor(event) {
+                    const [side] = positions.opposing(event.pos);
+                    return [this.side, { type: 'pick', overlay: 'target', targets: this.tick.fight.field[side].map((_, lane) => [side, lane]) }];
+                },
+                onResponse(event, res: ActionRes<'pick'>, req: ActionReq<'pick'>) {
                     this.createEvent('attack', {
                         from: event.pos,
-                        to: target,
+                        to: req.targets[res.idx],
                         damage: this.getPower(event.pos)!,
                     });
                 },
@@ -194,29 +222,7 @@ export const combatSigils = {
             },
         },
     }),
-    sentry: defineSigil({
-        name: 'Sentry',
-        description: 'When a card is played in or moves into the space opposing this card, it is dealt 1 damage.',
-        runAt: 'field',
-        preSettleRead: {
-            // Before the cards move, so it can still see which ones will
-            push({ from, dx }) {
-                const [side, lane] = positions.opposing(this.fieldPos);
-                if (from[0] !== side || !cardMovesInto(this.tick.fight.field[side], from[1], dx, lane)) return;
-                sentryAttack(this);
-            },
-        },
-        postSettle: {
-            play(event) {
-                if (event.transient || !positions.isOpposing(this.fieldPos, event.pos)) return;
-                sentryAttack(this);
-            },
-            move(event) {
-                if (event.failed || !positions.isOpposing(this.fieldPos, event.to)) return;
-                sentryAttack(this);
-            },
-        },
-    }),
+    sentry: whenFaced('Sentry', 'When a card is played in or moves into the space opposing this card, it is dealt 1 damage.', sentryAttack),
     brittle: defineSigil({
         name: 'Brittle',
         description: 'After attacking, this card perishes.',
@@ -229,22 +235,15 @@ export const combatSigils = {
     }),
     vampiric: defineSigil({
         name: 'Vampiric',
-        description: 'When this card attacks another, it heals for the amount of damage dealt.',
+        description: 'When this card damages another, it gains {0} [health|Health].',
+        params: ['number'],
         // Sharp Quills hits back first, so it can kill this card before it heals
         runAfter: ['sharp'],
         runAs: 'played',
-        // Runs before the hit lands, while the target still has the health it's about to lose
         preSettleRead: {
-            attack(event) {
-                if (event.direct) return;
-
-                const target = this.getCardState(event.to);
-                if (!target) return;
-                const damage = event.damage ?? this.getPower(event.from)!;
-                this.createEvent('heal', {
-                    pos: this.fieldPos,
-                    amount: Math.min(target.health, damage),
-                });
+            attack(event, [amount]) {
+                if (event.direct || !this.getCard(event.to)) return;
+                this.createEvent('heal', { pos: this.fieldPos, amount });
             },
         },
     }),
@@ -268,7 +267,7 @@ export const combatSigils = {
                 if (event.direct && !this.card.state.sigils.includes('mightyLeap')) return;
                 if (event.to[0] !== this.side) return;
                 const target = this.getCard(event.to);
-                if (target) return;
+                if (target || isRooted(this.card)) return;
 
                 this.prependEvent('move', {
                     from: this.fieldPos,

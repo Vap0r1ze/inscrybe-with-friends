@@ -1,12 +1,23 @@
 import { create } from 'zustand';
-import { DEFAULT_GAME_SETTINGS, GameSettings } from '@/lib/gameSettings';
+import { useMemo } from 'react';
+import { GameSettings, getDefaultSettings } from '@/lib/gameSettings';
+import { RULESET_IDS, isRulesetId } from '@/lib/defs/prints';
 
 interface GameSettingsStore {
-    settings: GameSettings;
-    change(settings: Partial<GameSettings>): void;
+    changes: Partial<GameSettings>;
+    change(changes: Partial<GameSettings>): void;
+    reset(): void;
 }
-/** The settings your next game will use. Kept until the page is reloaded. */
-export const useGameSettings = create<GameSettingsStore>(set => ({
-    settings: DEFAULT_GAME_SETTINGS,
-    change: settings => set(state => ({ settings: { ...state.settings, ...settings } })),
+const useGameSettingsStore = create<GameSettingsStore>(set => ({
+    changes: {},
+    change: changes => set(state => ({ changes: { ...state.changes, ...changes } })),
+    reset: () => set({ changes: {} }),
 }));
+
+/** The settings your next game will use: the ruleset's own, with your changes. Kept until the page is reloaded. */
+export function useGameSettings(ruleset?: string) {
+    const { changes, change, reset } = useGameSettingsStore();
+    const id = ruleset && isRulesetId(ruleset) ? ruleset : RULESET_IDS[0];
+    const settings = useMemo((): GameSettings => ({ ...getDefaultSettings(id), ...changes }), [id, changes]);
+    return { ruleset: id, settings, change, reset };
+}

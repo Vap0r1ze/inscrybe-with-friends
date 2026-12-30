@@ -241,7 +241,7 @@ describe('event presentation', () => {
 
     it('lists the events nothing draws yet, so a new one is a deliberate choice', () => {
         const undrawn = Object.entries(eventPresentation).filter(([, p]) => p.shownBy === null).map(([type]) => type).sort();
-        expect(undrawn).toEqual(['activate', 'heal', 'mustPlay', 'newSigil', 'phase', 'stats', 'triggerAttack']);
+        expect(undrawn).toEqual(['activate', 'ask', 'count', 'heal', 'irradiate', 'mustPlay', 'phase', 'stats', 'triggerAttack']);
     });
 
     it('keeps every event that holds the queue for more than a moment loud', () => {

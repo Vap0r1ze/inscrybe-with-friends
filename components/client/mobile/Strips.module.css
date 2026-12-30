@@ -89,6 +89,74 @@
         z-index: 1;
     }
 
+    .seenHand {
+        padding: 0;
+        border: 0;
+        background: none;
+        font: inherit;
+    }
+
+    .seenHand .handBack {
+        pointer-events: none;
+    }
+
+    .seenBadge {
+        position: absolute;
+        right: -2em;
+        bottom: -2em;
+        z-index: 1;
+        box-sizing: border-box;
+        height: 15em;
+        padding: 0 3em;
+        display: flex;
+        align-items: center;
+        gap: 2em;
+        background: var(--ui);
+        color: var(--flow);
+        border: 1em solid var(--flow);
+    }
+
+    .sheetBackdrop {
+        position: absolute;
+        inset: 0;
+        z-index: 7;
+        background: rgba(0, 0, 0, .4);
+    }
+
+    .sheet {
+        position: absolute;
+        top: 52em;
+        left: 4em;
+        right: 4em;
+        max-height: calc(100% - 60em);
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        background: var(--ui);
+        color: var(--flow);
+        border: 1em solid var(--flow);
+        padding: 0 2em 2em;
+    }
+
+    .sheetHeader {
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 18em;
+        padding: 0 3em;
+    }
+
+    .sheetCards {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 3em;
+        padding: 4em 3em;
+        overflow-y: auto;
+        background: var(--flow);
+    }
+
     .watched {
         flex: 1;
         min-width: 0;

@@ -15,7 +15,7 @@ import { Event, translateEvent } from '@/lib/engine/Events';
 import type { PlayerMessage } from '@/lib/engine/Actions';
 import { GameStart } from '@/lib/engine/replay';
 import { RulesetId } from '@/lib/defs/prints';
-import { DEFAULT_GAME_SETTINGS, GameSettings, describeChanges, toFightOptions, zGameSettings } from '@/lib/gameSettings';
+import { DEFAULT_GAME_SETTINGS, GameSettings, describeChanges, getDefaultSettings, toFightOptions, zGameSettings } from '@/lib/gameSettings';
 import { zDeckCards } from '@/lib/online/z';
 import { clone, entries, fromEntries, minutesSince } from '@/lib/utils';
 
@@ -110,7 +110,7 @@ export async function createGame(
     decks: Record<FightSide, GameDeck>,
     ruleset: RulesetId | undefined,
     ctx: LogContext = {},
-    { gameId = randomUUID(), bot, settings = DEFAULT_GAME_SETTINGS }: { gameId?: string, bot?: GameBot, settings?: GameSettings } = {},
+    { gameId = randomUUID(), bot, settings = getDefaultSettings(ruleset ?? 'imfComp') }: { gameId?: string, bot?: GameBot, settings?: GameSettings } = {},
 ) {
     const cards = {
         player: zDeckCards.parse(decks.player.cards),
@@ -154,7 +154,7 @@ export async function createGame(
         ...ctx,
         gameId,
         ruleset: fight.opts.ruleset,
-        settings: describeChanges(settings),
+        settings: describeChanges(settings, ruleset),
         against: bot ? 'bot' : 'player',
         ...(bot && { botId: sides[bot.side], botLevel: getLevelName(bot.settings) }),
         firstId: sides[FIRST_SIDE],

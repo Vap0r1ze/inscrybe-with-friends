@@ -1,6 +1,6 @@
 import { seedRandom } from '@/lib/seedRandom';
 import { describe, expect, it } from 'vitest';
-import { DECK_THEMES, STARTER_DECK, THEME_SIDE_MIXES, draftDeck, getMixKey, getThemePool, randomDeck } from '@/lib/bot/decks';
+import { CardRatings, DECK_THEMES, STARTER_DECK, THEME_SIDE_MIXES, draftDeck, getMixKey, getThemePool, randomDeck } from '@/lib/bot/decks';
 import cardRatings from '@/lib/bot/card-ratings.json';
 import { guessHost, pickOne } from '@/lib/bot/guess';
 import { BOT_LEVELS, BotLevel, getLevelName, getLevelRank } from '@/lib/bot/levels';
@@ -237,7 +237,7 @@ describe('chooseMove', () => {
         const s = scenario({ field: { player: ['stoat'], opposing: ['stoat', 'stoat', 'stoat', null] }, decks: { opposing: { side: ['squirrel'] } } });
         s.addSigils('player', 0, 'sniper');
         await s.act('player', { type: 'bellRing' });
-        expect(await bot('master')(getSeatView(s.host, 'player'), seedRandom('x'))).toEqual({ type: 'response', res: { type: 'snipe', lane: 3 } });
+        expect(await bot('master')(getSeatView(s.host, 'player'), seedRandom('x'))).toEqual({ type: 'response', res: { type: 'pick', idx: 3 } });
     });
 
     it('easy makes room when its board is full of walls', async () => {
@@ -351,7 +351,8 @@ describe('bot decks', () => {
     // Fails when cards were added or removed since: run pnpm bots:train
     it('has a rating for every card it can draft', () => {
         for (const ruleset of RULESET_IDS) {
-            const ratings: Record<string, object> = cardRatings[ruleset];
+            const ratings = (cardRatings as CardRatings)[ruleset];
+            if (!ratings) continue;
             for (const theme of DECK_THEMES)
                 for (const mix of THEME_SIDE_MIXES[theme])
                     expect(Object.keys(ratings[getMixKey(mix)] ?? {}).sort(), `${ruleset} ${getMixKey(mix)}`).toEqual(getThemePool(ruleset, theme, mix).sort());

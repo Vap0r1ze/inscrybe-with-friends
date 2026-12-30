@@ -179,10 +179,16 @@ export function getEntryData(entry: Entry | null, ruleset: RulesetId): EntryData
         const info = sigilInfos[sigil];
         const segments = info.description.split(/(\{.+?\})/).filter(s => s).flatMap((frag): EntrySegment[] => {
             format: if (frag.startsWith('{')) {
-                const paramIdx = +frag.slice(1, -1);
+                const [idx, whenLimited = ''] = frag.slice(1, -1).split('|');
+                const paramIdx = +idx;
                 const paramType = info.params?.[paramIdx];
                 if (!paramType) break format;
                 const paramValues = getSigilParams(rulesets[ruleset], entry.card, sigil);
+                if (!paramValues) break format;
+                if (paramType === 'limit') {
+                    const limit = paramValues[paramIdx];
+                    return limit == null ? [] : [{ type: 'text', text: whenLimited.replace('#', `${limit}`) }];
+                }
                 if (paramType === 'number') return [{ type: 'value', text: `${paramValues[paramIdx]}` }];
                 if (paramType === 'print') return [{ type: 'link', tag: `print:${paramValues[paramIdx]}` }];
             }

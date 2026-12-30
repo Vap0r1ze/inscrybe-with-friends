@@ -1,0 +1,44 @@
+.haunted {
+    position: absolute;
+    inset: 0;
+    background: var(--flow);
+}
+
+.space {
+    position: absolute;
+    inset: 0;
+    opacity: .4;
+}
+
+.haunted:hover .space {
+    opacity: .7;
+}
+
+.ghost {
+    filter: url(#haunted);
+}
+
+.sigils {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    align-content: center;
+    justify-content: center;
+    gap: 3em;
+    animation: float 2s steps(2) infinite;
+}
+
+.sigil {
+    filter: url(#haunted);
+}
+
+@keyframes float {
+    0%, 100% { transform: translateY(1em); }
+    50% { transform: translateY(-1em); }
+}
+
+:global(html[data-reduced-motion]) .sigils {
+    animation: none;
+}

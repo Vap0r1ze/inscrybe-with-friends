@@ -1,9 +1,10 @@
 import { rulesets } from '../defs/prints';
 import { BuffSource, Card, CardPrint, Cost, getBuffSources, getCardPower, initCardFromPrint } from '../engine/Card';
 import { FIGHT_SIDES, Fight, FightSide } from '../engine/Fight';
-import { getBloods, getMoxes } from '../engine/field';
+import { LIFE_LEAD } from '../engine/constants';
+import { cannotLose, getBloods, getGems, getMoxes, getSacRules } from '../engine/field';
 import { oppositeSide } from '../engine/utils';
-import { LIFE_LEAD, getDirectDamage } from './threat';
+import { getDirectDamage } from './threat';
 
 /** What each thing in the fight is worth to its owner, in points. */
 export interface ScoreWeights {
@@ -87,8 +88,8 @@ function scoreHand(prints: Prints, fight: Fight<FightSide>, side: FightSide, wei
     const { bones, energy } = fight.players[side];
     // What the side can pay with next turn: free cards can still be played first
     const free = hand.filter(card => !prints[card.print].cost);
-    const bloods = getBloods(prints, fight.field[side]) + getBloods(prints, free);
-    const fieldMoxes = getMoxes(fight.field[side]);
+    const bloods = getBloods(prints, fight.field[side], getSacRules(fight.field[side])) + getBloods(prints, free);
+    const fieldMoxes = getGems(fight, side);
     const moxes = fieldMoxes | getMoxes(free);
     /** How close the side is to paying for a card: 1 when it can next turn, less the further off it is. */
     const getPayable = (cost?: Cost): number => {
@@ -146,7 +147,7 @@ function scoreThreat(fight: Fight<FightSide>, weights: ScoreWeights): number {
     const them = oppositeSide(side);
     const damage = getDirectDamage(fight, side);
     const lead = fight.points[side] - fight.points[them];
-    if (lead + damage < LIFE_LEAD) return weights.threat * damage;
+    if (lead + damage < LIFE_LEAD || cannotLose(fight.field[them])) return weights.threat * damage;
     if (fight.players[them].deaths + 1 >= fight.opts.lives) return NEAR_WIN_SCORE;
     // Losing a life also empties the scale
     return weights.life - weights.scale * lead;

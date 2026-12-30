@@ -1,7 +1,7 @@
 import type { Card } from '../../engine/Card';
 import { ReaderCardContext } from '../../engine/Effects';
 import { cardCanPush } from '../../engine/utils';
-import { defineSigil, isOwnerTurnEnd } from './define';
+import { SigilDef, defineSigil, isOwnerTurnEnd } from './define';
 
 /** Moves the card one space in its direction, turning around if that space is taken or off the board. */
 function strafe(ctx: ReaderCardContext) {
@@ -20,6 +20,20 @@ function strafeLeaving(ctx: ReaderCardContext, card: Card) {
     strafe(ctx);
     // Settles after the move, so the space is empty by then (unless the move failed).
     ctx.createEvent('play', { pos: ctx.fieldPos, card });
+}
+
+export function strafeShedding(name: string): SigilDef<['print']> {
+    return defineSigil({
+        name,
+        description: 'At the end of the owner\'s turn, this card moves in the sigil\'s direction and plays a(n) {0} in the space behind it.',
+        params: ['print'],
+        runAt: 'field',
+        postSettle: {
+            phase(event, [print]) {
+                if (isOwnerTurnEnd(this, event)) strafeLeaving(this, this.initCard(print));
+            },
+        },
+    });
 }
 
 // Sigils that move cards at the end of their owner's turn.
@@ -68,15 +82,5 @@ export const movementSigils = {
             },
         },
     }),
-    squirrelStrafe: defineSigil({
-        name: 'Squirrel Shedder',
-        description: 'At the end of the owner\'s turn, this card moves in the sigil\'s direction and plays a(n) {0} in the space behind it.',
-        params: ['print'],
-        runAt: 'field',
-        postSettle: {
-            phase(event, [print]) {
-                if (isOwnerTurnEnd(this, event)) strafeLeaving(this, this.initCard(print));
-            },
-        },
-    }),
+    squirrelStrafe: strafeShedding('Squirrel Shedder'),
 };

@@ -7,6 +7,7 @@ import { SigilButton } from './inputs/SigilButton';
 import { Sprite } from './sprites/Sprite';
 import { Spritesheets } from '@/lib/spritesheets';
 import { CardSprite } from './sprites/CardSprite';
+import { SigilSprite } from './sprites/SigilSprite';
 import { RulebookIndex } from './RulebookIndex';
 import { RulesetId, rulesets } from '@/lib/defs/prints';
 import { isSigil } from '@/lib/defs/sigils';
@@ -129,7 +130,7 @@ function useEntryIcon(entry: Entry | null, ruleset: RulesetId) {
         const sigil = entry.id;
         return sigil.startsWith('activated')
             ? <SigilButton sigil={sigil} params={isSigil(sigil) ? getSigilParams(rulesets[ruleset], entry.card, sigil) : undefined} />
-            : <Sprite sheet={Spritesheets.sigils} name={sigil} />;
+            : <SigilSprite sigil={sigil} />;
     }
     if (entry.type === 'print') {
         const print = rulesets[ruleset].prints[entry.id];

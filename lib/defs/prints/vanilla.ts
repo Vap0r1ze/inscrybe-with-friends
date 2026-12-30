@@ -21,6 +21,7 @@ export const VANILLA = {
         },
         adder: {
             name: 'Adder',
+            scrybe: 'nature',
             power: 1,
             health: 1,
             cost: { type: 'blood', amount: 2 },
@@ -28,6 +29,7 @@ export const VANILLA = {
         },
         bat: {
             name: 'Bat',
+            scrybe: 'nature',
             power: 2,
             health: 1,
             cost: { type: 'bone', amount: 4 },
@@ -36,6 +38,7 @@ export const VANILLA = {
         },
         beaver: {
             name: 'Beaver',
+            scrybe: 'nature',
             power: 1,
             health: 3,
             cost: { type: 'blood', amount: 2 },
@@ -44,6 +47,7 @@ export const VANILLA = {
         },
         dam: {
             name: 'Dam',
+            scrybe: 'nature',
             banned: true,
             power: 0,
             health: 2,
@@ -52,6 +56,7 @@ export const VANILLA = {
         },
         bee: {
             name: 'Bee',
+            scrybe: 'nature',
             banned: true,
             power: 1,
             health: 1,
@@ -59,6 +64,7 @@ export const VANILLA = {
         },
         beehive: {
             name: 'Beehive',
+            scrybe: 'nature',
             power: 0,
             health: 2,
             cost: { type: 'blood', amount: 1 },
@@ -67,6 +73,7 @@ export const VANILLA = {
         },
         blackGoat: {
             name: 'Black Goat',
+            scrybe: 'nature',
             power: 0,
             health: 1,
             cost: { type: 'blood', amount: 1 },
@@ -75,6 +82,7 @@ export const VANILLA = {
         },
         bloodhound: {
             name: 'Bloodhound',
+            scrybe: 'nature',
             power: 2,
             health: 3,
             cost: { type: 'blood', amount: 2 },
@@ -82,6 +90,7 @@ export const VANILLA = {
         },
         bullfrog: {
             name: 'Bullfrog',
+            scrybe: 'nature',
             power: 1,
             health: 2,
             cost: { type: 'blood', amount: 1 },
@@ -89,6 +98,7 @@ export const VANILLA = {
         },
         cat: {
             name: 'Cat',
+            scrybe: 'nature',
             power: 0,
             health: 1,
             cost: { type: 'blood', amount: 1 },
@@ -96,6 +106,7 @@ export const VANILLA = {
         },
         catUndead: {
             name: 'Undead Cat',
+            scrybe: 'nature',
             banned: true,
             power: 3,
             health: 6,
@@ -103,6 +114,7 @@ export const VANILLA = {
         },
         cockroach: {
             name: 'Cockroach',
+            scrybe: 'nature',
             power: 1,
             health: 1,
             cost: { type: 'bone', amount: 4 },
@@ -111,6 +123,7 @@ export const VANILLA = {
         },
         corpseMaggots: {
             name: 'Corpse Maggots',
+            scrybe: 'nature',
             power: 1,
             health: 2,
             cost: { type: 'bone', amount: 4 },
@@ -129,6 +142,7 @@ export const VANILLA = {
         },
         chime: {
             name: 'Chime',
+            scrybe: 'nature',
             banned: true,
             tribes: ['bell'],
             power: 0,
@@ -138,6 +152,7 @@ export const VANILLA = {
         },
         direWolfPup: {
             name: 'Dire Wolf Pup',
+            scrybe: 'nature',
             power: 1,
             health: 1,
             cost: { type: 'blood', amount: 2 },
@@ -147,6 +162,7 @@ export const VANILLA = {
         },
         direWolf: {
             name: 'Dire Wolf',
+            scrybe: 'nature',
             power: 2,
             health: 5,
             cost: { type: 'blood', amount: 3 },
@@ -155,6 +171,7 @@ export const VANILLA = {
         },
         elk: {
             name: 'Elk',
+            scrybe: 'nature',
             power: 2,
             health: 4,
             cost: { type: 'blood', amount: 2 },
@@ -162,6 +179,7 @@ export const VANILLA = {
         },
         elkCub: {
             name: 'Elk Fawn',
+            scrybe: 'nature',
             power: 1,
             health: 1,
             cost: { type: 'blood', amount: 1 },
@@ -170,6 +188,7 @@ export const VANILLA = {
         },
         fieldMice: {
             name: 'Field Mice',
+            scrybe: 'nature',
             banned: true,
             power: 2,
             health: 2,
@@ -178,6 +197,7 @@ export const VANILLA = {
         },
         fieldMiceFused: {
             name: 'Spore Mice',
+            scrybe: 'nature',
             banned: true,
             fused: true,
             power: 2,
@@ -187,6 +207,7 @@ export const VANILLA = {
         },
         hawk: {
             name: 'Hawk',
+            scrybe: 'nature',
             power: 3,
             health: 1,
             cost: { type: 'blood', amount: 2 },
@@ -203,6 +224,7 @@ export const VANILLA = {
         },
         ratKing: {
             name: 'Rat King',
+            scrybe: 'nature',
             power: 2,
             health: 1,
             cost: { type: 'blood', amount: 2 },
@@ -211,6 +233,7 @@ export const VANILLA = {
         },
         ravenEgg: {
             name: 'Raven Egg',
+            scrybe: 'nature',
             power: 0,
             health: 2,
             cost: { type: 'blood', amount: 1 },
@@ -220,6 +243,7 @@ export const VANILLA = {
         },
         kingfisher: {
             name: 'Kingfisher',
+            scrybe: 'nature',
             power: 1,
             health: 1,
             cost: { type: 'blood', amount: 1 },
@@ -238,6 +262,7 @@ export const VANILLA = {
         },
         alpha: {
             name: 'Alpha',
+            scrybe: 'nature',
             power: 1,
             health: 2,
             cost: { type: 'bone', amount: 4 },
@@ -257,6 +282,7 @@ export const VANILLA = {
         },
         mantis: {
             name: 'Mantis',
+            scrybe: 'nature',
             power: 1,
             health: 1,
             cost: { type: 'blood', amount: 1 },
@@ -274,6 +300,7 @@ export const VANILLA = {
         },
         mole: {
             name: 'Mole',
+            scrybe: 'nature',
             power: 0,
             health: 4,
             cost: { type: 'blood', amount: 1 },
@@ -290,6 +317,7 @@ export const VANILLA = {
         },
         mooseBuck: {
             name: 'Moose Buck',
+            scrybe: 'nature',
             power: 3,
             health: 7,
             cost: { type: 'blood', amount: 3 },
@@ -298,6 +326,7 @@ export const VANILLA = {
         },
         opossum: {
             name: 'Opossum',
+            scrybe: 'nature',
             power: 1,
             health: 1,
             cost: { type: 'bone', amount: 2 },
@@ -316,11 +345,13 @@ export const VANILLA = {
         },
         rabbit: {
             name: 'Rabbit',
+            scrybe: 'nature',
             power: 0,
             health: 1,
         },
         skunk: {
             name: 'Skunk',
+            scrybe: 'nature',
             banned: true,
             power: 0,
             health: 3,
@@ -329,6 +360,7 @@ export const VANILLA = {
         },
         coyote: {
             name: 'Coyote',
+            scrybe: 'nature',
             power: 2,
             health: 1,
             cost: { type: 'bone', amount: 4 },
@@ -337,6 +369,7 @@ export const VANILLA = {
         greatWhite: {
             name: 'Great White',
             desc: 'Ported from Act 1. Act 2 sprite by syntaxevasion.',
+            scrybe: 'nature',
             power: 4,
             health: 2,
             cost: { type: 'blood', amount: 3 },
@@ -345,6 +378,7 @@ export const VANILLA = {
         },
         grizzly: {
             name: 'Grizzly',
+            scrybe: 'nature',
             power: 4,
             health: 5,
             cost: { type: 'blood', amount: 3 },
@@ -352,6 +386,7 @@ export const VANILLA = {
         porcupine: {
             name: 'Porcupine',
             desc: 'Ported from Act 1. Act 2 sprite by syntaxevasion.',
+            scrybe: 'nature',
             power: 1,
             health: 2,
             cost: { type: 'blood', amount: 1 },
@@ -361,6 +396,7 @@ export const VANILLA = {
         pronghorn: {
             name: 'Pronghorn',
             desc: 'Ported from Act 1. Act 2 sprite by syntaxevasion.',
+            scrybe: 'nature',
             power: 1,
             health: 3,
             cost: { type: 'blood', amount: 2 },
@@ -370,6 +406,7 @@ export const VANILLA = {
         rattler: {
             name: 'Rattler',
             desc: 'Ported from Act 1. Act 2 sprite by syntaxevasion.',
+            scrybe: 'nature',
             power: 3,
             health: 1,
             cost: { type: 'bone', amount: 6 },
@@ -377,6 +414,7 @@ export const VANILLA = {
         },
         raven: {
             name: 'Raven',
+            scrybe: 'nature',
             power: 2,
             health: 3,
             cost: { type: 'blood', amount: 2 },
@@ -384,6 +422,7 @@ export const VANILLA = {
         },
         salmon: {
             name: 'Salmon',
+            scrybe: 'nature',
             power: 2,
             health: 2,
             cost: { type: 'blood', amount: 2 },
@@ -392,6 +431,7 @@ export const VANILLA = {
         riverSnapper: {
             name: 'River Snapper',
             desc: 'Ported from Act 1. Act 2 sprite by syntaxevasion.',
+            scrybe: 'nature',
             power: 1,
             health: 6,
             cost: { type: 'blood', amount: 2 },
@@ -400,6 +440,7 @@ export const VANILLA = {
         sparrow: {
             name: 'Sparrow',
             desc: 'Ported from Act 1. Act 2 sprite by syntaxevasion.',
+            scrybe: 'nature',
             power: 1,
             health: 2,
             cost: { type: 'blood', amount: 1 },
@@ -442,6 +483,7 @@ export const VANILLA = {
         turkeyVulture: {
             name: 'Turkey Vulture',
             desc: 'Ported from Act 1. Act 2 sprite by syntaxevasion.',
+            scrybe: 'nature',
             power: 3,
             health: 3,
             cost: { type: 'bone', amount: 8 },
@@ -450,6 +492,7 @@ export const VANILLA = {
         },
         bellTentacle: {
             name: 'Bell Tentacle',
+            scrybe: 'nature',
             banned: true,
             tribes: ['tentacle'],
             power: 'bells',
@@ -459,6 +502,7 @@ export const VANILLA = {
         },
         handTentacle: {
             name: 'Hand Tentacle',
+            scrybe: 'nature',
             banned: true,
             tribes: ['tentacle'],
             power: 'hand',
@@ -468,6 +512,7 @@ export const VANILLA = {
         },
         mirrorTentacle: {
             name: 'Mirror Tentacle',
+            scrybe: 'nature',
             banned: true,
             tribes: ['tentacle'],
             power: 'mirror',
@@ -477,11 +522,13 @@ export const VANILLA = {
         },
         squirrel: {
             name: 'Squirrel',
+            scrybe: 'nature',
             power: 0,
             health: 1,
         },
         squirrelBall: {
             name: 'Squirrel Ball',
+            scrybe: 'nature',
             power: 0,
             health: 1,
             cost: { type: 'blood', amount: 1 },
@@ -490,6 +537,7 @@ export const VANILLA = {
         stoat: {
             name: 'Stoat',
             desc: 'Bears a unique ability from Act 1.',
+            scrybe: 'nature',
             power: 1,
             health: 2,
             cost: { type: 'blood', amount: 1 },
@@ -504,6 +552,7 @@ export const VANILLA = {
         },
         warren: {
             name: 'Warren',
+            scrybe: 'nature',
             power: 0,
             health: 2,
             cost: { type: 'blood', amount: 1 },
@@ -511,6 +560,7 @@ export const VANILLA = {
         },
         wolf: {
             name: 'Wolf',
+            scrybe: 'nature',
             banned: true,
             power: 3,
             health: 2,
@@ -518,6 +568,7 @@ export const VANILLA = {
         },
         wolfCub: {
             name: 'Wolf Cub',
+            scrybe: 'nature',
             power: 1,
             health: 1,
             cost: { type: 'blood', amount: 1 },
@@ -526,6 +577,7 @@ export const VANILLA = {
         },
         workerAnt: {
             name: 'Worker Ant',
+            scrybe: 'nature',
             banned: true,
             tribes: ['ant'],
             power: 'ants',
@@ -534,6 +586,7 @@ export const VANILLA = {
         },
         queenAnt: {
             name: 'Ant Queen',
+            scrybe: 'nature',
             tribes: ['ant'],
             power: 'ants',
             health: 3,
@@ -543,6 +596,7 @@ export const VANILLA = {
         },
         flyingAnt: {
             name: 'Flying Ant',
+            scrybe: 'nature',
             tribes: ['ant'],
             power: 'ants',
             health: 1,
@@ -553,19 +607,21 @@ export const VANILLA = {
         curveHopper: {
             name: 'Curve Hopper',
             rare: true,
-            scrybe: 'tech',
+            scrybe: 'techno',
             power: 2,
             health: 3,
             cost: { type: 'energy', amount: 4 },
         },
         automaton: {
             name: 'Automaton',
+            scrybe: 'techno',
             power: 1,
             health: 1,
             cost: { type: 'energy', amount: 3 },
         },
         energyBot: {
             name: 'Energy Bot',
+            scrybe: 'techno',
             power: 0,
             health: 1,
             cost: { type: 'energy', amount: 2 },
@@ -573,6 +629,7 @@ export const VANILLA = {
         },
         bolthound: {
             name: 'Bolthound',
+            scrybe: 'techno',
             power: 2,
             health: 2,
             cost: { type: 'energy', amount: 6 },
@@ -580,6 +637,7 @@ export const VANILLA = {
         },
         doubleGunner: {
             name: 'Double Gunner',
+            scrybe: 'techno',
             power: 2,
             health: 1,
             cost: { type: 'energy', amount: 6 },
@@ -587,6 +645,7 @@ export const VANILLA = {
         },
         explodeBot: {
             name: 'Explode Bot',
+            scrybe: 'techno',
             power: 1,
             health: 1,
             cost: { type: 'energy', amount: 2 },
@@ -594,6 +653,7 @@ export const VANILLA = {
         },
         gamblobot: {
             name: 'Gamblobot',
+            scrybe: 'techno',
             power: 0,
             health: 1,
             cost: { type: 'energy', amount: 3 },
@@ -602,6 +662,7 @@ export const VANILLA = {
         },
         insectodrone: {
             name: 'Insectodrone',
+            scrybe: 'techno',
             power: 1,
             health: 1,
             cost: { type: 'energy', amount: 3 },
@@ -609,6 +670,7 @@ export const VANILLA = {
         },
         leapingBot: {
             name: 'L33pB0t',
+            scrybe: 'techno',
             power: 0,
             health: 2,
             cost: { type: 'energy', amount: 1 },
@@ -616,6 +678,7 @@ export const VANILLA = {
         },
         minecart: {
             name: '49er',
+            scrybe: 'techno',
             power: 1,
             health: 1,
             cost: { type: 'energy', amount: 2 },
@@ -624,7 +687,7 @@ export const VANILLA = {
         plasmaJimmy: {
             name: 'Plasma Jimmy',
             rare: true,
-            scrybe: 'tech',
+            scrybe: 'techno',
             power: 0,
             health: 3,
             cost: { type: 'energy', amount: 2 },
@@ -632,6 +695,7 @@ export const VANILLA = {
         },
         steelMice: {
             name: 'Steel Mice',
+            scrybe: 'techno',
             power: 1,
             health: 1,
             cost: { type: 'energy', amount: 4 },
@@ -639,6 +703,7 @@ export const VANILLA = {
         },
         sentryBot: {
             name: 'Sentry Drone',
+            scrybe: 'techno',
             power: 0,
             health: 1,
             cost: { type: 'energy', amount: 1 },
@@ -646,6 +711,7 @@ export const VANILLA = {
         },
         sentryBotFused: {
             name: 'Sentry Spore',
+            scrybe: 'techno',
             banned: true,
             fused: true,
             power: 0,
@@ -656,7 +722,7 @@ export const VANILLA = {
         bombMaiden: {
             name: 'Mrs. Bomb',
             rare: true,
-            scrybe: 'tech',
+            scrybe: 'techno',
             power: 1,
             health: 2,
             cost: { type: 'energy', amount: 3 },
@@ -665,7 +731,7 @@ export const VANILLA = {
         shutterbug: {
             name: 'Shutterbug',
             rare: true,
-            scrybe: 'tech',
+            scrybe: 'techno',
             power: 1,
             health: 1,
             cost: { type: 'energy', amount: 5 },
@@ -673,6 +739,7 @@ export const VANILLA = {
         },
         sniperBot: {
             name: 'Sniper Bot',
+            scrybe: 'techno',
             power: 1,
             health: 1,
             cost: { type: 'energy', amount: 3 },
@@ -681,6 +748,7 @@ export const VANILLA = {
         },
         steambot: {
             name: 'Steambot',
+            scrybe: 'techno',
             power: 2,
             health: 2,
             cost: { type: 'energy', amount: 6 },
@@ -688,7 +756,7 @@ export const VANILLA = {
         gemModule: {
             name: 'Mox Module',
             rare: true,
-            scrybe: 'tech',
+            scrybe: 'techno',
             power: 0,
             health: 3,
             cost: { type: 'energy', amount: 3 },
@@ -697,12 +765,14 @@ export const VANILLA = {
         },
         thickBot: {
             name: 'Thick Droid',
+            scrybe: 'techno',
             power: 1,
             health: 3,
             cost: { type: 'energy', amount: 5 },
         },
         draugr: {
             name: 'Draugr',
+            scrybe: 'undead',
             face: 'terrain',
             power: 0,
             health: 1,
@@ -713,6 +783,7 @@ export const VANILLA = {
         },
         banshee: {
             name: 'Banshee',
+            scrybe: 'undead',
             power: 1,
             health: 1,
             cost: { type: 'bone', amount: 2 },
@@ -720,6 +791,7 @@ export const VANILLA = {
         },
         bonehound: {
             name: 'Bonehound',
+            scrybe: 'undead',
             power: 2,
             health: 3,
             cost: { type: 'bone', amount: 7 },
@@ -727,13 +799,14 @@ export const VANILLA = {
         },
         bonelordHorn: {
             name: 'Bone Lord\'s Horn',
+            scrybe: 'undead',
             power: 1,
             health: 1,
             cost: { type: 'bone', amount: 3 },
             sigils: [
                 'activatedEnergyToBones',
             ],
-            sigilParams: { activatedEnergyToBones: [1, 3] },
+            sigilParams: { activatedEnergyToBones: [1, 3, null] },
         },
         boneHeap: {
             name: 'Bone Heap',
@@ -742,7 +815,7 @@ export const VANILLA = {
             power: 0,
             health: 1,
             sigils: ['activatedStatsUp'],
-            sigilParams: { activatedStatsUp: [2, 1] },
+            sigilParams: { activatedStatsUp: [2, 1, null] },
         },
         deadHand: {
             name: 'Dead Hand',
@@ -764,6 +837,7 @@ export const VANILLA = {
         },
         walkers: {
             name: 'The Walkers',
+            scrybe: 'undead',
             power: 1,
             health: 2,
             cost: { type: 'bone', amount: 4 },
@@ -771,12 +845,14 @@ export const VANILLA = {
         },
         franknstein: {
             name: 'Frank & Stein',
+            scrybe: 'undead',
             power: 2,
             health: 2,
             cost: { type: 'bone', amount: 5 },
         },
         pharoahsPets: {
             name: 'Pharaoh\'s Pets',
+            scrybe: 'undead',
             power: 0,
             health: 1,
             cost: { type: 'bone', amount: 6 },
@@ -784,6 +860,7 @@ export const VANILLA = {
         },
         ghostShip: {
             name: 'Ghost Ship',
+            scrybe: 'undead',
             power: 0,
             health: 1,
             cost: { type: 'bone', amount: 4 },
@@ -791,6 +868,7 @@ export const VANILLA = {
         },
         gravedigger: {
             name: 'Gravedigger',
+            scrybe: 'undead',
             power: 0,
             health: 3,
             cost: { type: 'bone', amount: 1 },
@@ -798,6 +876,7 @@ export const VANILLA = {
         },
         gravediggerFused: {
             name: 'Sporedigger',
+            scrybe: 'undead',
             banned: true,
             fused: true,
             power: 0,
@@ -816,6 +895,7 @@ export const VANILLA = {
         },
         mummy: {
             name: 'Mummy Lord',
+            scrybe: 'undead',
             power: 3,
             health: 3,
             cost: { type: 'bone', amount: 8 },
@@ -831,6 +911,7 @@ export const VANILLA = {
         },
         revenant: {
             name: 'Revenant',
+            scrybe: 'undead',
             power: 3,
             health: 1,
             cost: { type: 'bone', amount: 3 },
@@ -838,6 +919,7 @@ export const VANILLA = {
         },
         sarcophagus: {
             name: 'Sarcophagus',
+            scrybe: 'undead',
             power: 0,
             health: 2,
             cost: { type: 'bone', amount: 4 },
@@ -846,12 +928,14 @@ export const VANILLA = {
         },
         skeleton: {
             name: 'Skeleton',
+            scrybe: 'undead',
             power: 1,
             health: 1,
             sigils: ['brittle'],
         },
         skeletonMage: {
             name: 'Skelemagus',
+            scrybe: 'undead',
             power: 4,
             health: 1,
             cost: { type: 'bone', amount: 2 },
@@ -868,20 +952,23 @@ export const VANILLA = {
         },
         zombie: {
             name: 'Zombie',
+            scrybe: 'undead',
             power: 1,
             health: 1,
             cost: { type: 'bone', amount: 2 },
         },
         gourmage: {
             name: 'Gourmage',
+            scrybe: 'magick',
             power: 0,
             health: 2,
             cost: { type: 'mox', needs: MoxType.Green },
             sigils: ['activatedStatsUp'],
-            sigilParams: { activatedStatsUp: [2, 1] },
+            sigilParams: { activatedStatsUp: [2, 1, null] },
         },
         blueMage: {
             name: 'Blue Mage',
+            scrybe: 'magick',
             power: 0,
             health: 1,
             cost: { type: 'mox', needs: MoxType.Blue },
@@ -889,6 +976,7 @@ export const VANILLA = {
         },
         blueMageFused: {
             name: 'Blue Sporemage',
+            scrybe: 'magick',
             banned: true,
             fused: true,
             power: 0,
@@ -898,6 +986,7 @@ export const VANILLA = {
         },
         hoverMage: {
             name: 'Hover Mage',
+            scrybe: 'magick',
             power: 1,
             health: 1,
             cost: { type: 'mox', needs: MoxType.Blue },
@@ -906,6 +995,7 @@ export const VANILLA = {
         forceMage: {
             name: 'Force Mage',
             desc: 'Dies to removal.',
+            scrybe: 'magick',
             power: 0,
             health: 1,
             cost: { type: 'mox', needs: MoxType.Blue },
@@ -913,6 +1003,7 @@ export const VANILLA = {
         },
         gemFiend: {
             name: 'Gem Fiend',
+            scrybe: 'magick',
             power: 2,
             health: 1,
             cost: { type: 'mox', needs: MoxType.Blue },
@@ -920,18 +1011,21 @@ export const VANILLA = {
         },
         greenMage: {
             name: 'Green Mage',
+            scrybe: 'magick',
             power: 'moxes',
             health: 2,
             cost: { type: 'mox', needs: MoxType.Green },
         },
         juniorSage: {
             name: 'Junior Sage',
+            scrybe: 'magick',
             power: 1,
             health: 2,
             cost: { type: 'mox', needs: MoxType.Green },
         },
         mageKnight: {
             name: 'Mage Knight',
+            scrybe: 'magick',
             power: 1,
             health: 3,
             cost: { type: 'mox', needs: MoxType.Orange },
@@ -940,7 +1034,7 @@ export const VANILLA = {
         masterBG: {
             name: 'Master Bleene',
             rare: true,
-            scrybe: 'wizard',
+            scrybe: 'magick',
             power: 0,
             health: 4,
             cost: { type: 'mox', needs: MoxType.Green | MoxType.Blue },
@@ -949,7 +1043,7 @@ export const VANILLA = {
         masterGO: {
             name: 'Master Goranj',
             rare: true,
-            scrybe: 'wizard',
+            scrybe: 'magick',
             power: 2,
             health: 6,
             cost: { type: 'mox', needs: MoxType.Green | MoxType.Orange },
@@ -958,7 +1052,7 @@ export const VANILLA = {
         masterOB: {
             name: 'Master Orlu',
             rare: true,
-            scrybe: 'wizard',
+            scrybe: 'magick',
             power: 1,
             health: 1,
             cost: { type: 'mox', needs: MoxType.Orange | MoxType.Blue },
@@ -967,7 +1061,7 @@ export const VANILLA = {
         moxBG: {
             name: 'Bleene\'s Mox',
             rare: true,
-            scrybe: 'wizard',
+            scrybe: 'magick',
             power: 0,
             health: 2,
             noSac: true,
@@ -977,7 +1071,7 @@ export const VANILLA = {
         moxGO: {
             name: 'Goranj\'s Mox',
             rare: true,
-            scrybe: 'wizard',
+            scrybe: 'magick',
             power: 0,
             health: 2,
             noSac: true,
@@ -987,7 +1081,7 @@ export const VANILLA = {
         moxOB: {
             name: 'Orlu\'s Mox',
             rare: true,
-            scrybe: 'wizard',
+            scrybe: 'magick',
             power: 0,
             health: 2,
             noSac: true,
@@ -996,6 +1090,7 @@ export const VANILLA = {
         },
         moxG: {
             name: 'Emerald Mox',
+            scrybe: 'magick',
             face: 'terrain',
             power: 0,
             health: 1,
@@ -1005,6 +1100,7 @@ export const VANILLA = {
         },
         moxO: {
             name: 'Ruby Mox',
+            scrybe: 'magick',
             face: 'terrain',
             power: 0,
             health: 1,
@@ -1014,6 +1110,7 @@ export const VANILLA = {
         },
         moxB: {
             name: 'Sapphire Mox',
+            scrybe: 'magick',
             face: 'terrain',
             power: 0,
             health: 1,
@@ -1024,7 +1121,7 @@ export const VANILLA = {
         moxAll: {
             name: 'Magnus Mox',
             rare: true,
-            scrybe: 'wizard',
+            scrybe: 'magick',
             banned: true,
             power: 0,
             health: 2,
@@ -1034,6 +1131,7 @@ export const VANILLA = {
         },
         muscleMage: {
             name: 'Muscle Mage',
+            scrybe: 'magick',
             power: 1,
             health: 1,
             cost: { type: 'mox', needs: MoxType.Green },
@@ -1041,6 +1139,7 @@ export const VANILLA = {
         },
         orangeMage: {
             name: 'Orange Mage',
+            scrybe: 'magick',
             power: 0,
             health: 1,
             cost: { type: 'mox', needs: MoxType.Orange },
@@ -1048,18 +1147,21 @@ export const VANILLA = {
         },
         practiceMage: {
             name: 'Practice Wizard',
+            scrybe: 'magick',
             power: 0,
             health: 3,
             cost: { type: 'mox', needs: MoxType.Orange },
         },
         magePupil: {
             name: 'Mage Pupil',
+            scrybe: 'magick',
             power: 1,
             health: 1,
             sigils: ['gemDependant'],
         },
         rubyGolem: {
             name: 'Ruby Golem',
+            scrybe: 'magick',
             face: 'terrain',
             power: 1,
             health: 1,
@@ -1069,6 +1171,7 @@ export const VANILLA = {
         },
         stimMage: {
             name: 'Stim Mage',
+            scrybe: 'magick',
             power: 0,
             health: 2,
             cost: { type: 'mox', needs: MoxType.Green },
@@ -1076,6 +1179,7 @@ export const VANILLA = {
         },
         witheredCorpse: {
             name: 'Withered Corpse',
+            scrybe: 'undead',
             banned: true,
             power: 1,
             health: 1,
@@ -1083,6 +1187,7 @@ export const VANILLA = {
         },
         emptyVessel: {
             name: 'Empty Vessel',
+            scrybe: 'techno',
             power: 0,
             health: 3,
             cost: { type: 'energy', amount: 1 },
@@ -1091,6 +1196,7 @@ export const VANILLA = {
 
         nullConduit: {
             name: 'Null Conduit',
+            scrybe: 'techno',
             power: 0,
             health: 1,
             cost: { type: 'energy', amount: 1 },
@@ -1100,6 +1206,7 @@ export const VANILLA = {
             name: 'Energy Conduit',
             desc: 'Note: Effect was changed to prevent infinitely buffing stim mage.',
             rare: true,
+            scrybe: 'techno',
             power: 1,
             health: 2,
             cost: { type: 'energy', amount: 3 },
@@ -1108,6 +1215,7 @@ export const VANILLA = {
         },
         conduitPower: {
             name: 'Buff Conduit',
+            scrybe: 'techno',
             power: 0,
             health: 2,
             cost: { type: 'energy', amount: 2 },
@@ -1116,6 +1224,7 @@ export const VANILLA = {
         },
         conduitFactory: {
             name: 'Factory Conduit',
+            scrybe: 'techno',
             power: 0,
             health: 2,
             cost: { type: 'energy', amount: 3 },
@@ -1138,13 +1247,18 @@ export const VANILLA = {
         activatedDealDamage: [1, 1],
         activatedDiceRollEnergy: [2],
         activatedDrawSkeleton: [2, 'witheredCorpse'],
-        activatedEnergyToBones: [1, 1],
+        activatedEnergyToBones: [1, 1, null],
         activatedSacrificeDraw: [3],
         activatedStatsUpEnergy: [3, 1],
-        activatedStatsUp: [3, 1],
+        activatedStatsUp: [3, 1, null],
         conduitGainEnergy: [3],
         conduitSpawner: ['leapingBot'],
+        vampiric: [1],
     },
+    traitParams: {
+        growsOnDeath: [1, 1],
+    },
+    theme: 'nature',
     deckRules: {
         minCards: 20,
         maxCards: 40,

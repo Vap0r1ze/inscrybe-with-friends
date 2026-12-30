@@ -1,5 +1,6 @@
 import { RulesetId, rulesets } from '../defs/prints';
 import type { Sigil } from '../defs/sigils';
+import { getTemples } from '../defs/deckRules';
 import { hasSideDecks, initCardFromPrint } from '../engine/Card';
 import { DeckCards } from '../engine/Deck';
 import { getMoxes } from '../engine/field';
@@ -113,12 +114,16 @@ function buildDeck(ruleset: RulesetId, mix: readonly string[], amount: number, n
     const inMain = !hasSideDecks(rulesets[ruleset]);
     const deckSize = BOT_DECK_SIZES[ruleset] ?? deckRules.minCards;
     const size = deckSize - (inMain ? amount : 0);
+    const { maxCopies = Infinity, maxTemples = Infinity } = deckRules;
+    const fits = (id: string) => getTemples(ruleset, [...mix, ...main, id]).length <= maxTemples
+        && (prints[id].abundant || main.filter(other => other === id).length < maxCopies);
     while (main.length < size) {
         const id = next();
         if (!id) {
             if (inMain) break;
             throw new Error(`${ruleset} has too few cards for a deck with ${mix.join(' and ')}`);
         }
+        if (!fits(id)) continue;
         if (prints[id].rare) {
             if (rares >= deckRules.maxRares || main.filter(other => other === id).length >= deckRules.maxRareCopies) continue;
             rares++;

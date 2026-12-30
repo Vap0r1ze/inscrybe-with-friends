@@ -4,7 +4,8 @@ import { randomCode } from './codes';
 import { isUniqueError, prisma } from './db';
 import { DeckCards, SHARE_CODE_LENGTH } from '@/lib/engine/Deck';
 import { getDeckProblems } from '@/lib/defs/deckRules';
-import type { GameSettings } from '@/lib/gameSettings';
+import { isRulesetId } from '@/lib/defs/prints';
+import { DEFAULT_GAME_SETTINGS, GameSettings, getDefaultSettings } from '@/lib/gameSettings';
 import { zDeckCards } from '@/lib/online/z';
 
 export async function findDeck(ownerId: string, deckId: string) {
@@ -31,6 +32,8 @@ export async function shareDeck(where: Prisma.DeckWhereUniqueInput) {
         });
     }
 }
+
+export const getDeckSettings = ({ ruleset }: { ruleset: string }) => isRulesetId(ruleset) ? getDefaultSettings(ruleset) : DEFAULT_GAME_SETTINGS;
 
 // Decks can be saved while they break their ruleset's deck rules, but only played with deck restrictions off
 export function assertPlayable(deck: { ruleset: string, cards: DeckCards }, whose: 'Your' | 'Their', { deckRestrictions }: GameSettings) {

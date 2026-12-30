@@ -81,6 +81,7 @@
     width: 19em;
     height: 19em;
     margin: -1em;
+    z-index: 1;
 }
 
 .stampFrame {
@@ -123,6 +124,87 @@
     .noSigils {
         display: block;
     }
+}
+
+.shield {
+    position: absolute;
+    inset: 1em;
+    overflow: hidden;
+    background: rgba(110, 190, 255, .36);
+    box-shadow: inset 0 0 0 1em #8fd0ff;
+    pointer-events: none;
+}
+
+.glint {
+    position: absolute;
+    top: -1em;
+    left: -1em;
+    width: 44em;
+    height: 58em;
+    fill: #e4f5ff;
+    fill-opacity: .5;
+}
+
+.broken {
+    animation: broken var(--event-loseSigil-duration, 0s) forwards;
+}
+
+@keyframes broken {
+    0%, 18% { opacity: 1; }
+    19%, 100% { opacity: 0; }
+}
+
+.falling {
+    animation: fall var(--event-loseSigil-duration, 0s) forwards;
+}
+
+@keyframes fall {
+    0%, 52% { opacity: 1; transform: none; }
+    100% { opacity: 0; transform: translateY(8em); }
+}
+
+.lost {
+    animation: lost var(--event-loseSigil-duration, 0s) forwards;
+}
+
+@keyframes lost {
+    0%, 24% { opacity: 0; }
+    25%, 49% { opacity: 1; }
+    50%, 100% { opacity: 0; }
+}
+
+.gained .stamp {
+    animation: gained var(--event-newSigil-duration, 0s);
+}
+
+@keyframes gained {
+    0%, 25% { opacity: 0; transform: translate(-3em, -5em) scale(1.6); }
+    26% { opacity: 1; transform: translate(-3em, -5em) scale(1.6); }
+    50%, 100% { opacity: 1; transform: none; }
+}
+
+.gained .stamp::after {
+    content: '';
+    position: absolute;
+    top: -2em;
+    left: -2em;
+    width: 1em;
+    height: 1em;
+    opacity: 0;
+    box-shadow:
+        1em 1em #74ffdc,
+        23em 3em #74ffdc,
+        24em 19em #74ffdc,
+        3em 24em #74ffdc,
+        15em 0 #74ffdc,
+        20em 25em #74ffdc;
+    animation: sparks var(--event-newSigil-duration, 0s);
+}
+
+@keyframes sparks {
+    0%, 50% { opacity: 0; }
+    51%, 80% { opacity: 1; }
+    81%, 100% { opacity: 0; }
 }
 
 .noSac {
