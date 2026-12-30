@@ -107,6 +107,7 @@ export const RESCRYPTED = changeRuleset(VANILLA, {
         },
         deadMansChest: {
             name: 'Dead Man\'s Chest',
+            desc: 'This card cannot be sacrificed.',
             power: 0,
             health: 4,
             cost: { type: 'bone', amount: 3 },
@@ -441,6 +442,7 @@ export const RESCRYPTED = changeRuleset(VANILLA, {
         },
         plumMage: {
             name: 'Plum Mage',
+            desc: 'This card cannot be sacrificed.',
             power: 2,
             health: 2,
             cost: { type: 'mox', needs: MoxType.Green },
@@ -469,6 +471,7 @@ export const RESCRYPTED = changeRuleset(VANILLA, {
         },
         brokenEgg: {
             name: 'Broken Egg',
+            desc: 'This card cannot be sacrificed.',
             banned: true,
             power: 0,
             health: 1,
@@ -542,10 +545,10 @@ export const RESCRYPTED = changeRuleset(VANILLA, {
             scrybe: 'nature',
             sigils: ['vampiric', 'heartyOffering'],
         },
-        cat: { desc: 'After being sacrificed 9 times, this card becomes an Undead Cat.', traits: ['nineLives'] },
+        cat: { desc: 'When this card is sacrificed 9 times, it ages into an Undead Cat.', traits: ['nineLives'] },
         child13: {
             name: 'Child 13',
-            desc: 'Each time this card is sacrificed, it wakes up or falls back asleep.',
+            desc: 'When this card is sacrificed, it gains 2 Power, gains Airborne, and its portrait changes. When it is sacrificed again, it loses 2 Power, loses Airborne, and its portrait changes back.',
             rare: true,
             traits: ['awakens'],
             power: 0,
@@ -556,7 +559,7 @@ export const RESCRYPTED = changeRuleset(VANILLA, {
         },
         child13Awake: {
             name: 'Child 13',
-            desc: 'Each time this card is sacrificed, it wakes up or falls back asleep.',
+            desc: 'When this card is sacrificed, it gains 2 Power, gains Airborne, and its portrait changes. When it is sacrificed again, it loses 2 Power, loses Airborne, and its portrait changes back.',
             rare: true,
             banned: true,
             traits: ['awakens'],
@@ -566,7 +569,7 @@ export const RESCRYPTED = changeRuleset(VANILLA, {
             scrybe: 'nature',
             sigils: ['manyLives', 'airborne'],
         },
-        ouroboros: { desc: 'This card gains 1 power each time it perishes.' },
+        ouroboros: { desc: 'When this card perishes, it gains 1 Power.' },
         squirrel: { abundant: true },
 
         boneHeap: { sigilParams: { activatedStatsUp: [2, 1, 5] } },

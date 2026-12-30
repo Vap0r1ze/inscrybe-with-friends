@@ -28,13 +28,13 @@ function placeOnAdjacentSpaces(name: string) {
     });
 }
 
-export function drawWhenDamaged(name: string): SigilDef<['print']> {
+export function drawWhenDamaged(name: string, description: string): SigilDef<['print']> {
     function onDamage(this: ReaderCardContext, event: unknown, [print]: [string]): void {
         this.createEvent('draw', { side: this.side, card: this.initCard(print) });
     }
     return defineSigil({
         name,
-        description: 'When this card takes damage, a(n) {0} is created in your hand.',
+        description,
         params: ['print'],
         runAs: 'attackee',
         preSettleRead: { attack: onDamage, shoot: onDamage },
@@ -57,7 +57,7 @@ export const cardSigils = {
             },
         },
     }),
-    beesWithin: drawWhenDamaged('Bees Within'),
+    beesWithin: drawWhenDamaged('Bees Within', 'When this card takes damage, a(n) {0} is created in your hand.'),
     bellist: placeOnAdjacentSpaces('Bellist'),
     damBuilder: placeOnAdjacentSpaces('Dam Builder'),
     bombSpewer: defineSigil({

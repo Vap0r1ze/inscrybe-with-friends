@@ -49,7 +49,7 @@ function gainStats(ctx: ReaderCardContext, pos: FieldPos, health: number, power?
 function latch(name: string, sigil: string, sigilName: string): SigilDef<[]> {
     return defineSigil({
         name,
-        description: `When this card perishes, choose another card on the board. That card gains [sigil:${sigil}].`,
+        description: `When this card perishes, select another card on the field. That card gains the [sigil:${sigil}] sigil.`,
         prompt: `Choose a card to gain ${sigilName}`,
         runAs: 'played',
         requests: {
@@ -129,7 +129,7 @@ export const rescryptedSigils = {
     brittleTurnEnd: defineSigil({
         name: 'Brittle',
         icon: 'brittle',
-        description: 'At the end of the owner\'s turn, this card perishes.',
+        description: 'During your end step, this card perishes.',
         runAt: 'field',
         postSettle: {
             phase(event) {
@@ -140,7 +140,7 @@ export const rescryptedSigils = {
     detonatorCombat: defineSigil({
         name: 'Detonator',
         icon: 'detonator',
-        description: 'When this card perishes, except by sacrifice or hammer, adjacent and opposing cards are dealt {0} damage.',
+        description: 'When this card perishes by combat, it deals {0} damage to adjacent and the opposing cards.',
         params: ['number'],
         runAs: 'played',
         preSettleWrite: {
@@ -152,7 +152,7 @@ export const rescryptedSigils = {
     conduitKeepEnergy: defineSigil({
         name: 'Energy Conduit',
         icon: 'conduitGainEnergy',
-        description: 'While this card is part of a [circuit], its owner\'s [energy|Energy] is not used up.',
+        description: 'While this card is part of a [circuit], your [energy|energy] does not deplete from its current level.',
         runAt: 'field',
         preSettleWrite: {
             energySpend(event) {
@@ -171,7 +171,7 @@ export const rescryptedSigils = {
     }),
     looseLimb: defineSigil({
         name: 'Loose Limb',
-        description: 'The first time this card would take damage, it moves to an adjacent empty space instead and leaves a(n) {0} in its place.',
+        description: 'The first time this card would take damage, it instead shifts to an adjacent empty space and a(n) {0} is created in its previous space.',
         params: ['print'],
         runAfter: ['voidDamage', 'nutty', 'deflecting', 'armored'],
         runAs: 'attackee',
@@ -179,7 +179,7 @@ export const rescryptedSigils = {
     }),
     activatedReflect: defineSigil({
         name: 'Reflective',
-        description: '[activate|Activate]: Pay {0} [energy|Energy] to give this card [sigil:deflecting].',
+        description: '[activate|Activate]: Spend {0} [energy|energy] to make this card [sigil:deflecting|deflect] the next strike it would take, taking no damage and dealing the damage back to its attacker.',
         params: ['number'],
         runAs: 'played',
         pays: 'energy',
@@ -207,19 +207,19 @@ export const rescryptedSigils = {
     }),
     valuable: defineSigil({
         name: 'Valuable',
-        description: 'When this card takes damage, the card that created it attacks the one that dealt it.',
+        description: 'When this card takes damage, the card that summoned this attacks its attacker.',
         runAs: 'attackee',
         preSettleRead: { attack: callMaker, shoot: callMaker },
     }),
     swapper: defineSigil({
         name: 'Swapper',
-        description: 'After this card takes damage, its [power|Power] and [health|Health] trade places.',
+        description: 'After this card is dealt damage, its [power|power] and [health|health] stats switch.',
         runAs: 'attackee',
         postSettle: { attack: swapStats, shoot: swapStats },
     }),
     nutty: defineSigil({
         name: 'Nutty',
-        description: 'This card deals no damage when it strikes. Instead, a(n) {0} is created in your hand for each of its [power|Power].',
+        description: 'When this card strikes, it deals 0 damage and {0}s are added to your hand equal to this card\'s [power|Power] stat.',
         params: ['print'],
         runAfter: ['voidDamage'],
         runAs: 'played',
@@ -233,7 +233,7 @@ export const rescryptedSigils = {
     }),
     areaOfEffect: defineSigil({
         name: 'Area Of Effect',
-        description: 'This card strikes the cards next to it, then the opposing space and the spaces to the left and right of that.',
+        description: 'This card attacks the adjacent lanes and the lanes left and right of, as well as, the opposing space.',
         runAs: 'played',
         preSettleWrite: {
             triggerAttack(event) {
@@ -249,12 +249,12 @@ export const rescryptedSigils = {
     }),
     alert: whenFaced(
         'Alert',
-        'When a card is played in or moves into the space opposing this card, this card gains 1 [power|Power] and 1 [health|Health].',
+        'When a card enters the opposing space, this card gains 1 [power|power] and 1 [health|health].',
         ctx => gainStats(ctx, ctx.fieldPos, 1, 1),
     ),
     freakout: defineSigil({
         name: 'Freakout',
-        description: 'When another card on the owner\'s side moves, this card attacks right away.',
+        description: 'When a friendly card moves, this card immediately attacks.',
         runAt: 'field',
         postSettle: {
             move(event) {
@@ -269,7 +269,7 @@ export const rescryptedSigils = {
     }),
     onCue: defineSigil({
         name: 'On Cue',
-        description: 'When an adjacent card attacks, this card deals 1 damage to the opposing space.',
+        description: 'When a card adjacent to this card makes an attack, this card deals 1 damage to the opposing space.',
         runAt: 'field',
         postSettle: {
             attack(event) {
@@ -280,12 +280,12 @@ export const rescryptedSigils = {
     }),
     invigorator: defineSigil({
         name: 'Invigorator',
-        description: 'Every card on the board that normally has 0 [power|Power] gains 1.',
+        description: 'While this card is on the field, all cards with naturally 0 [power|power] have their [power|power] increased by 1.',
         buffs: ['incrZeroPower'],
     }),
     blackHole: defineSigil({
         name: 'Black Hole',
-        description: 'At the end of the opponent\'s turn, the opposing card perishes.',
+        description: 'At the end of your opponent\'s turn, the opposing card perishes.',
         runAt: 'field',
         postSettle: {
             phase(event) {
@@ -296,7 +296,7 @@ export const rescryptedSigils = {
             },
         },
     }),
-    shackler: giveWhenPlayed('Shackler', 'When this card is played, choose another card on the board. It doesn\'t strike on its owner\'s next turn.', 'Choose a card to shackle', 'shackled'),
+    shackler: giveWhenPlayed('Shackler', 'When this card is played, choose any other card. That card doesn\'t strike during its owner\'s next attack step.', 'Choose a card to shackle', 'shackled'),
     shackled: defineSigil({
         name: 'Shackled',
         description: 'This card doesn\'t strike. It loses this sigil at the end of its owner\'s turn.',
@@ -312,7 +312,7 @@ export const rescryptedSigils = {
             },
         },
     }),
-    mageArmor: giveWhenPlayed('Mage Armor', 'When this card is played, choose another card on the board. That card gains [sigil:armored].', 'Choose a card to gain Armored', 'armored'),
+    mageArmor: giveWhenPlayed('Mage Armor', 'When this card is played, select another card. That card gains the [sigil:armored] sigil.', 'Choose a card to gain Armored', 'armored'),
 
     stenchLatch: latch('Stench Latch', 'stinky', 'Stinky'),
     burialLatch: latch('Burial Latch', 'boneDigger', 'Bone Digger'),
@@ -320,7 +320,7 @@ export const rescryptedSigils = {
     skyLatch: latch('Sky Latch', 'airborne', 'Airborne'),
     vindictive: defineSigil({
         name: 'Vindictive',
-        description: 'When this card perishes, choose a card on the board. This card strikes it.',
+        description: 'When this card perishes, choose a card. This card immediately attacks the chosen card.',
         prompt: 'Choose a card to strike',
         runAs: 'played',
         requests: {
@@ -336,7 +336,7 @@ export const rescryptedSigils = {
     }),
     loaded: defineSigil({
         name: 'Loaded',
-        description: 'When this card perishes, except by sacrifice or hammer, its owner draws {0} cards.',
+        description: 'When this card perishes by combat, its owner draws {0} cards.',
         params: ['number'],
         runAs: 'played',
         preSettleRead: {
@@ -348,11 +348,11 @@ export const rescryptedSigils = {
     }),
     radiotherapy: defineSigil({
         name: 'Radiotherapy',
-        description: 'While this card is on the board, adjacent and opposing cards have 1 less [health|Health].',
+        description: 'While this card is on the field, the opposing and adjacent cards have 1 less [health|health].',
     }),
     fullOfOil: defineSigil({
         name: 'Full of Oil',
-        description: 'When this card perishes, except by sacrifice or hammer, adjacent and opposing cards gain {0} [health|Health].',
+        description: 'When this card perishes by combat, the adjacent and opposing cards gain {0} [health|health].',
         params: ['number'],
         runAs: 'played',
         preSettleRead: {
@@ -365,7 +365,7 @@ export const rescryptedSigils = {
     }),
     giftBearer: defineSigil({
         name: 'Gift Bearer',
-        description: 'When this card perishes, its owner draws a card.',
+        description: 'When this card perishes, draw 1 card from your deck.',
         runAs: 'played',
         preSettleRead: {
             perish() {
@@ -375,7 +375,7 @@ export const rescryptedSigils = {
     }),
     scavenger: defineSigil({
         name: 'Scavenger',
-        description: 'When an opposing card perishes, the owner gains a [bones|Bone].',
+        description: 'While this card is on the field, when an opposing card perishes, you gain a [bones|bone].',
         runAt: 'field',
         postSettle: {
             perish(event) {
@@ -385,15 +385,15 @@ export const rescryptedSigils = {
     }),
     heartyOffering: defineSigil({
         name: 'Hearty Offering',
-        description: 'When sacrificed, this card counts as as much [blood|Blood] as it has [health|Health].',
+        description: 'This card is worth [blood|Blood] equal to its [health|health] when this card is sacrificed.',
     }),
     ironGut: defineSigil({
         name: 'Iron Gut',
-        description: 'Cards that can\'t be sacrificed still can be to play this card.',
+        description: 'You may sacrifice unsacrificeable cards to pay for this card.',
     }),
     activatedSacrificeGems: defineSigil({
         name: 'Prismatic Sacrifice',
-        description: '[activate|Activate]: Sacrifice this card to have one of each [mox|Gem] until your next turn.',
+        description: '[activate|Activate]: Sacrifice this card to provide one of each [mox|gem] until your next draw step.',
         runAs: 'played',
         canActivate: () => true,
         preSettleRead: {
@@ -405,7 +405,7 @@ export const rescryptedSigils = {
     }),
     activatedSacrificeHealth: defineSigil({
         name: 'Fortify',
-        description: '[activate|Activate]: Sacrifice this card to give another card {0} [health|Health].',
+        description: '[activate|Activate]: Sacrifice this card to give 1 other card {0} additional [health|health].',
         prompt: 'Choose a card to fortify',
         params: ['number'],
         runAs: 'played',
@@ -430,7 +430,7 @@ export const rescryptedSigils = {
 
     broodParasite: defineSigil({
         name: 'Brood Parasite',
-        description: 'When this card is played, a(n) {0} is created in the opposing space if it\'s empty.',
+        description: 'When this card is played, a(n) {0} is created in the opposing space.',
         params: ['print'],
         runAs: 'played',
         postSettle: {
@@ -439,17 +439,17 @@ export const rescryptedSigils = {
             },
         },
     }),
-    droneHive: drawWhenDamaged('Drone Hive'),
+    droneHive: drawWhenDamaged('Drone Hive', 'When this card is damaged, a(n) {0} is created in your hand.'),
 
-    spinewalker: strafeShedding('Spinewalker'),
-    leapLeaver: strafeShedding('L33p L3av3r'),
+    spinewalker: strafeShedding('Spinewalker', 'During your end step, this card moves to an adjacent empty lane and leaves a(n) {0} in its previous space.'),
+    leapLeaver: strafeShedding('L33p L3av3r', 'During your end step, this card moves to an adjacent empty lane and leaves a(n) {0} in its previous space.'),
     rooted: defineSigil({
         name: 'Rooted',
-        description: 'This card can\'t be moved from its space.',
+        description: 'This card cannot be moved from the space it is played in except by perishing.',
     }),
     hopper: defineSigil({
         name: 'Hopper',
-        description: 'At the end of the owner\'s turn, this card moves to an empty space of their choice on their side.',
+        description: 'During your end step, this card moves to any empty space of your choice on your side of the field.',
         prompt: 'Choose a space to move to',
         runAt: 'field',
         requests: {
@@ -467,7 +467,7 @@ export const rescryptedSigils = {
     }),
     rampager: defineSigil({
         name: 'Rampager',
-        description: 'At the end of the owner\'s turn, this card moves in the sigil\'s direction, trading places with any card in the way.',
+        description: 'During your end step, this card moves to an adjacent lane, swapping places with the card in that lane if possible.',
         runAfter: ['strafe', 'strafePush', 'skeletonStrafe', 'squirrelStrafe', 'spinewalker', 'leapLeaver'],
         runAt: 'field',
         postSettle: {
@@ -489,7 +489,7 @@ export const rescryptedSigils = {
     }),
     clinger: defineSigil({
         name: 'Clinger',
-        description: 'When another card is played on the owner\'s side, this card moves as close to it as it can.',
+        description: 'When a card is played on your side of the field, this card moves through adjacent spaces as close to it as possible.',
         runAt: 'field',
         postSettle: {
             play(event) {
@@ -505,7 +505,7 @@ export const rescryptedSigils = {
 
     pinch: defineSigil({
         name: 'Pinch',
-        description: 'When this card is played, every card on the board moves to the opposing space. Cards that oppose each other trade places.',
+        description: 'When this card is played, move all cards on the field to the same space on the opposing side of the field.',
         runAs: 'played',
         postSettle: {
             play(event) {
@@ -522,21 +522,21 @@ export const rescryptedSigils = {
     }),
     purist: defineSigil({
         name: 'Purist',
-        description: 'Any card that opposes this card loses its sigils for good.',
+        description: 'The card opposing this card has its sigils removed until after it is discarded.',
         runAt: 'field',
         postSettle: { play: stripOpposing, move: stripOpposing, push: stripOpposing, transform: stripOpposing, newSigil: stripOpposing },
     }),
     plotArmor: defineSigil({
         name: 'Plot Armor',
-        description: 'While this card is on the board, damage that would cost its owner a life is negated.',
+        description: 'While this card is on the field, its owner cannot lose the game. Instead, negate lethal damage.',
     }),
     gemSkeptic: defineSigil({
         name: 'Gem Skeptic',
-        description: 'While this card is on the board, its owner can\'t play other [tribe:mox|Mox] cards.',
+        description: 'While this card is on the field, you cannot play any other [tribe:mox|Gem] providing cards.',
     }),
     gemGuardian: defineSigil({
         name: 'Gem Guardian',
-        description: 'If a card would strike a [tribe:mox|Mox] card on the owner\'s side, it does not.',
+        description: 'While this card is on the field, any attacks targeting [tribe:mox|Gem] cards on your side of the field are negated.',
         runAfter: ['airborne', 'mightyLeap'],
         runAt: 'field',
         preSettleWrite: {
@@ -547,7 +547,7 @@ export const rescryptedSigils = {
     }),
     gemscavator: defineSigil({
         name: 'Gemscavator',
-        description: 'When a [tribe:mox|Mox] card on the owner\'s side would be struck, this card trades places with it and is struck instead.',
+        description: 'When a [tribe:mox|Gem] card would be struck, this card swaps positions with it to receive the strike instead.',
         runAfter: ['airborne', 'mightyLeap', 'gemGuardian'],
         runAt: 'field',
         preSettleWrite: {
@@ -562,7 +562,7 @@ export const rescryptedSigils = {
     }),
     ruinEater: defineSigil({
         name: 'Ruin Eater',
-        description: 'When a [tribe:mox|Mox] card on the owner\'s side perishes, except by sacrifice or hammer, a(n) {0} replaces it.',
+        description: 'While this card is on the field, when a friendly [tribe:mox|Gem] card perishes by combat, a(n) {0} is created in its former space.',
         params: ['print'],
         runAt: 'field',
         preSettleRead: {
@@ -575,16 +575,16 @@ export const rescryptedSigils = {
     }),
     rockCandy: defineSigil({
         name: 'Rock Candy',
-        description: 'While this card is on the board, its owner can sacrifice [tribe:mox|Mox] cards. They count as 1 [blood|Blood] for each [mox|Gem] they provide.',
+        description: 'While this card is on the field, you may sacrifice [tribe:mox|Gem] cards for [blood|blood] equal to the [mox|gems] that they provide.',
     }),
 
     surveillance: defineSigil({
         name: 'Surveillance',
-        description: 'The opponent\'s hand is visible to the owner.',
+        description: 'While this card is on the field, your opponent must show you their hand at all times.',
     }),
     haunter: defineSigil({
         name: 'Haunter',
-        description: 'When this card perishes, the next card in its space gains its other sigils.',
+        description: 'The next card to occupy this space after this card perishes gains this card\'s other sigils.',
         runAs: 'played',
         preSettleRead: {
             perish(event) {
@@ -595,7 +595,7 @@ export const rescryptedSigils = {
     }),
     activatedTrade: defineSigil({
         name: 'Bad Deal',
-        description: '[activate|Activate]: If you have a blue [mox|Gem], trade a [tribe:mox|Mox] in your hand for another from your deck.',
+        description: '[activate|Activate]: If you have a blue [mox|gem], shuffle a [tribe:mox|Mox] card of your choice from your hand back into your deck, then draw a random other Common [tribe:mox|Mox] card from your deck.',
         prompt: 'Choose a Mox in your hand to trade',
         runAs: 'played',
         canActivate: (fight, [side]) => (getGems(fight, side) & MoxType.Blue) !== 0 && getHeldMoxes(fight, side).length > 0,
