@@ -95,6 +95,7 @@ export const Board = memo(function Board() {
     };
     const pickOverlay = (side: FightSide) => {
         if (!pick?.targets.some(target => target[0] === side)) return null;
+        const overlay = asker?.sigil ?? 'sniper';
         return <div className={styles.targets}>
             {field[side].map((_, lane) => {
                 const idx = pick.targets.findIndex(target => target[0] === side && target[1] === lane);
@@ -103,8 +104,8 @@ export const Board = memo(function Board() {
                     className={classNames(styles.slot, cursors.clickable, { [styles.notTarget]: idx < 0 })}
                     onClick={() => onPick(idx)}
                 >
-                    <Sprite className={styles.target} sheet={Spritesheets.cards} name={pick.overlay} />
-                    {pick.overlay === 'target' && <Sprite className={styles.targetHover} sheet={Spritesheets.cards} name="targetHover" />}
+                    <Sprite className={styles.target} sheet={Spritesheets.pickOverlays} name={overlay} />
+                    <Sprite className={styles.targetHover} sheet={Spritesheets.pickOverlays} name={`${overlay}Hover`} />
                 </div>;
             })}
         </div>;

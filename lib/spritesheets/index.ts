@@ -1,5 +1,6 @@
 import { CardSprites } from './cards';
 import { CardMarkSprites } from './cardMarks';
+import { PickOverlaySprites } from './pickOverlays';
 import { PortraitSprites } from './portraits';
 import { SigilSprites } from './sigils';
 import { ActivatedSigilSprites } from './activatedSigils';
@@ -25,6 +26,7 @@ export const Spritesheets = {
     buttonSigils: ActivatedSigilSprites,
     cards: CardSprites,
     cardMarks: CardMarkSprites,
+    pickOverlays: PickOverlaySprites,
     costs: CostSprites,
     chars: CharSprites,
     borderChars: BorderCharSprites,

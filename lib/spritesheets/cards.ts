@@ -32,9 +32,6 @@ export const CardSprites: Spritesheet = {
         conduitRight: [2, 4],
 
         sac: [0, 2],
-        target: [1, 3],
-        targetHover: [2, 3],
-        shade: [3, 3],
         slot: [3, 2],
     },
 };

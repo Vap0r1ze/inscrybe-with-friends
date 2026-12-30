@@ -6,6 +6,7 @@ import { rescryptedSigils } from '@/lib/defs/sigils/rescrypted';
 import { traits } from '@/lib/defs/traits';
 import { FieldPos } from '@/lib/engine/Card';
 import { DeckCards } from '@/lib/engine/Deck';
+import { PickOverlaySprites } from '@/lib/spritesheets/pickOverlays';
 import { Event, settleEvent } from '@/lib/engine/Events';
 import { FIGHT_SIDES, Fight, FightSide, createFight, translateFight } from '@/lib/engine/Fight';
 import { createFightHost, createTick, upgradeHost } from '@/lib/engine/Host';
@@ -32,6 +33,11 @@ const targets = (s: Scenario) => {
     return req?.type === 'pick' ? req.targets : null;
 };
 const pick = (s: Scenario, target: FieldPos) => {
+    const { sigil, req } = s.host.waitingFor!;
+    if (req.type === 'pick') {
+        expect(PickOverlaySprites.sprites).toHaveProperty(sigil);
+        expect(PickOverlaySprites.sprites).toHaveProperty(`${sigil}Hover`);
+    }
     const idx = targets(s)!.findIndex(([side, lane]) => side === target[0] && lane === target[1]);
     return s.respond(s.host.waitingFor!.side, { type: 'pick', idx });
 };
