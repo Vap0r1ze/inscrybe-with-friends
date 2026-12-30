@@ -1,7 +1,7 @@
 import styles from './[code].module.css';
 import { PageTitle } from '@/components/SiteHead';
 import { Button } from '@/components/inputs/Button';
-import { DeckPicker, DeckProblems } from '@/components/play/DeckPicker';
+import { AcceptGame } from '@/components/play/AcceptGame';
 import { ChangedSettings } from '@/components/play/GameSettings';
 import { Avatar } from '@/components/ui/Avatar';
 import { Box } from '@/components/ui/Box';
@@ -13,7 +13,6 @@ import { formatDuration } from '@/lib/utils';
 import { useMediaQuery } from '@mantine/hooks';
 import { useRouter } from 'next/router';
 import { useEffect, useState } from 'react';
-import { useDeckPick } from '@/hooks/useDeckPick';
 import { useMusic } from '@/hooks/useMusic';
 import { useSignIn } from '@/hooks/useSignIn';
 import { getChallengePreview } from '@/server/challenge-preview';
@@ -157,29 +156,11 @@ function Accept({ code, from, me, ruleset, settings, onWatch }: {
     settings: GameSettings;
     onWatch: () => void;
 }) {
-    const router = useRouter();
-    const decks = useDeckPick(ruleset, void 0, settings.deckRestrictions);
-    const { deckId, problems } = decks;
-
-    const accept = trpc.challenges.accept.useMutation({
-        onSuccess: ({ gameId }) => router.push(`/play/game/${gameId}`),
-    });
-
     return <Box className={styles.panel}>
         <Text size={16}>{from.name} challenges you!</Text>
         <Versus left={from} right={me} />
-        <ChangedSettings settings={settings} ruleset={ruleset} />
-        <Text size={12}>Your deck</Text>
-        <DeckPicker decks={decks} filtered />
-        <DeckProblems problems={problems} />
-        <Button
-            className={styles.primary}
-            onClick={() => deckId && accept.mutate({ code, deckId })}
-            disabled={!deckId || !!problems.length || accept.isPending}
-        >
-            <Text size={12}>Accept</Text>
-        </Button>
-        <Button className={styles.wide} onClick={onWatch}><Text size={12}>Just Watch</Text></Button>
-        {accept.error && <Text size={12} className={styles.error}>{accept.error.message}</Text>}
+        <AcceptGame code={code} ruleset={ruleset} settings={settings} label="Accept" buttonClass={styles.primary} errorClass={styles.error}>
+            <Button className={styles.wide} onClick={onWatch}><Text size={12}>Just Watch</Text></Button>
+        </AcceptGame>
     </Box>;
 }

@@ -1,5 +1,5 @@
 import { FieldPos } from '../engine/Card';
-import { getCircuit } from '../engine/field';
+import { getCircuit, isMoxCard } from '../engine/field';
 import { Fight } from '../engine/Fight';
 import { positions } from '../engine/utils';
 import { rulesets } from './prints';
@@ -37,7 +37,7 @@ const BUFFS = {
             const targetCard = fight.field[targetSide][targetLane];
             if (targetSide !== source[0]) return null;
             const targetPrint = targetCard ? prints[targetCard.print] : null;
-            if (targetPrint?.tribes?.includes('mox')) return { power: 1 };
+            if (targetPrint && isMoxCard(targetPrint)) return { power: 1 };
             return null;
         },
     },

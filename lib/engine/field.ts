@@ -2,6 +2,7 @@ import { rulesets } from '../defs/prints';
 import type { Card, CardPrint } from './Card';
 import type { Fight, FightSide } from './Fight';
 import { MoxType } from './constants';
+import { oppositeSide } from './utils';
 
 // Kept apart from Card.ts so sigil definitions can use these without a circular import
 // (Card.ts imports defs/sigils, which would import Card.ts back).
@@ -31,7 +32,7 @@ export function getHeldMoxes(fight: Fight, side: FightSide): number[] {
 }
 
 export function getRadiation(field: Fight['field'], side: FightSide, lane: number): number {
-    const across = side === 'player' ? 'opposing' : 'player';
+    const across = oppositeSide(side);
     const sources = [field[side][lane - 1], field[side][lane + 1], field[across][lane]];
     return sources.reduce((sum, card) => sum + (card?.state.sigils.filter(sigil => sigil === 'radiotherapy').length ?? 0), 0);
 }

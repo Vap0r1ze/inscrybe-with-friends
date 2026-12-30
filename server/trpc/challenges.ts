@@ -5,7 +5,7 @@ import { randomCode } from '../codes';
 import { prisma } from '../db';
 import { Challenge, kv } from '../kv';
 import { logger } from '../logger';
-import { assertPlayable, findDeck, getDeckSettings } from '../decks';
+import { assertPlayable, findDeck, findPlayableDeck } from '../decks';
 import { startBotGame } from '../bots';
 import { cancelChallenge } from '../challenges';
 import { createGame, getGameSettings } from '../games';
@@ -64,10 +64,7 @@ export const challengesRouter = router({
             if (open.length >= MAX_OPEN)
                 throw new TRPCError({ code: 'FORBIDDEN', message: `You can only have ${MAX_OPEN} open challenges` });
 
-            const deck = await findDeck(userId, input.deckId);
-            if (!deck) throw new TRPCError({ code: 'BAD_REQUEST', message: 'Pick one of your saved decks' });
-            const settings = input.settings ?? getDeckSettings(deck);
-            assertPlayable(deck, 'Your', settings);
+            const { deck, settings } = await findPlayableDeck(userId, input.deckId, input.settings);
 
             const challenge: Challenge = {
                 code: await newCode(),

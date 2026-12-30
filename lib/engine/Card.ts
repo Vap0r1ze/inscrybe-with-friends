@@ -4,7 +4,7 @@ import { RulesetSigilParams, Sigil, SigilParamMap, sigilInfos } from '../defs/si
 import { Buff, buffs } from '../defs/buffs';
 import { entries } from '../utils';
 import { MoxType } from './constants';
-import { getMoxes } from './field';
+import { getMoxes, isMoxCard } from './field';
 import type { Trait, TraitParamMap } from '../defs/traits';
 import type { GameSettings } from '../gameSettings';
 import type { BattleTheme } from '../spritesheets/battle';
@@ -206,7 +206,7 @@ export function getBasePower(prints: Record<string, CardPrint>, fight: Fight<'pl
         const antCount = fight.field[side].filter(card => card ? prints[card.print].tribes?.includes('ant') : false).length;
         power += Math.min(2, antCount);
     } else if (card.state.power === 'moxCards') {
-        power += fight.field[side].filter(card => card && prints[card.print].tribes?.includes('mox')).length;
+        power += fight.field[side].filter(card => card && isMoxCard(prints[card.print])).length;
     } else if (card.state.power === 'hand') {
         power += fight.players[side].handSize;
     } else if (card.state.power === 'bells') {

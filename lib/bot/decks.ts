@@ -8,6 +8,8 @@ import cardRatings from './card-ratings.json';
 import { FUEL_AMOUNTS, getFuelPools } from './fuel';
 import fuelRatings from './fuel-ratings.json';
 import { Rand, pickOne } from './guess';
+import { getDraftNoise } from './levels';
+import type { BotSettings } from './search';
 
 /** The kinds of deck a bot can play. */
 export const DECK_THEMES = ['blood', 'bone', 'energy', 'mox'] as const;
@@ -228,6 +230,11 @@ export function draftDeck(ruleset: RulesetId, themes: readonly DeckTheme[], nois
         : mixes.map(({ theme, mix }) => draftFuelAmount(ruleset, [theme], mix, noise, rand, fuelRatings));
     const amount = pickAmount(ruleset, deckMix, amounts);
     return buildDeck(ruleset, picked, amount, () => offers.shift());
+}
+
+export function draftDeckFor(settings: BotSettings, ruleset: RulesetId, themes: readonly DeckTheme[], rand: Rand): DeckCards {
+    const noise = getDraftNoise(settings);
+    return noise == null ? randomDeck(ruleset, themes, rand) : draftDeck(ruleset, themes, noise, rand);
 }
 
 /** The first bot's deck, made by hand: cheap creatures early, then hard hitters once its energy has grown. */

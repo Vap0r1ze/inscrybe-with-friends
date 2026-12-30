@@ -3,6 +3,7 @@ import type { RulesetId } from '../defs/prints';
 import type { Sigil } from '../defs/sigils';
 import { fromEntries } from '../utils';
 import { ActionReq, Asker, flipAsker, flipReq, hideReq } from './Actions';
+import { oppositeSide } from './utils';
 import { DECK_TYPES, DeckType, DeckCards, ShuffledDecks } from './Deck';
 
 export enum FightFeatures {
@@ -114,7 +115,7 @@ export const hideUids = (cards: readonly Card[]): Card[] => cards.map(({ print, 
  */
 export function translateFight<Side extends FightSide>(hostFight: Fight<FightSide>, side: Side, hostDecks?: Record<FightSide, ShuffledDecks>, hideOwn = false): Fight<'player'> {
     const { opts, points, turn, waitingFor, field, haunted, watched, players, mustPlay, hands, decks } = hostFight;
-    const opposingSide = side === 'player' ? 'opposing' : 'player';
+    const opposingSide = oppositeSide(side);
     const hidesReq = hideOwn || waitingFor?.side !== side;
     const req = waitingFor && (side === 'player' ? waitingFor.req : flipReq(waitingFor.req));
     const deckSizes = hostDecks

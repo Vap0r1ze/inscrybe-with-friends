@@ -4,7 +4,7 @@ import { TRPCError } from '@trpc/server';
 import { protectedProcedure, router } from '.';
 import { getBotDecks, startBotGame, startBotTurn } from '../bots';
 import { prisma } from '../db';
-import { assertPlayable, findDeck, getDeckSettings } from '../decks';
+import { findPlayableDeck } from '../decks';
 import { kv } from '../kv';
 import { logger } from '../logger';
 import { zGameSettings } from '@/lib/gameSettings';
@@ -37,10 +37,7 @@ export const botRouter = router({
         }))
         .mutation(async ({ ctx, input }) => {
             const userId = ctx.session.user.id;
-            const deck = await findDeck(userId, input.deckId);
-            if (!deck) throw new TRPCError({ code: 'BAD_REQUEST', message: 'Pick one of your saved decks' });
-            const settings = input.settings ?? getDeckSettings(deck);
-            assertPlayable(deck, 'Your', settings);
+            const { deck, settings } = await findPlayableDeck(userId, input.deckId, input.settings);
             try {
                 const gameId = await startBotGame(input.botId, userId, deck, settings);
                 await kv.setLastDeck(userId, deck.id);

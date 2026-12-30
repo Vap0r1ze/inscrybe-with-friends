@@ -6,8 +6,8 @@ import { prisma } from '../db';
 import { saveAvatar } from '../avatar';
 import { shareDeck } from '../decks';
 import { isUploadedAvatar } from '@/lib/avatars';
-import { DECK_THEMES, canMixThemes, draftDeck, randomDeck } from '@/lib/bot/decks';
-import { getDraftNoise, getLevel } from '@/lib/bot/levels';
+import { DECK_THEMES, canMixThemes, draftDeckFor } from '@/lib/bot/decks';
+import { getLevel } from '@/lib/bot/levels';
 import { Mix, getMixName, parseMixPlan, planRedraft } from '@/lib/bot/mixes';
 import type { BotSettings } from '@/lib/bot/search';
 import { zBotSettings } from '@/lib/bot/settings';
@@ -35,11 +35,7 @@ function getDeckThemes(name: string) {
 
 /** Picks cards the way a bot of this level drafts them. */
 function draftCards({ settings }: { settings: BotSettings }, ruleset: RulesetId, themes: Mix) {
-    const noise = getDraftNoise(settings);
-    const cards = noise == null
-        ? randomDeck(ruleset, themes, Math.random)
-        : draftDeck(ruleset, themes, noise, Math.random);
-    return { ruleset, cards };
+    return { ruleset, cards: draftDeckFor(settings, ruleset, themes, Math.random) };
 }
 
 export const adminBotRouter = router({

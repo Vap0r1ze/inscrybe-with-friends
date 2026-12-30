@@ -2,13 +2,11 @@ import styles from './[gameId].module.css';
 import { useRouter } from 'next/router';
 import { trpc } from '@/lib/trpc';
 import { useEffect, useMemo, useState } from 'react';
-import { useDeckPick } from '@/hooks/useDeckPick';
 import { useGameStore } from '@/hooks/useGameStore';
 import { useMusic } from '@/hooks/useMusic';
 import { isCatchingUp, useClientStore } from '@/hooks/useClientStore';
 import { FIGHT_SIDES, createFight, getMover } from '@/lib/engine/Fight';
 import { clone, formatLongDuration } from '@/lib/utils';
-import type { GameSettings } from '@/lib/gameSettings';
 import { isDeletedPlayer } from '@/lib/deletedPlayers';
 import { CLAIM_AFTER, CLAIM_WARNING } from '@/lib/constants';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
@@ -19,8 +17,7 @@ import type { NumberedPacket, RematchMessage } from '@/server/pusher';
 import { PageTitle } from '@/components/SiteHead';
 import { Client } from '@/components/client/Client';
 import { Button } from '@/components/inputs/Button';
-import { DeckPicker, DeckProblems } from '@/components/play/DeckPicker';
-import { ChangedSettings } from '@/components/play/GameSettings';
+import { AcceptGame } from '@/components/play/AcceptGame';
 import { Box } from '@/components/ui/Box';
 
 /** Milliseconds the final board stays up before the result covers it. */
@@ -268,35 +265,19 @@ function ResultPanel({ gameId, message, players, side, onBack }: {
         </>}
         {isPlayer && offer && offer.fromId !== myId && <>
             <Text size={12}>{them?.name ?? 'They'} want{them ? 's' : ''} a rematch. {nextFirst?.id === myId ? 'You go' : `${nextFirst?.name ?? 'They'} goes`} first this time.</Text>
-            <AcceptRematch code={offer.code} ruleset={offer.ruleset} settings={offer.settings} lastDeckId={rematch.data?.yourDeckId} />
+            <AcceptGame
+                code={offer.code}
+                ruleset={offer.ruleset}
+                settings={offer.settings}
+                lastDeckId={rematch.data?.yourDeckId}
+                label="Accept Rematch"
+                buttonClass={styles.primary}
+                errorClass={styles.error}
+            />
         </>}
         {!isPlayer && <Text size={12}>If they play again, you&apos;ll follow them to the next game.</Text>}
         <Button className={styles.button} onClick={() => router.push(`/play/replay/${gameId}`)}><Text size={12}>Watch Replay</Text></Button>
         <Button className={styles.button} onClick={onBack}><Text size={12}>{signedOut ? 'Sign In to Play' : 'Back to Play'}</Text></Button>
         {error && <Text size={12} className={styles.error}>{error.message}</Text>}
     </Box>;
-}
-
-function AcceptRematch({ code, ruleset, settings, lastDeckId }: { code: string; ruleset?: string; settings: GameSettings; lastDeckId?: string | null }) {
-    const router = useRouter();
-    const decks = useDeckPick(ruleset, lastDeckId, settings.deckRestrictions);
-    const { deckId, problems } = decks;
-    const accept = trpc.challenges.accept.useMutation({
-        onSuccess: ({ gameId }) => router.push(`/play/game/${gameId}`),
-    });
-
-    return <>
-        <ChangedSettings settings={settings} ruleset={ruleset} />
-        <Text size={12}>Your deck</Text>
-        <DeckPicker decks={decks} filtered />
-        <DeckProblems problems={problems} />
-        <Button
-            className={styles.primary}
-            onClick={() => deckId && accept.mutate({ code, deckId })}
-            disabled={!deckId || !!problems.length || accept.isPending}
-        >
-            <Text size={12}>Accept Rematch</Text>
-        </Button>
-        {accept.error && <Text size={12} className={styles.error}>{accept.error.message}</Text>}
-    </>;
 }

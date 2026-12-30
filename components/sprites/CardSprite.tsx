@@ -1,6 +1,6 @@
 import styles from './Card.module.css';
 import classNames from 'classnames';
-import { memo, useContext } from 'react';
+import { CSSProperties, memo, useContext } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { CardPrint, CardState, FieldPos, getCardPower, getMaxHealth, getSigilParams } from '@/lib/engine/Card';
 import { CircuitSlot, getCircuit } from '@/lib/engine/field';
@@ -97,6 +97,19 @@ export const CardSprite = memo(function CardSprite({
         [styles.isDynamicStat]: isDynamicPower,
     });
 
+    const renderSigil = (shown: ShownSigil, key: number, style?: CSSProperties) => {
+        const { sigil, added } = shown;
+        const Icon = added ? SigilStamp : SigilIcon;
+        return <RulebookSpot key={key} className={classNames(styles.sigil, {
+            [styles.backward]: state?.backward && horizonalSigils.includes(sigil),
+            [styles.upsideDown]: isOpposing && verticalSigils.includes(sigil),
+        })} style={style} tag={getSigilTag(sigil, portrait, print)}>
+            <div className={changeClass(shown)}>
+                <Icon sigil={sigil} params={paramsOf(sigil)} onActivate={onActivate} />
+            </div>
+        </RulebookSpot>;
+    };
+
     return <div className={classNames(styles.card, className)} onContextMenu={e => e.preventDefault()}>
         <div className={classNames({
             [styles.content]: true,
@@ -129,30 +142,14 @@ export const CardSprite = memo(function CardSprite({
                 </div>}
                 {rowSigils.length === 0 && <RulebookSpot className={styles.noSigils} tag={`print:${portrait}`} />}
                 <div className={styles.sigils}>
-                    {rowSigils.map(({ sigil, added }, i) => <RulebookSpot key={i} className={classNames(styles.sigil, {
-                        [styles.backward]: state?.backward && horizonalSigils.includes(sigil),
-                        [styles.upsideDown]: isOpposing && verticalSigils.includes(sigil),
-                    })} style={{
+                    {rowSigils.map((shown, i) => renderSigil(shown, i, {
                         marginLeft: `${(rowSigils.length % 2) ? 0 : 1}em`,
                         // Keeps an odd row on whole game pixels in the even card
                         marginRight: `${(rowSigils.length % 2) && i === rowSigils.length - 1 ? 1 : 0}em`,
-                    }} tag={getSigilTag(sigil, portrait, print)}>
-                        <div className={changeClass(rowSigils[i])}>
-                            {added
-                                ? <SigilStamp sigil={sigil} params={paramsOf(sigil)} onActivate={onActivate} />
-                                : <SigilIcon sigil={sigil} params={paramsOf(sigil)} onActivate={onActivate} />}
-                        </div>
-                    </RulebookSpot>)}
+                    }))}
                 </div>
                 {stampedSigils.length > 0 && <div className={styles.stamps}>
-                    {stampedSigils.map(({ sigil }, i) => <RulebookSpot key={i} className={classNames(styles.sigil, {
-                        [styles.backward]: state?.backward && horizonalSigils.includes(sigil),
-                        [styles.upsideDown]: isOpposing && verticalSigils.includes(sigil),
-                    })} tag={getSigilTag(sigil, portrait, print)}>
-                        <div className={changeClass(stampedSigils[i])}>
-                            <SigilStamp sigil={sigil} params={paramsOf(sigil)} onActivate={onActivate} />
-                        </div>
-                    </RulebookSpot>)}
+                    {stampedSigils.map((shown, i) => renderSigil(shown, i))}
                 </div>}
                 {!noCost && print.cost && <div className={styles.cost}>
                     <CostSprite cost={print.cost} />

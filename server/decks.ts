@@ -44,3 +44,11 @@ export function assertPlayable(deck: { ruleset: string, cards: DeckCards }, whos
         message: whose === 'Your' ? `Your deck isn't valid: ${problem.message}` : 'Their deck isn\'t valid anymore',
     });
 }
+
+export async function findPlayableDeck(ownerId: string, deckId: string, picked?: GameSettings) {
+    const deck = await findDeck(ownerId, deckId);
+    if (!deck) throw new TRPCError({ code: 'BAD_REQUEST', message: 'Pick one of your saved decks' });
+    const settings = picked ?? getDeckSettings(deck);
+    assertPlayable(deck, 'Your', settings);
+    return { deck, settings };
+}

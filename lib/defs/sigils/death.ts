@@ -1,3 +1,4 @@
+import { isMoxCard } from '../../engine/field';
 import { positions } from '../../engine/utils';
 import { CardContext, ReaderCardContext } from '../../engine/Effects';
 import type { FieldPos } from '../../engine/Card';
@@ -7,7 +8,7 @@ import { defineSigil } from './define';
 
 function perishWithoutMox(ctx: ReaderCardContext) {
     const [side] = ctx.fieldPos;
-    const hasMox = ctx.tick.fight.field[side].some(card => card && ctx.prints[card.print].tribes?.includes('mox'));
+    const hasMox = ctx.tick.fight.field[side].some(card => card && isMoxCard(ctx.prints[card.print]));
     if (!hasMox) ctx.createEvent('perish', { pos: ctx.fieldPos, cause: 'attack' });
 }
 

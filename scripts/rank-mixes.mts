@@ -1,10 +1,9 @@
 import lodash from 'lodash';
 import { seedRandom } from '../lib/seedRandom';
-import { draftDeck, randomDeck } from '../lib/bot/decks';
-import { Rand } from '../lib/bot/guess';
-import { BOT_LEVELS, BotLevel, getDraftNoise } from '../lib/bot/levels';
+import { draftDeckFor } from '../lib/bot/decks';
+import { BOT_LEVELS, BotLevel } from '../lib/bot/levels';
 import { Player, playMatch } from '../lib/bot/match';
-import { ALL_MIXES, LEVELS, LevelMixes, MIXES_PER_LEVEL, Mix, MixPlan, encodeMixPlan, getMixName, getMixes } from '../lib/bot/mixes';
+import { ALL_MIXES, LEVELS, LevelMixes, MIXES_PER_LEVEL, MixPlan, encodeMixPlan, getMixName, getMixes } from '../lib/bot/mixes';
 import { chooseMove } from '../lib/bot/search';
 import { RULESET_IDS, RulesetId, isRulesetId, rulesets } from '../lib/defs/prints';
 import { fromEntries, upperFirst } from '../lib/utils';
@@ -24,11 +23,6 @@ const MAX_GAMES = Number(args[0] ?? 40);
 
 interface Task { ruleset: RulesetId; level: BotLevel; a: number; b: number; game: number }
 
-const makeDeck = (ruleset: RulesetId, level: BotLevel, mix: Mix, rand: Rand) => {
-    const noise = getDraftNoise(BOT_LEVELS[level]);
-    return noise == null ? randomDeck(ruleset, mix, rand) : draftDeck(ruleset, mix, noise, rand);
-};
-
 const getPlayer = (level: BotLevel): Player => (view, rand) => {
     const settings = BOT_LEVELS[level];
     const isDraw = view.fight.turn.phase === 'draw';
@@ -38,7 +32,7 @@ const getPlayer = (level: BotLevel): Player => (view, rand) => {
 const playAll = await inParallel(async ({ ruleset, level, a, b, game }: Task): Promise<number> => {
     const seed = `mixes:${ruleset}:${level}:${a}:${b}:${game}`;
     const rand = seedRandom(`${seed}:decks`);
-    const [first, second] = [a, b].map(i => makeDeck(ruleset, level, ALL_MIXES[i], rand));
+    const [first, second] = [a, b].map(i => draftDeckFor(BOT_LEVELS[level], ruleset, ALL_MIXES[i], rand));
     const seat = game % 2 ? 'opposing' : 'player';
     const decks = seat === 'player' ? { player: first, opposing: second } : { player: second, opposing: first };
     const player = getPlayer(level);

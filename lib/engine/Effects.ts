@@ -5,7 +5,7 @@ import { FIGHT_SIDES, Fight, FightFeatures, FightSide } from './Fight';
 import { FightTick } from './Tick';
 import { Sigil, SigilPos, sigils } from '../defs/sigils';
 import { traits } from '../defs/traits';
-import { positions } from './utils';
+import { oppositeSide, positions } from './utils';
 import { rollRandom } from './random';
 import { ErrorType, FightError } from './Errors';
 import { rulesets } from '../defs/prints';
@@ -381,7 +381,7 @@ export const defaultEffects: {
             if (event.phase === 'pre-turn') {
                 const { side } = this.fight.turn;
                 const [energy, totalEnergy] = this.fight.players[side].energy;
-                const opposing = side === 'player' ? 'opposing' : 'player';
+                const opposing = oppositeSide(side);
                 const starving = this.fight.opts.features.includes(FightFeatures.Starvation) && !hasCardsInDecks(this, opposing);
                 const { prints } = rulesets[this.fight.opts.ruleset];
                 const skipsDraw = totalEnergy === 0 && side === 'opposing' && this.fight.opts.features.includes(FightFeatures.NoSecondDraw);

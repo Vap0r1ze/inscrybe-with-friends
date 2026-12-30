@@ -33,6 +33,12 @@ function toGameEntry(gamePlayer: GamePlayerWithGame, userId: string) {
     };
 }
 
+async function getGamePlayer(gameId: string, userId: string) {
+    const player = await prisma.gamePlayer.findFirst({ where: { gameId, userId } });
+    if (!player) throw new TRPCError({ code: 'FORBIDDEN', message: 'You are not a player in this game' });
+    return player;
+}
+
 /** Games from before replays didn't save how they started, so work it out from the decks played. */
 async function guessStart(players: { side: string; deckId: string | null }[], packets: Event[][]): Promise<GameStart> {
     const deckIds = players.map(p => p.deckId).filter(id => id != null);
@@ -264,8 +270,7 @@ export const gameRouter = router({
         }))
         .mutation(async ({ ctx, input }) => {
             const { user } = ctx.session;
-            const me = await prisma.gamePlayer.findFirst({ where: { gameId: input.gameId, userId: user.id } });
-            if (!me) throw new TRPCError({ code: 'FORBIDDEN', message: 'You are not a player in this game' });
+            const me = await getGamePlayer(input.gameId, user.id);
 
             await withGameLock(input.gameId, async () => {
                 const game = await prisma.game.findFirst({ where: { id: input.gameId }, include: { players: { include: { user: publicUser } } } });
@@ -288,8 +293,7 @@ export const gameRouter = router({
         }))
         .mutation(async ({ ctx, input }) => {
             const { user } = ctx.session;
-            const me = await prisma.gamePlayer.findFirst({ where: { gameId: input.gameId, userId: user.id } });
-            if (!me) throw new TRPCError({ code: 'FORBIDDEN', message: 'You are not a player in this game' });
+            await getGamePlayer(input.gameId, user.id);
 
             const forfeited = await forfeitGame(input.gameId, user).finally(() => logger.flush());
             if (!forfeited) throw new TRPCError({ code: 'BAD_REQUEST', message: 'This game is already over' });
