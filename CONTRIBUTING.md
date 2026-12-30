@@ -29,7 +29,7 @@ Base your work on the `dev` branch, and open your pull request against `dev`, no
 
 Before sending changes, run `pnpm lint`, `pnpm typecheck` and `pnpm test`.
 
-If you changed cards, sigils or how bots think, also run `pnpm bots:train` and commit the new `lib/bot/card-ratings.json`. Bots use those ratings to draft their decks, and a test fails if a card is missing one. It plays thousands of games, so it takes several minutes. If only a card or two changed, name them to rate just those in under a minute, like `pnpm bots:train blackGoat`.
+If you changed cards, sigils or how bots think, also run `pnpm bots:train` and commit the new `lib/bot/card-ratings.json` and `lib/bot/fuel-ratings.json`. Bots use those ratings to draft their decks, and a test fails if a card is missing one. It plays thousands of games, so it takes several minutes per ruleset. It does every ruleset unless you name one, like `pnpm bots:train vanilla`. If only a card or two changed, name them to rate just those in a minute or so, like `pnpm bots:train blackGoat`.
 
 ## Technologies Used
   - **[Next.JS]** `both` &ndash; Backend framework built for react
@@ -93,7 +93,7 @@ I use the free-tier of everthing listed here
 
 ## Bot Commands
   - `pnpm bots <a> <b> [games] [seed]` &ndash; Plays two bot levels against each other and prints how often each one wins (`random`, `easy`, `normal`, `hard` or `master`)
-  - `pnpm bots:train` &ndash; Rates every card for drafting bot decks, or only the ones you name
+  - `pnpm bots:train [ruleset] [cards]` &ndash; Rates every card for drafting bot decks, or only the ones you name, for all rulesets unless you name one
   - `pnpm bots:decks` &ndash; Checks how often drafted decks beat random ones
   - `pnpm bots:mixes [ruleset] [games]` &ndash; Ranks every mix of deck types at every bot level, for all rulesets unless you name one, and prints a code of the best 4 to paste into the bots page
   - `pnpm bots:add [name] [level]` &ndash; Adds a bot to the database in `DATABASE_URL`, or resets it if it's already there
