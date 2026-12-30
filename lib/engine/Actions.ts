@@ -32,7 +32,7 @@ type ResponseMap = {
 };
 
 type RequestMap = {
-    pick: { targets: FieldPos[]; overlay: 'target'; };
+    pick: { targets: FieldPos[]; overlay: 'target' | 'shade'; };
     chooseDraw: { deck: DeckType; choices: number[]; };
     trade: { hand: number[]; choices: number[]; };
 };

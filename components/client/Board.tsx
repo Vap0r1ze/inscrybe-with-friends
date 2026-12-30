@@ -104,7 +104,7 @@ export const Board = memo(function Board() {
                     onClick={() => onPick(idx)}
                 >
                     <Sprite className={styles.target} sheet={Spritesheets.cards} name={pick.overlay} />
-                    <Sprite className={styles.targetHover} sheet={Spritesheets.cards} name={`${pick.overlay}Hover`} />
+                    {pick.overlay === 'target' && <Sprite className={styles.targetHover} sheet={Spritesheets.cards} name="targetHover" />}
                 </div>;
             })}
         </div>;

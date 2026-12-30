@@ -23,7 +23,7 @@ type Damage = Event<'attack' | 'shoot'>;
 const EVERY_GEM = MoxType.Green | MoxType.Orange | MoxType.Blue;
 
 function pickFrom(ctx: NoopCardContext, targets: FieldPos[]): [FightSide, ActionReq] | null {
-    return targets.length ? [ctx.side, { type: 'pick', overlay: 'target', targets }] : null;
+    return targets.length ? [ctx.side, { type: 'pick', overlay: 'shade', targets }] : null;
 }
 
 function otherCards(ctx: NoopCardContext): FieldPos[] {
