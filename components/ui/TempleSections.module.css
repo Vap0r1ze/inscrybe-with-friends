@@ -6,7 +6,7 @@
 
 .sections .header {
     position: sticky;
-    top: 24em;
+    top: var(--sections-top, 24em);
     z-index: 2;
     width: 100%;
     box-sizing: border-box;
@@ -57,6 +57,6 @@
 
 @media (max-width: 600px) {
     .sections .header {
-        top: 30em;
+        top: var(--sections-top, 30em);
     }
 }

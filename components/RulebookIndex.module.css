@@ -34,6 +34,10 @@
     padding: 1em;
 }
 
+.temples {
+    --sections-top: -1em;
+}
+
 .heading {
     padding: 0 2em;
     color: var(--flow);

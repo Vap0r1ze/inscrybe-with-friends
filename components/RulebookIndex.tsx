@@ -9,7 +9,7 @@ import { entries } from '@/lib/utils';
 import { Button } from './inputs/Button';
 import { EntryIcon } from './Rulebook';
 import { HoverBorder } from './ui/HoverBorder';
-import { PrintList } from './ui/PrintList';
+import { TempleSections } from './ui/TempleSections';
 import { Text } from './ui/Text';
 
 const TAB_LABELS: Record<IndexTab, string> = {
@@ -22,7 +22,7 @@ const openPrint = (id: string) => openInRulebook(`print:${id}`);
 
 /** Every page in the rulebook, by kind. */
 export function RulebookIndex({ tab, ruleset }: { tab: IndexTab, ruleset: RulesetId }) {
-    const { showTab, indexScroll } = useRulebook.getState();
+    const { showTab, indexScroll, openTemples } = useRulebook.getState();
     const listRef = useRef<HTMLDivElement>(null);
 
     // Going back to the list returns to the same place in it
@@ -44,7 +44,7 @@ export function RulebookIndex({ tab, ruleset }: { tab: IndexTab, ruleset: Rulese
         <div className={styles.list} ref={listRef} onScroll={onScroll}>
             {tab === 'rules' && <Rules ruleset={ruleset} />}
             {tab === 'sigils' && <Sigils ruleset={ruleset} />}
-            {tab === 'cards' && <PrintList editable showNames ruleset={ruleset} onSelect={openPrint} />}
+            {tab === 'cards' && <TempleSections key={ruleset} className={styles.temples} ruleset={ruleset} remembered={openTemples} onSelect={openPrint} />}
         </div>
     </div>;
 }

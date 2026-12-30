@@ -13,7 +13,7 @@ import { useDeckSync } from '@/hooks/useDeckStore';
 import { useLeaveGuard } from '@/hooks/useLeaveGuard';
 import { useMusic } from '@/hooks/useMusic';
 import { PrintList } from '@/components/ui/PrintList';
-import { TempleSections } from '@/components/play/TempleSections';
+import { TempleSections } from '@/components/ui/TempleSections';
 import { CardSelection } from '@/components/client/animations/CardSelection';
 import { useCardScrub } from '@/hooks/useCardScrub';
 import { Select } from '@/components/inputs/Select';

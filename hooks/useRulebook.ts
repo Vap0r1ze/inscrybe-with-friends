@@ -56,6 +56,7 @@ interface RulebookStore {
     history: Entry[];
     /** How far down each tab of the list was scrolled. */
     indexScroll: Partial<Record<IndexTab, number>>;
+    openTemples: Record<string, boolean>;
     currentRuleset: RulesetId;
     open(entry: Entry): void;
     showTab(tab: IndexTab): void;
@@ -68,6 +69,7 @@ export const useRulebook = create<RulebookStore>(
         entry: null,
         history: [],
         indexScroll: {},
+        openTemples: {},
         currentRuleset: RULESET_IDS[0],
         open: (entry) => set(({ entry: current, history }) => {
             if (!current) return { entry };
@@ -81,7 +83,7 @@ export const useRulebook = create<RulebookStore>(
             triggerSound('rulebookFlip');
             set({ entry: history.at(-1), history: history.slice(0, -1) });
         },
-        close: () => set({ entry: null, history: [], indexScroll: {} }),
+        close: () => set({ entry: null, history: [], indexScroll: {}, openTemples: {} }),
     }),
 );
 
