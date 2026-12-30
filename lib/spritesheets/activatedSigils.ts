@@ -23,6 +23,8 @@ export const ActivatedSigilSprites: Spritesheet = {
         activatedDiceRollEnergy_2: [0, 2],
         activatedDrawSkeleton_2: [1, 2],
         activatedEnergyToBones_1_1: [2, 2],
+        activatedSacrificeDraw_4: [3, 2],
+        activatedEnergyToBones_2_2: [4, 2],
     },
 };
 

@@ -21,7 +21,7 @@ export const RESCRYPTED = changeRuleset(VANILLA, {
 
         tombRobber: { cost: { type: 'bone', amount: 3 } },
         pharoahsPets: { cost: { type: 'bone', amount: 7 } },
-        bonelordHorn: { sigilParams: { activatedEnergyToBones: [1, 1, 6] } },
+        bonelordHorn: { sigilParams: { activatedEnergyToBones: [2, 2, 6] } },
         obolLeft: {
             name: 'Broken Obol',
             power: 0,
@@ -634,6 +634,7 @@ export const RESCRYPTED = changeRuleset(VANILLA, {
     sigilParams: {
         activatedDrawSkeleton: [1, 'skeleton'],
         activatedReflect: [3],
+        activatedSacrificeDraw: [4],
         activatedSacrificeHealth: [2],
         broodParasite: ['brokenEgg'],
         detonatorCombat: [5],

@@ -759,7 +759,7 @@ describe('sigils with limits', () => {
         await ringBell(s);
         await ringBell(s);
         await use();
-        expect(s.fight.players.player.bones).toBe(7);
+        expect(s.fight.players.player.bones).toBe(14);
     });
 });
 
