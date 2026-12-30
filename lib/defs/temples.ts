@@ -5,7 +5,7 @@ import { RulesetId, rulesets } from './prints';
 export type Temple = NonNullable<CardPrint['scrybe']>;
 export const TEMPLES = ['nature', 'undead', 'techno', 'magick'] as const satisfies Temple[];
 export const TEMPLE_NAMES: Record<Temple, string> = {
-    nature: 'Nature',
+    nature: 'Beastly',
     undead: 'Undead',
     techno: 'Techno',
     magick: 'Magick',
