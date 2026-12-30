@@ -441,8 +441,8 @@ export const rescryptedSigils = {
     }),
     droneHive: drawWhenDamaged('Drone Hive', 'When this card is damaged, a(n) {0} is created in your hand.'),
 
-    spinewalker: strafeShedding('Spinewalker', 'During your end step, this card moves to an adjacent empty lane and leaves a(n) {0} in its previous space.'),
-    leapLeaver: strafeShedding('L33p L3av3r', 'During your end step, this card moves to an adjacent empty lane and leaves a(n) {0} in its previous space.'),
+    spinewalker: strafeShedding('Spinewalker'),
+    leapLeaver: strafeShedding('L33p L3av3r'),
     rooted: defineSigil({
         name: 'Rooted',
         description: 'This card cannot be moved from the space it is played in except by perishing.',
@@ -467,7 +467,7 @@ export const rescryptedSigils = {
     }),
     rampager: defineSigil({
         name: 'Rampager',
-        description: 'During your end step, this card moves to an adjacent lane, swapping places with the card in that lane if possible.',
+        description: 'At the end of the owner\'s turn, this card moves in the sigil\'s direction, trading places with any card in the way.',
         runAfter: ['strafe', 'strafePush', 'skeletonStrafe', 'squirrelStrafe', 'spinewalker', 'leapLeaver'],
         runAt: 'field',
         postSettle: {

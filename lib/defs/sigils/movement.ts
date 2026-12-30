@@ -22,10 +22,10 @@ function strafeLeaving(ctx: ReaderCardContext, card: Card) {
     ctx.createEvent('play', { pos: ctx.fieldPos, card });
 }
 
-export function strafeShedding(name: string, description: string): SigilDef<['print']> {
+export function strafeShedding(name: string): SigilDef<['print']> {
     return defineSigil({
         name,
-        description,
+        description: 'At the end of the owner\'s turn, this card moves in the sigil\'s direction and plays a(n) {0} in the space behind it.',
         params: ['print'],
         runAt: 'field',
         postSettle: {
@@ -82,5 +82,5 @@ export const movementSigils = {
             },
         },
     }),
-    squirrelStrafe: strafeShedding('Squirrel Shedder', 'At the end of the owner\'s turn, this card moves in the sigil\'s direction and plays a(n) {0} in the space behind it.'),
+    squirrelStrafe: strafeShedding('Squirrel Shedder'),
 };
