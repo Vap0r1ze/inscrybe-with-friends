@@ -114,7 +114,7 @@ function callMaker(this: ReaderCardContext, event: Damage): void {
 function swapStats(this: ReaderCardContext): void {
     const { power, health, irradiated = 0 } = this.card.state;
     if (health === 0 || typeof power !== 'number') return;
-    this.createEvent('stats', { pos: this.fieldPos, power: health + irradiated, health: Math.max(0, power - irradiated) });
+    this.createEvent('swapStats', { pos: this.fieldPos, power: health + irradiated, health: Math.max(0, power - irradiated) });
 }
 
 function stripOpposing(this: ReaderCardContext): void {

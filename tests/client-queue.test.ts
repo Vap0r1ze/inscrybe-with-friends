@@ -88,6 +88,26 @@ describe('client event queue', () => {
         expect(player[3]).toEqual({ ...before, state: { ...before.state, power: 2, health: before.state.health + 3, bonusHealth: 1, backward: true, flipped: true } });
     });
 
+    it('remembers the health a card had before a strike or shot', async () => {
+        const { client, send } = await setup();
+        const health = client().fight.field.player[1]!.state.health;
+        send([
+            { type: 'attack', from: ['opposing', 1], to: ['player', 1], damage: 1 },
+            { type: 'shoot', from: ['opposing', 1], to: ['player', 1], damage: 99 },
+            { type: 'attack', from: ['opposing', 1], to: ['player', 1], damage: 1, direct: true },
+        ]);
+        const seen: (number | undefined)[] = [];
+        const unsubscribe = useClientStore.subscribe((state, prev) => {
+            const animating = state.clients[ID]?.animating;
+            if (animating && animating !== prev.clients[ID]?.animating) seen.push(animating.healthBefore);
+        });
+        await vi.runAllTimersAsync();
+        unsubscribe();
+
+        expect(seen).toEqual([health, health - 1, undefined]);
+        expect(client().fight.field.player[1]!.state.health).toBe(0);
+    });
+
     it('plays loud events one at a time and quiet events together', async () => {
         const { s, client, send } = await setup();
         send(await s.act('player', { type: 'bellRing' }));

@@ -43,6 +43,7 @@ export const eventPresentation: PresentationTable = {
     loseSigil: { duration: 0.5, shownBy: 'SigilEffects' },
     haunt: { duration: 0.1, quiet: true, shownBy: 'HauntedSpace' },
     reveal: { duration: 0.1, quiet: true, shownBy: 'CardSelection' },
+    swapStats: { duration: 0.6, shownBy: 'CardSprite', sound: () => 'blip' },
     // Nothing animates this yet: keep the pause short until it gets a visual.
     heal: { duration: 0.3, shownBy: null },
     stats: { duration: 0.1, quiet: true, shownBy: null },

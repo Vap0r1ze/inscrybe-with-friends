@@ -15,6 +15,7 @@ import { positions } from '@/lib/engine/utils';
 import { SigilButton } from '../inputs/SigilButton';
 import { RulebookSpot } from '../ui/RulebookSpot';
 import { ClientContext, useClientStore } from '@/hooks/useClientStore';
+import { ATTACK_IMPACT, SHOT_IMPACT } from '../client/animations/timing';
 import { getSigilTag } from '@/hooks/useRulebook';
 import { RulesetId, rulesets } from '@/lib/defs/prints';
 
@@ -67,6 +68,8 @@ export const CardSprite = memo(function CardSprite({
     const face = print.face ?? 'common';
 
     const change = useSigilChange(fieldPos);
+    const swapping = useStatSwap(fieldPos);
+    const hit = useHit(fieldPos);
     const lost = change?.type === 'loseSigil' ? change.sigil : null;
     const gained = change?.type === 'newSigil' ? change.sigil : null;
     const { rowSigils, stampedSigils } = splitSigils(print.sigils ?? [], state?.sigils, lost);
@@ -96,6 +99,10 @@ export const CardSprite = memo(function CardSprite({
         [styles.dynamicStat]: power !== staticPower,
         [styles.isDynamicStat]: isDynamicPower,
     });
+
+    const renderHealth = (health: number) => <StatSprite className={classNames({
+        [styles.warningStat]: health < getMaxHealth(print, state),
+    })} stat={health} />;
 
     const renderSigil = (shown: ShownSigil, key: number, style?: CSSProperties) => {
         const { sigil, added } = shown;
@@ -154,15 +161,16 @@ export const CardSprite = memo(function CardSprite({
                 {!noCost && print.cost && <div className={styles.cost}>
                     <CostSprite cost={print.cost} />
                 </div>}
-                <div className={styles.stats}>
+                <div className={classNames(styles.stats, { [styles.swapping]: swapping })}>
                     {isDynamicPower
                         ? <RulebookSpot className={powerClassName} tag={`stat:${staticPower}`}>
                             <StatSprite stat={power} />
                         </RulebookSpot>
                         : <StatSprite className={powerClassName} stat={power} />}
-                    <StatSprite className={classNames({
-                        [styles.warningStat]: health < getMaxHealth(print, state),
-                    })} stat={health} />
+                    <div key={hit?.timeout} className={classNames(styles.health, { [styles.hit]: hit, [styles.shot]: hit?.event.type === 'shoot' })} style={IMPACT_VARS}>
+                        {hit?.healthBefore != null && renderHealth(hit.healthBefore)}
+                        {renderHealth(health)}
+                    </div>
                 </div>
                 {shields.length > 0 && <div className={classNames(styles.shield, { [styles.broken]: shields.every(sigil => sigil.lost) })}>
                     <svg className={styles.glint} viewBox="0 0 44 58" shapeRendering="crispEdges" aria-hidden><path d={GLINT} /></svg>
@@ -175,6 +183,8 @@ export const CardSprite = memo(function CardSprite({
     </div>;
 });
 
+const IMPACT_VARS = { '--attack-impact': ATTACK_IMPACT, '--shot-impact': SHOT_IMPACT } as CSSProperties;
+
 const GLINT = Array.from({ length: 58 }, (_, y) => `M${46 - y} ${y}h7v1h-7zM${57 - y} ${y}h2v1h-2z`).join('');
 
 function useSigilChange(fieldPos?: FieldPos) {
@@ -184,6 +194,25 @@ function useSigilChange(fieldPos?: FieldPos) {
         if (event?.type === 'loseSigil') return positions.isSameField(event.pos, fieldPos!) ? event : null;
         if (event?.type !== 'newSigil' || event.pos[0] !== 'field') return null;
         return positions.isSameField(event.pos[1], fieldPos!) ? event : null;
+    });
+}
+
+function useHit(fieldPos?: FieldPos) {
+    const clientId = useContext(ClientContext);
+    return useClientStore(state => {
+        const animating = clientId && fieldPos ? state.clients[clientId]?.animating : null;
+        if (animating?.healthBefore == null) return null;
+        const { event } = animating;
+        if (event.type !== 'attack' && event.type !== 'shoot') return null;
+        return positions.isSameField(event.to, fieldPos!) ? animating : null;
+    });
+}
+
+function useStatSwap(fieldPos?: FieldPos) {
+    const clientId = useContext(ClientContext);
+    return useClientStore(state => {
+        const event = clientId && fieldPos ? state.clients[clientId]?.animating?.event : null;
+        return event?.type === 'swapStats' && positions.isSameField(event.pos, fieldPos!);
     });
 }
 

@@ -29,7 +29,7 @@ export interface FightClient {
     restedAt?: number;
     holding?: number | null;
     /** The step playing now: `event` is its first event, `events` all of them (quiet events play together). */
-    animating?: { event: Event, events: Event[], timeout: number } | null;
+    animating?: { event: Event, events: Event[], timeout: number, healthBefore?: number } | null;
     hammering?: boolean;
     errors: string[];
     opponent?: {
@@ -149,6 +149,7 @@ export const useClientStore = create(devtools<FightStore>((set, get) => ({
         }
 
         const events = nextBatch(client.queue);
+        const healthBefore = getHealthBefore(client.fight, events[0]);
         for (const event of events) this.commitEvent(id, event);
 
         const timeout = window.setTimeout(() => {
@@ -160,7 +161,7 @@ export const useClientStore = create(devtools<FightStore>((set, get) => ({
         this.setClient(id, client => ({
             ...client,
             queue: client.queue.slice(events.length),
-            animating: { event: events[0], events, timeout },
+            animating: { event: events[0], events, timeout, healthBefore },
         }));
     },
     flush(id) {
@@ -190,6 +191,12 @@ export const useClientStore = create(devtools<FightStore>((set, get) => ({
 }), {
     store: 'ClientStore',
 }));
+
+function getHealthBefore(fight: Fight<'player'>, event: Event) {
+    if (event.type !== 'shoot' && (event.type !== 'attack' || event.direct)) return undefined;
+    const [side, lane] = event.to;
+    return fight.field[side][lane]?.state.health;
+}
 
 /** Whether events are still playing or waiting to, so the fight on screen is behind the real one. */
 export function isCatchingUp(client: FightClient) {

@@ -224,6 +224,75 @@
     bottom: 3em;
 }
 
+.health {
+    position: relative;
+}
+
+.hit > * {
+    animation: 0s calc(var(--event-attack-duration, 0s) * var(--attack-impact)) both;
+}
+
+.shot > * {
+    animation-delay: calc(var(--event-shoot-duration, 0s) * var(--shot-impact));
+}
+
+.hit > :first-child {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    animation-name: hideStat;
+}
+
+.hit > :last-child {
+    animation-name: showStat;
+}
+
+@keyframes hideStat {
+    from { visibility: visible; }
+    to { visibility: hidden; }
+}
+
+@keyframes showStat {
+    from { visibility: hidden; }
+    to { visibility: visible; }
+}
+
+.swapping > * {
+    --swap-time: var(--event-swapStats-duration, 0s);
+    animation: swapAcross var(--swap-time) ease-in-out, swapHop var(--swap-time) ease-in-out;
+}
+
+.swapping > :first-child {
+    --swap-from: calc(38em - 100%);
+    --swap-hop: -6em;
+    z-index: 1;
+}
+
+.swapping > :last-child {
+    --swap-from: calc(100% - 38em);
+    --swap-hop: 1em;
+}
+
+@keyframes swapAcross {
+    0%, 15% { translate: var(--swap-from); }
+    0%, 84% { filter: none; }
+    85%, 100% { translate: 0; }
+}
+
+.swapping .warningStat {
+    animation: swapPlain var(--swap-time);
+}
+
+@keyframes swapPlain {
+    0%, 84% { filter: none; }
+}
+
+@keyframes swapHop {
+    0%, 85%, 100% { transform: none; }
+    15% { transform: translateY(-2em); }
+    50% { transform: translateY(var(--swap-hop)); }
+}
+
 .dynamicStat {
     filter: url(#dynamicValue);
 }
