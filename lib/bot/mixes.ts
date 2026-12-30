@@ -1,6 +1,6 @@
 import { RULESET_IDS, RulesetId, isRulesetId } from '../defs/prints';
 import { fromEntries, upperFirst } from '../utils';
-import { DECK_THEMES, DeckTheme } from './decks';
+import { DECK_THEMES, DeckTheme, canMixThemes } from './decks';
 import { BOT_LEVELS, BotLevel } from './levels';
 
 export type Mix = readonly DeckTheme[];
@@ -11,6 +11,7 @@ export const LEVELS = Object.keys(BOT_LEVELS) as BotLevel[];
 export const MIXES_PER_LEVEL = 4;
 
 export const ALL_MIXES: readonly Mix[] = Array.from({ length: 2 ** DECK_THEMES.length - 1 }, (_, i) => fromBits(i + 1));
+export const getMixes = (ruleset: RulesetId) => ALL_MIXES.filter(mix => canMixThemes(ruleset, mix));
 
 function fromBits(bits: number): Mix {
     return DECK_THEMES.filter((_, i) => bits & 1 << i);
@@ -34,12 +35,14 @@ export function encodeMixPlan(plan: MixPlan): string {
 export function parseMixPlan(code: string): MixPlan | null {
     const plan: MixPlan = {};
     for (const part of code.replace(/\s+/g, '').split('_')) {
-        const [ruleset, mixes, ...rest] = part.split(':');
-        const levels = mixes?.split('-');
+        const [ruleset, digits, ...rest] = part.split(':');
+        const levels = digits?.split('-');
         if (rest.length || !isRulesetId(ruleset) || plan[ruleset] || levels?.length !== LEVELS.length) return null;
         const isValid = levels.every(level => level.length === MIXES_PER_LEVEL && /^[1-9a-f]+$/.test(level) && new Set(level).size === level.length);
         if (!isValid) return null;
-        plan[ruleset] = fromEntries(LEVELS.map((level, i) => [level, [...levels[i]].map(bits => fromBits(parseInt(bits, 16)))]));
+        const mixes: LevelMixes = fromEntries(LEVELS.map((level, i) => [level, [...levels[i]].map(bits => fromBits(parseInt(bits, 16)))]));
+        if (!LEVELS.every(level => mixes[level].every(mix => canMixThemes(ruleset, mix)))) return null;
+        plan[ruleset] = mixes;
     }
     return plan;
 }

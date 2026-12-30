@@ -6,7 +6,7 @@ import { prisma } from '../db';
 import { saveAvatar } from '../avatar';
 import { shareDeck } from '../decks';
 import { isUploadedAvatar } from '@/lib/avatars';
-import { DECK_THEMES, draftDeck, randomDeck } from '@/lib/bot/decks';
+import { DECK_THEMES, canMixThemes, draftDeck, randomDeck } from '@/lib/bot/decks';
 import { getDraftNoise, getLevel } from '@/lib/bot/levels';
 import { Mix, getMixName, parseMixPlan, planRedraft } from '@/lib/bot/mixes';
 import type { BotSettings } from '@/lib/bot/search';
@@ -97,6 +97,10 @@ export const adminBotRouter = router({
             const { id, ruleset } = input;
             // Without repeats, and always in the same order
             const themes = DECK_THEMES.filter(theme => input.themes.includes(theme));
+            if (!canMixThemes(ruleset, themes)) {
+                const { name, deckRules } = rulesets[ruleset];
+                throw new TRPCError({ code: 'BAD_REQUEST', message: `${name} decks can only mix ${deckRules.maxTemples} types` });
+            }
             const bot = await prisma.bot.findFirst({ where: { userId: id }, include: { user: { select: { decks: true } } } });
             if (!bot) throw new TRPCError({ code: 'NOT_FOUND', message: 'This bot doesn\'t exist' });
             const { decks } = bot.user;

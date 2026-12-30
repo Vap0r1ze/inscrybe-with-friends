@@ -4,7 +4,7 @@ import { draftDeck, randomDeck } from '../lib/bot/decks';
 import { Rand } from '../lib/bot/guess';
 import { BOT_LEVELS, BotLevel, getDraftNoise } from '../lib/bot/levels';
 import { Player, playMatch } from '../lib/bot/match';
-import { ALL_MIXES, LEVELS, LevelMixes, MIXES_PER_LEVEL, Mix, MixPlan, encodeMixPlan, getMixName } from '../lib/bot/mixes';
+import { ALL_MIXES, LEVELS, LevelMixes, MIXES_PER_LEVEL, Mix, MixPlan, encodeMixPlan, getMixName, getMixes } from '../lib/bot/mixes';
 import { chooseMove } from '../lib/bot/search';
 import { RULESET_IDS, RulesetId, isRulesetId, rulesets } from '../lib/defs/prints';
 import { fromEntries, upperFirst } from '../lib/utils';
@@ -46,21 +46,25 @@ const playAll = await inParallel(async ({ ruleset, level, a, b, game }: Task): P
     return !winner ? 0.5 : Number(winner === seat);
 });
 
-const PAIRS = ALL_MIXES.flatMap((_, a) => ALL_MIXES.slice(a + 1).map((_, i) => [a, a + 1 + i] as const));
-
 class Ranking {
     private wins = ALL_MIXES.map(() => ALL_MIXES.map(() => 0));
     private games = ALL_MIXES.map(() => ALL_MIXES.map(() => 0));
-    private open = new Set(ALL_MIXES.keys());
+    private mixes: number[];
+    private pairs: (readonly [number, number])[];
+    private open: Set<number>;
     private rounds = 0;
 
-    constructor(readonly ruleset: RulesetId, readonly level: BotLevel) {}
+    constructor(readonly ruleset: RulesetId, readonly level: BotLevel) {
+        this.mixes = getMixes(ruleset).map(mix => ALL_MIXES.indexOf(mix));
+        this.pairs = this.mixes.flatMap((a, i) => this.mixes.slice(i + 1).map(b => [a, b] as const));
+        this.open = new Set(this.mixes);
+    }
 
     getTasks(): Task[] {
         const { ruleset, level, rounds } = this;
         const count = Math.min(ROUND_GAMES, MAX_GAMES - rounds * ROUND_GAMES);
         if (count <= 0) return [];
-        return PAIRS.filter(([a, b]) => this.open.has(a) || this.open.has(b)).flatMap(([a, b]) => (
+        return this.pairs.filter(([a, b]) => this.open.has(a) || this.open.has(b)).flatMap(([a, b]) => (
             Array.from({ length: count }, (_, i) => ({ ruleset, level, a, b, game: rounds * ROUND_GAMES + i }))
         ));
     }
@@ -80,8 +84,8 @@ class Ranking {
     }
 
     rank() {
-        return sortBy(ALL_MIXES.map((_, mix) => {
-            const rivals = [...ALL_MIXES.keys()].filter(rival => rival !== mix);
+        return sortBy(this.mixes.map(mix => {
+            const rivals = this.mixes.filter(rival => rival !== mix);
             const rate = mean(rivals.map(rival => this.wins[mix][rival] / this.games[mix][rival]));
             const spread = sum(rivals.map(rival => {
                 const games = this.games[mix][rival];

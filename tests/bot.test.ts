@@ -1,6 +1,6 @@
 import { seedRandom } from '@/lib/seedRandom';
 import { describe, expect, it } from 'vitest';
-import { CardRatings, DECK_THEMES, STARTER_DECK, THEME_SIDE_MIXES, draftDeck, getMixKey, getThemePool, randomDeck } from '@/lib/bot/decks';
+import { CardRatings, DECK_THEMES, STARTER_DECK, THEME_SIDE_MIXES, draftDeck, getMixKey, getSideMixes, getThemePool, randomDeck } from '@/lib/bot/decks';
 import cardRatings from '@/lib/bot/card-ratings.json';
 import { guessHost, pickOne } from '@/lib/bot/guess';
 import { BOT_LEVELS, BotLevel, getLevelName, getLevelRank } from '@/lib/bot/levels';
@@ -354,7 +354,7 @@ describe('bot decks', () => {
             const ratings = (cardRatings as CardRatings)[ruleset];
             if (!ratings) continue;
             for (const theme of DECK_THEMES)
-                for (const mix of THEME_SIDE_MIXES[theme])
+                for (const mix of getSideMixes(ruleset, theme))
                     expect(Object.keys(ratings[getMixKey(mix)] ?? {}).sort(), `${ruleset} ${getMixKey(mix)}`).toEqual(getThemePool(ruleset, theme, mix).sort());
         }
     });

@@ -20,9 +20,16 @@ export type DeckTheme = typeof DECK_THEMES[number];
 export const THEME_SIDE_MIXES: Record<DeckTheme, readonly (readonly string[])[]> = {
     blood: [['squirrel']],
     bone: [['skeleton']],
-    energy: [['emptyVessel']],
+    energy: [['emptyVessel'], ['leapingBot']],
     mox: [['moxG'], ['moxO'], ['moxB'], ['moxG', 'moxO'], ['moxG', 'moxB'], ['moxO', 'moxB'], ['moxG', 'moxO', 'moxB']],
 };
+export function getSideMixes(ruleset: RulesetId, theme: DeckTheme) {
+    const pools = getFuelPools(ruleset);
+    return THEME_SIDE_MIXES[theme].filter(mix => pools.some(({ pool }) => mix.every(id => pool.includes(id))));
+}
+export const canMixThemes = (ruleset: RulesetId, themes: readonly DeckTheme[]) => (
+    themes.length <= (rulesets[ruleset].deckRules.maxTemples ?? Infinity)
+);
 export function getDeckFuel(ruleset: RulesetId, { main, side }: DeckCards): string[] {
     return side.length ? side : getFuelPools(ruleset).flatMap(({ pool }) => pool).flatMap(id => main.filter(other => other === id));
 }
@@ -104,10 +111,10 @@ function buildFuel(ruleset: RulesetId, mix: readonly string[], main: string[], a
     return mix.flatMap((id, i) => Array<string>(copies[i]).fill(id));
 }
 
-const BOT_DECK_SIZES: Partial<Record<RulesetId, number>> = { vanilla: 30 };
+const BOT_DECK_SIZES: Partial<Record<RulesetId, number>> = { vanilla: 30, rescrypted: 30 };
 
 /** Fills a deck with the cards `next` offers, skipping ones that would break the ruleset's limits. */
-function buildDeck(ruleset: RulesetId, mix: readonly string[], amount: number, next: () => string | undefined): DeckCards {
+function buildDeck(ruleset: RulesetId, { mixes, deckMix: mix }: PickedMixes, amount: number, next: () => string | undefined): DeckCards {
     const { prints, deckRules } = rulesets[ruleset];
     const main: string[] = [];
     let rares = 0;
@@ -115,7 +122,8 @@ function buildDeck(ruleset: RulesetId, mix: readonly string[], amount: number, n
     const deckSize = BOT_DECK_SIZES[ruleset] ?? deckRules.minCards;
     const size = deckSize - (inMain ? amount : 0);
     const { maxCopies = Infinity, maxTemples = Infinity } = deckRules;
-    const fits = (id: string) => getTemples(ruleset, [...mix, ...main, id]).length <= maxTemples
+    const themeCards = mixes.flatMap(({ mix }) => mix);
+    const fits = (id: string) => getTemples(ruleset, [...themeCards, ...main, id]).length <= maxTemples
         && (prints[id].abundant || main.filter(other => other === id).length < maxCopies);
     while (main.length < size) {
         const id = next();
@@ -137,13 +145,20 @@ function buildDeck(ruleset: RulesetId, mix: readonly string[], amount: number, n
 /** Which theme's side deck a mixed deck uses. Mox and blood cards can't be paid for without theirs. */
 const SIDE_ORDER: readonly DeckTheme[] = ['mox', 'blood', 'bone', 'energy'];
 
+interface PickedMixes {
+    mixes: { theme: DeckTheme; mix: readonly string[] }[];
+    deckMix: readonly string[];
+}
+
 /** Picks each theme's side deck, and which of them the deck gets. `rated` limits it to side decks with card ratings. */
-function pickMixes(themes: readonly DeckTheme[], rand: Rand, rated?: Record<string, unknown>) {
+function pickMixes(ruleset: RulesetId, themes: readonly DeckTheme[], rand: Rand, rated?: Record<string, unknown>): PickedMixes {
+    const { name, deckRules } = rulesets[ruleset];
+    if (!canMixThemes(ruleset, themes)) throw new Error(`${name} decks can only mix ${deckRules.maxTemples} types`);
     const main = SIDE_ORDER.find(theme => themes.includes(theme));
     if (!main) throw new Error('A deck needs at least one theme');
     const mixes = themes.map(theme => {
-        const options = THEME_SIDE_MIXES[theme].filter(mix => !rated || getMixKey(mix) in rated);
-        if (!options.length) throw new Error(`No card ratings for ${theme} decks. Run pnpm bots:train`);
+        const options = getSideMixes(ruleset, theme).filter(mix => !rated || getMixKey(mix) in rated);
+        if (!options.length) throw new Error(`No card ratings for ${name} ${theme} decks. Run pnpm bots:train ${ruleset}`);
         return { theme, mix: pickOne(options, rand) };
     });
     return { mixes, deckMix: mixes.find(({ theme }) => theme === main)!.mix };
@@ -151,12 +166,13 @@ function pickMixes(themes: readonly DeckTheme[], rand: Rand, rated?: Record<stri
 
 /** A legal deck of random cards that fit these themes, with about as many from each. */
 export function randomDeck(ruleset: RulesetId, themes: readonly DeckTheme[], rand: Rand, anyAmount = false): DeckCards {
-    const { mixes, deckMix } = pickMixes(themes, rand);
+    const picked = pickMixes(ruleset, themes, rand);
+    const { mixes, deckMix } = picked;
     const pools = mixes.map(({ theme, mix }) => getThemePool(ruleset, theme, mix));
     const amount = anyAmount
         ? pickOne(getFuelAmounts(ruleset, deckMix), rand)
         : pickAmount(ruleset, deckMix, mixes.map(({ mix }) => getFuelSize(ruleset, mix)));
-    return buildDeck(ruleset, deckMix, amount, () => pickOne(pickOne(pools, rand), rand));
+    return buildDeck(ruleset, picked, amount, () => pickOne(pickOne(pools, rand), rand));
 }
 
 /**
@@ -166,11 +182,12 @@ export function randomDeck(ruleset: RulesetId, themes: readonly DeckTheme[], ran
 export type CardRatings = Partial<Record<RulesetId, Record<string, Record<string, number>>>>;
 const savedRatings: CardRatings = cardRatings;
 
-export type FuelRatings = Partial<Record<RulesetId, Partial<Record<DeckTheme, Record<string, number>>>>>;
+export type FuelRatings = Partial<Record<RulesetId, Record<string, Record<string, number>>>>;
+export const getThemesKey = (themes: readonly DeckTheme[]) => themes.join('+');
 const savedFuelRatings: FuelRatings = fuelRatings;
 
-function draftFuelAmount(ruleset: RulesetId, theme: DeckTheme, mix: readonly string[], noise: number, rand: Rand, ratings: FuelRatings): number {
-    const rated = ratings[ruleset]?.[theme];
+function draftFuelAmount(ruleset: RulesetId, themes: readonly DeckTheme[], mix: readonly string[], noise: number, rand: Rand, ratings: FuelRatings): number {
+    const rated = ratings[ruleset]?.[getThemesKey(themes)];
     if (hasSideDecks(rulesets[ruleset]) || !rated) return getFuelSize(ruleset, mix);
     return getFuelAmounts(ruleset, mix)
         .map(amount => ({ amount, rating: (rated[amount] ?? 0) + noise * (2 * rand() - 1) }))
@@ -187,7 +204,8 @@ const DRAFT_COPIES: Record<DeckTheme, number> = { blood: 2, bone: 2, energy: 2, 
  */
 export function draftDeck(ruleset: RulesetId, themes: readonly DeckTheme[], noise: number, rand: Rand, ratings = savedRatings, fuelRatings = savedFuelRatings): DeckCards {
     const allRated = ratings[ruleset] ?? {};
-    const { mixes, deckMix } = pickMixes(themes, rand, allRated);
+    const picked = pickMixes(ruleset, themes, rand, allRated);
+    const { mixes, deckMix } = picked;
     const ranked = mixes.map(({ theme, mix }) => {
         const rated = allRated[getMixKey(mix)];
         return getThemePool(ruleset, theme, mix)
@@ -205,8 +223,11 @@ export function draftDeck(ruleset: RulesetId, themes: readonly DeckTheme[], nois
         copies[id] = (copies[id] ?? 0) + 1;
         return copies[id] <= maxCopies;
     });
-    const amount = pickAmount(ruleset, deckMix, mixes.map(({ theme, mix }) => draftFuelAmount(ruleset, theme, mix, noise, rand, fuelRatings)));
-    return buildDeck(ruleset, deckMix, amount, () => offers.shift());
+    const amounts = getThemesKey(themes) in (fuelRatings[ruleset] ?? {})
+        ? [draftFuelAmount(ruleset, themes, deckMix, noise, rand, fuelRatings)]
+        : mixes.map(({ theme, mix }) => draftFuelAmount(ruleset, [theme], mix, noise, rand, fuelRatings));
+    const amount = pickAmount(ruleset, deckMix, amounts);
+    return buildDeck(ruleset, picked, amount, () => offers.shift());
 }
 
 /** The first bot's deck, made by hand: cheap creatures early, then hard hitters once its energy has grown. */

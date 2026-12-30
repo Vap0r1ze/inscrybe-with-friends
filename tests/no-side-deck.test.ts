@@ -6,8 +6,11 @@ import { shuffleDecks } from '@/lib/engine/random';
 import { handleMessage, startGame } from '@/lib/engine/Tick';
 import { oppositeSide } from '@/lib/engine/utils';
 import { defaultFightOptions } from '@/lib/online/z';
-import { DECK_THEMES, draftDeck, getDeckFuel, randomDeck } from '@/lib/bot/decks';
+import { DECK_THEMES, draftDeck, getDeckFuel, getMixKey, getSideMixes, randomDeck } from '@/lib/bot/decks';
+import { getMixes } from '@/lib/bot/mixes';
+import { rulesets } from '@/lib/defs/prints';
 import { seedRandom } from '@/lib/seedRandom';
+import { fromEntries } from '@/lib/utils';
 import { scenario } from './harness';
 
 const main = [...Array(8).fill('squirrel'), ...Array(12).fill('stoat')];
@@ -98,5 +101,33 @@ describe('rulesets without side decks', () => {
                 expect(deck.main).toHaveLength(30);
                 expect(getDeckProblems('vanilla', deck)).toEqual([]);
             }
+    });
+
+    it('makes legal Rescrypted decks of every temple and pair of temples', () => {
+        const { prints } = rulesets.rescrypted;
+        const rand = seedRandom('decks');
+        const temples = { blood: 'nature', bone: 'undead', energy: 'techno', mox: 'magick' } as const;
+        const ratings = { rescrypted: fromEntries(DECK_THEMES.flatMap(theme => getSideMixes('rescrypted', theme).map(mix => [getMixKey(mix), {}]))) };
+        for (const mix of getMixes('rescrypted')) {
+            for (let i = 0; i < 20; i++) {
+                const decks = { random: randomDeck('rescrypted', mix, rand), drafted: draftDeck('rescrypted', mix, 1, rand, ratings, {}) };
+                for (const deck of Object.values(decks)) {
+                    expect(deck.main).toHaveLength(30);
+                    expect(getDeckProblems('rescrypted', deck)).toEqual([]);
+                }
+                if (mix.length === 1) continue;
+                for (const theme of mix)
+                    expect(decks.drafted.main.filter(id => prints[id].scrybe === temples[theme]).length).toBeGreaterThanOrEqual(4);
+            }
+        }
+        expect(getDeckFuel('rescrypted', randomDeck('rescrypted', ['energy'], rand))).toEqual(['leapingBot', 'leapingBot']);
+        expect(() => randomDeck('rescrypted', ['blood', 'bone', 'energy'], rand)).toThrow('can only mix 2 types');
+    });
+
+    it('drafts the best rated amount of free cards for a pair of types', () => {
+        const ratings = { rescrypted: { squirrel: {}, skeleton: {} } };
+        const amounts = { rescrypted: { blood: { 8: 1 }, bone: { 8: 1 }, 'blood+bone': { 12: 1 } } };
+        const deck = draftDeck('rescrypted', ['blood', 'bone'], 0, seedRandom('pair'), ratings, amounts);
+        expect(getDeckFuel('rescrypted', deck)).toHaveLength(12);
     });
 });
