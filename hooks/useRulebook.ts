@@ -207,6 +207,7 @@ export function getEntryData(entry: Entry | null, ruleset: RulesetId): EntryData
         const segmentParts: EntrySegment[][] = [];
 
         if (print.desc) segmentParts.push([{ type: 'text', text: print.desc }]);
+        if (print.noSac) segmentParts.push([{ type: 'text', text: 'This card cannot be sacrificed.' }]);
 
         /** The page's title as a link, with its text quoted under it. */
         const pushPage = (tag: string, page: RulebookPage, title = page.title) => segmentParts.push([

@@ -107,7 +107,6 @@ export const RESCRYPTED = changeRuleset(VANILLA, {
         },
         deadMansChest: {
             name: 'Dead Man\'s Chest',
-            desc: 'This card cannot be sacrificed.',
             power: 0,
             health: 4,
             cost: { type: 'bone', amount: 3 },
@@ -442,7 +441,6 @@ export const RESCRYPTED = changeRuleset(VANILLA, {
         },
         plumMage: {
             name: 'Plum Mage',
-            desc: 'This card cannot be sacrificed.',
             power: 2,
             health: 2,
             cost: { type: 'mox', needs: MoxType.Green },
@@ -471,7 +469,6 @@ export const RESCRYPTED = changeRuleset(VANILLA, {
         },
         brokenEgg: {
             name: 'Broken Egg',
-            desc: 'This card cannot be sacrificed.',
             banned: true,
             power: 0,
             health: 1,

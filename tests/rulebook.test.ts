@@ -24,6 +24,13 @@ describe('rulebook', () => {
             }
         });
 
+        it(`${ruleset}: says which cards can't be sacrificed`, () => {
+            for (const [id, print] of Object.entries(prints)) {
+                const lines = getEntryData({ type: 'print', id }, ruleset)!.description.filter(segment => segment.type === 'text' && segment.text === 'This card cannot be sacrificed.');
+                expect(lines, id).toHaveLength(print.noSac ? 1 : 0);
+            }
+        });
+
         it.each(tags)(`${ruleset}: [%s] opens, and so do its links`, tag => {
             const open = (tag: string): EntryData | null => getEntryData(parseEntryTag(tag), ruleset);
             const data = open(tag);
