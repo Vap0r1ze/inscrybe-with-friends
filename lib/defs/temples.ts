@@ -25,8 +25,6 @@ export function comparePrints(a: CardPrint, b: CardPrint): number {
     return getRarity(a) - getRarity(b) || getCostAmount(b) - getCostAmount(a) || a.name.localeCompare(b.name);
 }
 
-export const hasTemples = (ruleset: RulesetId) => rulesets[ruleset].deckRules.maxTemples != null;
-
 export function getTemplePrints(ruleset: RulesetId): { temple: Temple; ids: string[] }[] {
     const prints = entries(rulesets[ruleset].prints).filter(([, print]) => !print.banned).sort(([, a], [, b]) => comparePrints(a, b));
     return TEMPLES.map(temple => ({ temple, ids: prints.filter(([, print]) => print.scrybe === temple).map(([id]) => id) }));

@@ -2,7 +2,6 @@ import styles from './edit-decks.module.css';
 import { useRulebookRuleset } from '@/hooks/useRulebook';
 import { RULESET_IDS, RulesetId, isRulesetId, rulesets } from '@/lib/defs/prints';
 import { DeckProblem, countRares, getDeckProblems, getTemples } from '@/lib/defs/deckRules';
-import { hasTemples } from '@/lib/defs/temples';
 import { entries } from '@/lib/utils';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import classNames from 'classnames';
@@ -238,11 +237,9 @@ export default function EditDecks() {
     const problems = useMemo(() => hasDeckSelected ? getDeckProblems(selectedRuleset, deck) : [], [hasDeckSelected, selectedRuleset, deck]);
     const invalidPrints = useMemo(() => new Set(problems.flatMap(p => 'printId' in p ? [p.printId] : [])), [problems]);
     // Banned cards go first, so turning them on shows them right away
-    const { bannedIds, allIds } = useMemo(() => {
-        const prints = entries(rulesets[selectedRuleset].prints);
-        const bannedIds = prints.filter(([, print]) => print.banned).map(([id]) => id);
-        return { bannedIds, allIds: [...bannedIds, ...prints.filter(([, print]) => !print.banned).map(([id]) => id)] };
-    }, [selectedRuleset]);
+    const bannedIds = useMemo(() => (
+        entries(rulesets[selectedRuleset].prints).filter(([, print]) => print.banned).map(([id]) => id)
+    ), [selectedRuleset]);
     const markedPrints = useMemo(() => new Set([...invalidPrints, ...bannedIds]), [invalidPrints, bannedIds]);
     const addedPrint = addedPrintId ? rulesets[selectedRuleset].prints[addedPrintId] : null;
 
@@ -361,9 +358,7 @@ export default function EditDecks() {
                         </Button>)}
                     </div>
                 </Box>
-                {hasTemples(selectedRuleset)
-                    ? <TempleSections key={selectedRuleset} bannedIds={showBanned ? bannedIds : NO_IDS} counts={printCounts} invalid={markedPrints} onSelect={onPrintSelect} ruleset={selectedRuleset} />
-                    : <PrintList editable centered showNames prints={showBanned ? allIds : undefined} counts={printCounts} invalid={markedPrints} onSelect={onPrintSelect} ruleset={selectedRuleset} />}
+                <TempleSections key={selectedRuleset} bannedIds={showBanned ? bannedIds : NO_IDS} counts={printCounts} invalid={markedPrints} onSelect={onPrintSelect} ruleset={selectedRuleset} />
             </div>
             {addedPrint && <div className={styles.added} role="status">
                 <Text size={10}>Added {addedPrint.name}</Text>

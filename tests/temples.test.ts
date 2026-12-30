@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { rulesets } from '@/lib/defs/prints';
-import { comparePrints, getTemplePrints, hasTemples } from '@/lib/defs/temples';
+import { RulesetId, rulesets } from '@/lib/defs/prints';
+import { comparePrints, getTemplePrints } from '@/lib/defs/temples';
 import { CardPrint } from '@/lib/engine/Card';
 
 const print = (name: string, changes: Partial<CardPrint> = {}): CardPrint => ({ name, health: 1, power: 0, ...changes });
@@ -22,15 +22,9 @@ describe('temple sections', () => {
         ]);
     });
 
-    it('holds every card that can be in a deck once', () => {
-        const ids = getTemplePrints('rescrypted').flatMap(section => section.ids);
-        const { prints } = rulesets.rescrypted;
+    it.each(Object.keys(rulesets) as RulesetId[])('holds every card that can be in a %s deck once', ruleset => {
+        const ids = getTemplePrints(ruleset).flatMap(section => section.ids);
+        const { prints } = rulesets[ruleset];
         expect(ids.sort()).toEqual(Object.keys(prints).filter(id => !prints[id].banned).sort());
-    });
-
-    it('is only for rulesets with a temple limit', () => {
-        expect(hasTemples('rescrypted')).toBe(true);
-        expect(hasTemples('vanilla')).toBe(false);
-        expect(hasTemples('imfComp')).toBe(false);
     });
 });
