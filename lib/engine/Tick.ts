@@ -342,10 +342,28 @@ function followCard(tick: FightTick, event: Event): boolean {
     if (event.type === 'move') {
         event.to = [event.to[0], event.to[1] + pos[1] - event.from[1]];
         event.from = pos;
+    } else if (event.type === 'push') {
+        event.from = pos;
     } else {
         event.pos = pos;
     }
     return true;
+}
+
+function aimStrafe({ fight, queue }: FightTick, event: Event) {
+    if ((event.type !== 'move' && event.type !== 'push') || !event.strafe) return;
+    const [side, lane] = event.from;
+    const lanes = fight.field[side];
+    const dx = lanes[lane]?.state.backward ? -1 : 1;
+    if (event.type === 'push') {
+        event.turnAround = !cardCanPush(lane, dx, lanes);
+        event.dx = event.turnAround ? -dx : dx;
+        return;
+    }
+    event.turnAround = lanes[lane + dx] !== null;
+    event.to = [side, event.turnAround ? lane - dx : lane + dx];
+    if (event.leaves) queue.unshift({ type: 'play', pos: event.from, card: event.leaves });
+    delete event.leaves;
 }
 
 function getRequest(tick: FightTick, { pos, print, sigil, event }: Event<'ask'>): [FightSide, ActionReq] | null {
@@ -466,6 +484,7 @@ function settleEvents(tick: FightTick) {
             if ('uid' in event) endLife(tick);
             continue;
         };
+        aimStrafe(tick, event);
         if (event.type === 'ask') {
             if (askPlayer(tick, event)) break;
             endLife(tick);

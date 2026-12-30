@@ -545,6 +545,57 @@ sigil('hopper', () => {
     });
 });
 
+describe('strafes next to a Hopper', () => {
+    const hop = async (field: (string | null)[], strafer: number, id: Sigil, backward: boolean, to: number) => {
+        const s = scenario({ field: { player: field } });
+        s.addSigils('player', strafer, id);
+        s.at('player', strafer)!.state.backward = backward;
+        s.addSigils('player', field.indexOf('mole'), 'hopper');
+        await ringBell(s);
+        await pick(s, ['player', to]);
+        expect(checkInvariants(s.host)).toEqual([]);
+        return s;
+    };
+
+    for (const id of ['strafe', 'strafePush'] as const) {
+        it(`${id} moves into the space a Hopper left`, async () => {
+            const left = await hop(['mole', 'stoat', null, null], 1, id, true, 2);
+            expect(lanes(left, 'player')).toEqual(['stoat', null, 'mole', null]);
+            expect(left.at('player', 0)!.state.backward).toBe(true);
+            const right = await hop([null, 'wolf', 'stoat', 'mole'], 2, id, false, 0);
+            expect(lanes(right, 'player')).toEqual(['mole', 'wolf', null, 'stoat']);
+        });
+    }
+
+    it('turns around when a Hopper lands in the way', async () => {
+        const s = await hop(['mole', 'stoat', null, null], 1, 'strafe', false, 2);
+        expect(lanes(s, 'player')).toEqual(['stoat', null, 'mole', null]);
+    });
+
+    it('leaves its card behind', async () => {
+        const s = await hop(['mole', 'stoat', null, null], 1, 'spinewalker', true, 3);
+        expect(lanes(s, 'player')).toEqual(['stoat', 'vertebrae', null, 'mole']);
+    });
+
+    it('moves two left-moving strafes side by side', async () => {
+        const s = scenario({ field: { player: [null, 'stoat', 'wolf', null] } });
+        for (const lane of [1, 2]) {
+            s.addSigils('player', lane, 'strafe');
+            s.at('player', lane)!.state.backward = true;
+        }
+        await ringBell(s);
+        expect(lanes(s, 'player')).toEqual(['stoat', 'wolf', null, null]);
+    });
+
+    it('still moves and leaves its card after being pushed', async () => {
+        const s = scenario({ field: { player: ['wolf', 'stoat', null, null] } });
+        s.addSigils('player', 0, 'strafePush');
+        s.addSigils('player', 1, 'spinewalker');
+        await ringBell(s);
+        expect(lanes(s, 'player')).toEqual([null, 'wolf', 'vertebrae', 'stoat']);
+    });
+});
+
 sigil('rampager', () => {
     it('trades places, then turns around at the edge', async () => {
         const s = scenario({ field: { player: [null, null, 'stoat', 'mole'] } });

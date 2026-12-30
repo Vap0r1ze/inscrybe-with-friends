@@ -1,25 +1,9 @@
 import type { Card } from '../../engine/Card';
 import { ReaderCardContext } from '../../engine/Effects';
-import { cardCanPush } from '../../engine/utils';
 import { SigilDef, defineSigil, isOwnerTurnEnd } from './define';
 
-/** Moves the card one space in its direction, turning around if that space is taken or off the board. */
-function strafe(ctx: ReaderCardContext) {
-    const [side, lane] = ctx.fieldPos;
-    let toLane = lane + (ctx.card.state.backward ? -1 : 1);
-    let turnAround = false;
-    if (ctx.getCard([side, toLane]) || toLane < 0 || toLane >= ctx.tick.fight.opts.lanes) {
-        turnAround = true;
-        toLane = lane + (!ctx.card.state.backward ? -1 : 1);
-    }
-    ctx.createEvent('move', { from: ctx.fieldPos, to: [side, toLane], turnAround });
-}
-
-/** Moves the card, and plays another in the space it moved out of. */
-function strafeLeaving(ctx: ReaderCardContext, card: Card) {
-    strafe(ctx);
-    // Settles after the move, so the space is empty by then (unless the move failed).
-    ctx.createEvent('play', { pos: ctx.fieldPos, card });
+function strafe(ctx: ReaderCardContext, leaves?: Card) {
+    ctx.createEvent('move', { from: ctx.fieldPos, to: ctx.fieldPos, uid: ctx.card.uid, strafe: true, leaves });
 }
 
 export function strafeShedding(name: string): SigilDef<['print']> {
@@ -30,7 +14,7 @@ export function strafeShedding(name: string): SigilDef<['print']> {
         runAt: 'field',
         postSettle: {
             phase(event, [print]) {
-                if (isOwnerTurnEnd(this, event)) strafeLeaving(this, this.initCard(print));
+                if (isOwnerTurnEnd(this, event)) strafe(this, this.initCard(print));
             },
         },
     });
@@ -54,12 +38,7 @@ export const movementSigils = {
         runAt: 'field',
         postSettle: {
             phase(event) {
-                if (!isOwnerTurnEnd(this, event)) return;
-                const [side, lane] = this.fieldPos;
-                let dx = this.card.state.backward ? -1 : 1;
-                const canPush = cardCanPush(lane, dx, this.tick.fight.field[side]);
-                if (!canPush) dx = -dx;
-                this.createEvent('push', { from: this.fieldPos, dx, turnAround: !canPush });
+                if (isOwnerTurnEnd(this, event)) this.createEvent('push', { from: this.fieldPos, dx: 1, uid: this.card.uid, strafe: true });
             },
         },
     }),
@@ -78,7 +57,7 @@ export const movementSigils = {
                 state.growth = [health - state.health, typeof state.power === 'number' ? power - state.power : 0];
                 state.power = power;
                 state.health = health;
-                strafeLeaving(this, card);
+                strafe(this, card);
             },
         },
     }),

@@ -29,8 +29,8 @@ type EventMap = {
     play: InHand & { pos: FieldPos; card: Card; fromHand?: HandPos; transient?: boolean };
     mustPlay: InHand & { side: FightSide; card: number };
     transform: { pos: FieldPos; card: Card; };
-    move: { from: FieldPos; to: FieldPos; turnAround?: boolean, failed?: boolean; swap?: boolean; uid?: number };
-    push: { from: FieldPos; dx: number, turnAround?: boolean, failed?: boolean };
+    move: { from: FieldPos; to: FieldPos; turnAround?: boolean, failed?: boolean; swap?: boolean; uid?: number; strafe?: boolean; leaves?: Card };
+    push: { from: FieldPos; dx: number, turnAround?: boolean, failed?: boolean; uid?: number; strafe?: boolean };
     heal: { pos: FieldPos; amount: number };
     stats: { pos: FieldPos; power?: number; health?: number; };
     swapStats: { pos: FieldPos; power: number; health: number; };
