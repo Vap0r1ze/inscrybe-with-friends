@@ -77,8 +77,10 @@ export const CardSprite = memo(function CardSprite({
     const { rowSigils, stampedSigils } = splitSigils(print.sigils ?? [], state?.sigils, lost);
     const allSigils = [...rowSigils, ...stampedSigils];
     const changing = lost ? allSigils.find(sigil => sigil.lost) : gained && allSigils.findLast(({ sigil }) => sigil === gained);
+    const makesRoom = rowSigils.length === 2 && rowSigils[1] === changing && !!gained;
     const changeClass = (sigil: ShownSigil) => classNames({
         [styles.gained]: gained && sigil === changing,
+        [styles.makingRoom]: makesRoom && sigil === rowSigils[0],
         [styles.lost]: lost && lost !== 'armored' && sigil === changing,
         [styles.falling]: lost === 'armored' && sigil === changing,
     });
@@ -226,7 +228,7 @@ interface ShownSigil {
 
 /**
  * Printed sigils stay in the sigil row. Sigils the card gained during the game are stamped: in the
- * portrait's corner, or in the row when the card has no printed sigil left to show there.
+ * row while it has room beside at most one printed sigil, then in the portrait's corner.
  */
 function splitSigils(printed: Sigil[], current: Sigil[] | undefined, lost: Sigil | null): { rowSigils: ShownSigil[], stampedSigils: ShownSigil[] } {
     if (!current) return { rowSigils: printed.map(sigil => ({ sigil, added: false })), stampedSigils: [] };
@@ -245,7 +247,8 @@ function splitSigils(printed: Sigil[], current: Sigil[] | undefined, lost: Sigil
     }
     if (lost && unclaimed.includes(lost)) rowSigils.splice(printed.indexOf(lost), 0, { sigil: lost, added: false, lost: true });
     else if (lost) added.push({ sigil: lost, added: true, lost: true });
-    if (rowSigils.length === 0 && added.length) rowSigils.push(added.shift()!);
+    const hasRoom = rowSigils.length === 0 || rowSigils.length === 1 && !rowSigils[0].sigil.startsWith('activated');
+    if (hasRoom && added.length) rowSigils.push(added.shift()!);
     return { rowSigils, stampedSigils: added };
 }
 

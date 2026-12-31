@@ -177,6 +177,19 @@
     animation: gained var(--event-newSigil-duration, 0s);
 }
 
+.makingRoom {
+    animation: makeRoom var(--event-newSigil-duration, 0s) ease-out;
+}
+
+.backward .makingRoom {
+    --room: -8em;
+}
+
+@keyframes makeRoom {
+    0%, 25% { translate: var(--room, 8em); }
+    50%, 100% { translate: 0; }
+}
+
 @keyframes gained {
     0%, 25% { opacity: 0; transform: translate(-3em, -5em) scale(1.6); }
     26% { opacity: 1; transform: translate(-3em, -5em) scale(1.6); }
