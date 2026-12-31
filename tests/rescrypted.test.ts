@@ -1178,7 +1178,7 @@ describe('Child 13', () => {
         expect(s.at('player', 0)!.state.altPortrait).toBe(true);
         expect(s.at('player', 0)!.uid).toBe(uid);
         expect(stats(s, 'player', 0)).toEqual([3, 4]);
-        expect(sigilsAt(s, 'player', 0)).toEqual(['manyLives', 'airborne', 'sharp']);
+        expect(sigilsAt(s, 'player', 0)).toEqual(['manyLives', 'sharp', 'airborne']);
         await sacrifice(s);
         expect(s.printAt('player', 0)).toBe('child13');
         expect(s.at('player', 0)!.state.altPortrait).toBe(false);
@@ -1193,7 +1193,7 @@ describe('Child 13', () => {
         await kill(s, 'player', 0);
         const { print, state } = s.fight.hands.player.at(-1)!;
         expect(print).toBe('child13');
-        expect(state).toMatchObject({ altPortrait: true, power: 2, health: 1, sigils: ['manyLives', 'airborne', 'unkillable'] });
+        expect(state).toMatchObject({ altPortrait: true, power: 2, health: 1, sigils: ['manyLives', 'unkillable', 'airborne'] });
     });
 
     it('is only boosted by Invigorator while asleep', async () => {

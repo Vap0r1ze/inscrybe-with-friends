@@ -19,7 +19,6 @@ import { useClientStore } from '@/hooks/useClientStore';
 import { ATTACK_IMPACT, SHOT_IMPACT } from '../client/animations/timing';
 import { getSigilTag } from '@/lib/rulebook';
 import { RulesetId, rulesets } from '@/lib/defs/prints';
-import { getCurrentPrint } from '@/lib/defs/traits';
 
 const horizonalSigils: Sigil[] = [
     'squirrelStrafe',
@@ -75,7 +74,7 @@ export const CardSprite = memo(function CardSprite({
     const hit = useHit(fieldPos);
     const lost = change?.type === 'loseSigil' ? change.sigil : null;
     const gained = change?.type === 'newSigil' ? change.sigil : null;
-    const { rowSigils, stampedSigils } = splitSigils(getCurrentPrint(print, state, rulesets[ruleset].traitParams).sigils ?? [], state?.sigils, lost);
+    const { rowSigils, stampedSigils } = splitSigils(print.sigils ?? [], state?.sigils, lost);
     const allSigils = [...rowSigils, ...stampedSigils];
     const changing = lost ? allSigils.find(sigil => sigil.lost) : gained && allSigils.findLast(({ sigil }) => sigil === gained);
     const changeClass = (sigil: ShownSigil) => classNames({

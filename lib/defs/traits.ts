@@ -15,11 +15,7 @@ export interface TraitDef<Params> {
     /** Runs when an effect copies a card with this trait. `copy` starts with its print's stats and the original's sigils. */
     onCopy?(copy: Card, original: Readonly<Card>, event: Readonly<Event>, params: Params): void;
     onSpared?(ctx: CardContext, params: Params): void;
-    whileAlt?(print: Readonly<CardPrint>, params: Params): Pick<CardPrint, 'power' | 'sigils'>;
-}
-
-function wakePrint({ power, sigils = [] }: Readonly<CardPrint>, [morePower, sigil]: TraitParamMap['awakens']) {
-    return { power: typeof power === 'number' ? power + morePower : power, sigils: [...sigils, sigil] };
+    whileAlt?(print: Readonly<CardPrint>, params: Params): Pick<CardPrint, 'power'>;
 }
 
 /**
@@ -44,18 +40,18 @@ const TRAITS: { [T in Trait]: TraitDef<TraitParamMap[T]> } = {
         },
     },
     awakens: {
-        whileAlt: wakePrint,
-        onSpared(ctx, params) {
-            const { card, cardPrint, fieldPos } = ctx;
+        whileAlt({ power }, [morePower]) {
+            return { power: typeof power === 'number' ? power + morePower : power };
+        },
+        onSpared(ctx, [morePower, sigil]) {
+            const { card, fieldPos } = ctx;
             const { state } = card;
             const altPortrait = !state.altPortrait;
-            const awake = wakePrint(cardPrint, params);
-            const [from, to] = altPortrait ? [cardPrint, awake] : [awake, cardPrint];
-            const extraSigils = lists.subtract(state.sigils, from.sigils ?? []);
-            const power = typeof state.power === 'number' ? state.power + (altPortrait ? params[0] : -params[0]) : state.power;
+            const sigils = altPortrait ? [...state.sigils, sigil] : lists.subtract(state.sigils, [sigil]);
+            const power = typeof state.power === 'number' ? state.power + (altPortrait ? morePower : -morePower) : state.power;
             ctx.prependEvent('transform', {
                 pos: fieldPos,
-                card: { print: card.print, state: { ...state, altPortrait, power, sigils: [...to.sigils ?? [], ...extraSigils] } },
+                card: { print: card.print, state: { ...state, altPortrait, power, sigils } },
             });
         },
         onCopy(copy, original, event, [morePower]) {
