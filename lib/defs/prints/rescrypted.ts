@@ -527,7 +527,7 @@ export const RESCRYPTED = changeRuleset(VANILLA, {
             sigils: ['airborne', 'broodParasite'],
         },
         meercat: {
-            name: 'Meercat',
+            name: 'Meerkat',
             power: 1,
             health: 1,
             cost: { type: 'blood', amount: 1 },
