@@ -1,6 +1,6 @@
 import styles from './edit-decks.module.css';
 import { useRulebookRuleset } from '@/hooks/useRulebook';
-import { rulesets } from '@/lib/defs/prints';
+import { RulesetId, rulesets } from '@/lib/defs/prints';
 import { entries } from '@/lib/utils';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import classNames from 'classnames';
@@ -13,6 +13,7 @@ import { PrintList } from '@/components/ui/PrintList';
 import { TempleSections } from '@/components/ui/TempleSections';
 import { SideDeckModal } from '@/components/decks/SideDeckModal';
 import { DeckControls } from '@/components/decks/DeckControls';
+import { NewDeckModal, RulesetPicker } from '@/components/decks/RulesetPicker';
 import { DeleteDeckModal } from '@/components/decks/DeleteDeckModal';
 import { Text } from '@/components/ui/Text';
 import { Button } from '@/components/inputs/Button';
@@ -34,17 +35,24 @@ export default function EditDecks() {
 
     const [mobileTab, setMobileTab] = useState<MobileTab>('deck');
     const [showBanned, setShowBanned] = useState(false);
+    const [pickingRuleset, setPickingRuleset] = useState(false);
     const [confirmingDelete, setConfirmingDelete] = useState(false);
     const [sideDeckOpen, setSideDeckOpen] = useState(false);
     const [sharing, setSharing] = useState(false);
     const [importing, setImporting] = useState(false);
     const [addedPrintId, showAdded] = useAddedPrint();
 
+    const closeNew = useCallback(() => setPickingRuleset(false), []);
     const closeDelete = useCallback(() => setConfirmingDelete(false), []);
     const closeSideDeck = useCallback(() => setSideDeckOpen(false), []);
     const closeShare = useCallback(() => setSharing(false), []);
     const closeImport = useCallback(() => setImporting(false), []);
 
+    const onNewDeck = (id: RulesetId) => {
+        setPickingRuleset(false);
+        setMobileTab('deck');
+        editor.create(id);
+    };
     const onShareDeck = () => {
         setSharing(true);
         editor.share();
@@ -73,13 +81,14 @@ export default function EditDecks() {
     const invalidPrints = useMemo(() => new Set(problems.flatMap(p => 'printId' in p ? [p.printId] : [])), [problems]);
     // Banned cards go first, so turning them on shows them right away
     const bannedIds = useMemo(() => (
-        entries(rulesets[ruleset].prints).filter(([, print]) => print.banned).map(([id]) => id)
+        ruleset ? entries(rulesets[ruleset].prints).filter(([, print]) => print.banned).map(([id]) => id) : NO_IDS
     ), [ruleset]);
     const markedPrints = useMemo(() => new Set([...invalidPrints, ...bannedIds]), [invalidPrints, bannedIds]);
-    const addedPrint = addedPrintId ? rulesets[ruleset].prints[addedPrintId] : null;
+    const addedPrint = addedPrintId && ruleset ? rulesets[ruleset].prints[addedPrintId] : null;
 
     return (
         <div className={classNames(styles.editor, {
+            [styles.starting]: !ruleset,
             [styles.deckTab]: mobileTab === 'deck',
             [styles.cardsTab]: mobileTab === 'cards',
         })}>
@@ -87,11 +96,22 @@ export default function EditDecks() {
                 editor={editor}
                 sideDeckOpen={sideDeckOpen}
                 onOpenSideDeck={() => setSideDeckOpen(true)}
+                onNew={() => setPickingRuleset(true)}
                 onDelete={() => setConfirmingDelete(true)}
                 onShare={onShareDeck}
                 onImport={onOpenImport}
             />
-            <div className={styles.deck}>
+            {!ruleset && <div className={styles.start}>
+                <Box className={styles.startBox}>
+                    <Text size={16}>New deck</Text>
+                    <Text size={12}>Pick a ruleset</Text>
+                    <RulesetPicker disabled={!editor.canCreate} onPick={onNewDeck} />
+                    <Button className={styles.startImport} disabled={!editor.canImport} onClick={onOpenImport}>
+                        <Text size={12}>Import Deck</Text>
+                    </Button>
+                </Box>
+            </div>}
+            {ruleset && <><div className={styles.deck}>
                 {!deck.main.length && <div className={styles.emptyDeck}>
                     <Text size={14} className={styles.wideOnly}>No cards in your deck, add them by selecting them on the right</Text>
                     <Text size={14} className={styles.narrowOnly}>No cards in your deck yet</Text>
@@ -115,10 +135,11 @@ export default function EditDecks() {
                     </div>
                 </Box>
                 <TempleSections key={ruleset} bannedIds={showBanned ? bannedIds : NO_IDS} counts={printCounts} invalid={markedPrints} onSelect={onPrintSelect} ruleset={ruleset} />
-            </div>
+            </div></>}
             {addedPrint && <div className={styles.added} role="status">
                 <Text size={10}>Added {addedPrint.name}</Text>
             </div>}
+            {pickingRuleset && <NewDeckModal onPick={onNewDeck} onClose={closeNew} />}
             {confirmingDelete && saved && <DeleteDeckModal editor={editor} onClose={closeDelete} />}
             {leaveGuard.isLeaving && <ConfirmModal
                 title="Leave without saving?"
@@ -142,7 +163,7 @@ export default function EditDecks() {
                 onImport={onImportDeck}
                 onClose={closeImport}
             />}
-            {sideDeckOpen && <SideDeckModal
+            {sideDeckOpen && ruleset && <SideDeckModal
                 name={editor.sideDeck.name}
                 drafted={editor.sideDeck.drafted}
                 cards={deck.side}
@@ -150,7 +171,7 @@ export default function EditDecks() {
                 onDone={editor.setSide}
                 onClose={closeSideDeck}
             />}
-            <div className={styles.tabs} role="tablist">
+            {ruleset && <div className={styles.tabs} role="tablist">
                 <Button
                     className={classNames(styles.tab, { [styles.activeTab]: mobileTab === 'deck' })}
                     onClick={() => setMobileTab('deck')}
@@ -165,7 +186,7 @@ export default function EditDecks() {
                     <Sprite sheet={Spritesheets.icons} name="plus" />
                     <Text size={12}>Add Cards</Text>
                 </Button>
-            </div>
+            </div>}
         </div>
     );
 }

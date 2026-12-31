@@ -9,7 +9,8 @@ const COUNTED: DeckProblem['type'][] = ['cards', 'rares', 'temples'];
 
 /** Whether the deck can be played, with how it stands on each of the ruleset's deck rules. */
 export function DeckStatus({ deck, ruleset, problems }: { deck: DeckCards, ruleset: RulesetId, problems: DeckProblem[] }) {
-    const { minCards, maxCards, maxRares, maxTemples } = rulesets[ruleset].deckRules;
+    const { name, deckRules } = rulesets[ruleset];
+    const { minCards, maxCards, maxRares, maxTemples } = deckRules;
     const temples = getTemples(ruleset, deck.main).length;
     const has = (type: DeckProblem['type']) => problems.some(p => p.type === type);
     const failed = (type: DeckProblem['type']) => classNames({ [styles.failed]: has(type) });
@@ -17,6 +18,7 @@ export function DeckStatus({ deck, ruleset, problems }: { deck: DeckCards, rules
         <span className={classNames(styles.verdict, { [styles.invalid]: problems.length })}>
             <Text size={10}>{problems.length ? 'Invalid' : 'Valid'}</Text>
         </span>
+        <Text size={10}>{name}</Text>
         <Text size={10} className={failed('cards')}>{deck.main.length} cards ({minCards} to {maxCards})</Text>
         <Text size={10} className={failed('rares')}>{countRares(ruleset, deck)} rares (max {maxRares})</Text>
         {maxTemples != null && <Text size={10} className={failed('temples')}>{temples} temple{temples === 1 ? '' : 's'} (max {maxTemples})</Text>}

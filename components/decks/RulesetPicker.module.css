@@ -1,0 +1,22 @@
+.rulesets {
+    display: flex;
+    flex-direction: column;
+    gap: 4em;
+}
+
+.rulesets .ruleset {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 1em;
+    height: 29em;
+    padding: 0 6em;
+}
+
+.rules {
+    opacity: .7;
+}
+
+.cancel {
+    height: var(--button-main);
+}

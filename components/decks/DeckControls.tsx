@@ -19,11 +19,12 @@ export interface DeckControlsProps {
     editor: DeckEditor;
     sideDeckOpen: boolean;
     onOpenSideDeck: () => void;
+    onNew: () => void;
     onDelete: () => void;
     onShare: () => void;
     onImport: () => void;
 }
-export function DeckControls({ editor, sideDeckOpen, onOpenSideDeck, onDelete, onShare, onImport }: DeckControlsProps) {
+export function DeckControls({ editor, sideDeckOpen, onOpenSideDeck, onNew, onDelete, onShare, onImport }: DeckControlsProps) {
     const { decks, deck, ruleset, saved, sideDeck, problems, isDirty, errorSaving } = editor;
     const [menuOpen, setMenuOpen] = useState(false);
 
@@ -42,7 +43,7 @@ export function DeckControls({ editor, sideDeckOpen, onOpenSideDeck, onDelete, o
         run();
     };
 
-    const sideEntries = entries(rulesets[ruleset].sideDecks);
+    const sideEntries = ruleset ? entries(rulesets[ruleset].sideDecks) : [];
     const cardCount = `${deck.main.length} card${deck.main.length === 1 ? '' : 's'}`;
     const deckEntries = entries(decks).sort(([, { name: a }], [, { name: b }]) => a.localeCompare(b));
 
@@ -56,14 +57,14 @@ export function DeckControls({ editor, sideDeckOpen, onOpenSideDeck, onDelete, o
                 value={editor.selectedId}
                 content={editor.nameInput}
                 placeholder="Select a Deck"
-                editable
+                editable={!!ruleset}
                 onSelect={editor.select}
                 onEdit={editor.setName}
             />
             <div className={styles.summary}>
                 {sideEntries.length > 0 && <Text size={10}>{sideDeck.name} side deck</Text>}
             </div>
-            <Button className={styles.action} title="New Deck" disabled={!editor.canCreate} onClick={editor.create}>
+            {ruleset && <><Button className={styles.action} title="New Deck" disabled={!editor.canCreate} onClick={onNew}>
                 <span className={styles.actionIcon}><Sprite sheet={Spritesheets.icons} name="plus" /></span>
                 <Text size={10} className={styles.wideOnly}>New</Text>
             </Button>
@@ -86,13 +87,6 @@ export function DeckControls({ editor, sideDeckOpen, onOpenSideDeck, onDelete, o
                 </Button>
                 {menuOpen && <div className={styles.menuBackdrop} onClick={() => setMenuOpen(false)} />}
                 {menuOpen && <Box className={styles.menu}>
-                    <Text>Ruleset</Text>
-                    <Select
-                        className={styles.menuSelect}
-                        options={entries(rulesets).map(([id, { name }]) => [id, name])}
-                        value={ruleset}
-                        onSelect={editor.changeRuleset}
-                    />
                     {sideEntries.length > 0 && <><Text>Side Deck</Text>
                         <div className={styles.menuRow}>
                             <Select
@@ -118,9 +112,9 @@ export function DeckControls({ editor, sideDeckOpen, onOpenSideDeck, onDelete, o
                         <Text>Clear {cardCount}</Text>
                     </Button>
                 </Box>}
-            </div>
+            </div></>}
         </div>
-        {saved && <DeckStatus deck={deck} ruleset={ruleset} problems={problems} />}
+        {saved && ruleset && <DeckStatus deck={deck} ruleset={ruleset} problems={problems} />}
         {errorSaving && <div role="alert"><Text size={12}>
             {SAVE_ERROR_CODES.includes(errorSaving.data?.code ?? '') ? errorSaving.message : 'Could not save the deck. Try again.'}
         </Text></div>}

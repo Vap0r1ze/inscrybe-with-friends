@@ -49,9 +49,9 @@ export const useRulebook = create<RulebookStore>(
 );
 
 /** Makes the rulebook show this ruleset's cards for as long as the component is mounted. */
-export function useRulebookRuleset(ruleset: RulesetId) {
+export function useRulebookRuleset(ruleset: RulesetId | null) {
     useEffect(() => {
-        useRulebook.setState({ currentRuleset: ruleset });
+        useRulebook.setState({ currentRuleset: ruleset ?? RULESET_IDS[0] });
         return () => useRulebook.setState({ currentRuleset: RULESET_IDS[0] });
     }, [ruleset]);
 }

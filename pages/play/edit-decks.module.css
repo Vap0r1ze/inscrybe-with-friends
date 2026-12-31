@@ -15,6 +15,31 @@
     grid-template-areas: "info controls prints" "info deck prints";
 }
 
+.editor.starting {
+    grid-template-columns: 100%;
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: "controls" "start";
+}
+
+.start {
+    grid-area: start;
+    display: flex;
+    padding: 8em 4em;
+    overflow: auto;
+}
+
+.start .startBox {
+    width: 180em;
+    max-width: 100%;
+    margin: auto;
+    padding: 8em;
+    gap: 6em;
+}
+
+.startBox .startImport {
+    height: var(--button-main);
+}
+
 .editor .controls {
     grid-area: controls;
     margin: 2em 4em 0;

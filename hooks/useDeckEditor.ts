@@ -5,6 +5,7 @@ import { findSideDeck, getDefaultSide, getSideDeckPrintIds, isSideDeck } from '@
 import { DeckCards, MAX_DECKS } from '@/lib/engine/Deck';
 import { useDeckSync } from './useDeckStore';
 
+const NO_CARDS: DeckCards = { main: [], side: [] };
 const emptyDeck = (ruleset: RulesetId): DeckCards => ({ main: [], side: getDefaultSide(rulesets[ruleset]) });
 
 function pickNewName(taken: string[]) {
@@ -23,8 +24,8 @@ export function useDeckEditor() {
     const { decks, saveDeck, deleteDeck, isDeleting, isSaving, errorSaving, clearSaveError, shareDeck, importDeck } = useDeckSync();
     const [selectedId, setSelectedId] = useState<string | null>(null);
     const [nameInput, setName] = useState('');
-    const [ruleset, setRuleset] = useState<RulesetId>(RULESET_IDS[0]);
-    const [deck, setDeck] = useState(() => emptyDeck(ruleset));
+    const [ruleset, setRuleset] = useState<RulesetId | null>(null);
+    const [deck, setDeck] = useState(NO_CARDS);
 
     const name = nameInput.trim();
     const saved = (selectedId && decks[selectedId]) || null;
@@ -37,11 +38,11 @@ export function useDeckEditor() {
 
     // Nothing to validate until a deck is selected
     const hasSaved = !!saved;
-    const problems = useMemo(() => hasSaved ? getDeckProblems(ruleset, deck) : [], [hasSaved, ruleset, deck]);
+    const problems = useMemo(() => hasSaved && ruleset ? getDeckProblems(ruleset, deck) : [], [hasSaved, ruleset, deck]);
 
-    const sideDeck = findSideDeck(rulesets[ruleset], deck.side);
+    const sideDeck = ruleset ? findSideDeck(rulesets[ruleset], deck.side) : undefined;
 
-    const open = (id: string | null, next: { name: string, ruleset: RulesetId, cards: DeckCards }) => {
+    const open = (id: string | null, next: { name: string, ruleset: RulesetId | null, cards: DeckCards }) => {
         setSelectedId(id);
         setRuleset(next.ruleset);
         setDeck(next.cards);
@@ -54,36 +55,33 @@ export function useDeckEditor() {
         if (!id) return setSelectedId(id);
         clearSaveError();
         const { name, ruleset: deckRuleset, cards } = decks[id];
-        open(id, { name, cards, ruleset: isRulesetId(deckRuleset) ? deckRuleset : ruleset });
-    };
-    const changeRuleset = (id: string) => {
-        if (id === ruleset || !isRulesetId(id)) return;
-        clearSaveError();
-        open(null, { name: '', ruleset: id, cards: emptyDeck(id) });
+        open(id, { name, cards, ruleset: isRulesetId(deckRuleset) ? deckRuleset : RULESET_IDS[0] });
     };
     const pickSideDeck = (id: string) => {
+        if (!ruleset) return;
         const sideDeck = rulesets[ruleset].sideDecks[id];
         // Picking the same one again keeps its mix of cards
         if (!isSideDeck(sideDeck, deck.side)) setSide(getSideDeckPrintIds(sideDeck));
     };
 
-    const create = () => {
-        const cards = saved ? emptyDeck(ruleset) : deck;
-        const newName = (!saved && name) || pickNewName(Object.values(decks).map(deck => deck.name));
-        open(null, { name: newName, ruleset, cards });
-        saveDeck(undefined, { name: newName, ruleset, cards }).then((deck) => {
+    const create = (newRuleset: RulesetId) => {
+        const isRetry = !saved && newRuleset === ruleset;
+        const cards = isRetry ? deck : emptyDeck(newRuleset);
+        const newName = (isRetry && name) || pickNewName(Object.values(decks).map(deck => deck.name));
+        open(null, { name: newName, ruleset: newRuleset, cards });
+        saveDeck(undefined, { name: newName, ruleset: newRuleset, cards }).then((deck) => {
             setSelectedId(deck.id);
             setName(deck.name);
         }, () => { /* shown through errorSaving */ });
     };
     const save = () => {
-        if (!saved) return;
+        if (!saved || !ruleset) return;
         saveDeck(saved.id, { name, ruleset, cards: deck }).catch(() => { /* shown through errorSaving */ });
     };
     const remove = async () => {
         if (!saved) return;
         await deleteDeck(saved.id);
-        open(null, { name: '', ruleset, cards: emptyDeck(ruleset) });
+        open(null, { name: '', ruleset: null, cards: NO_CARDS });
     };
     const share = () => {
         if (!saved) return;
@@ -107,7 +105,7 @@ export function useDeckEditor() {
         isDirty, hasUnsavedWork, isSaving, isDeleting, errorSaving,
         canCreate: !isDirty && hasRoom,
         canImport: !hasUnsavedWork && hasRoom,
-        select, setName, changeRuleset, pickSideDeck,
+        select, setName, pickSideDeck,
         create, save, remove, share, importCode,
         addCard, removeCard, clearCards, setSide,
         sharing: shareDeck,
