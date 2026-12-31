@@ -22,6 +22,18 @@ describe('temple sections', () => {
         ]);
     });
 
+    it('sorts cards with as many gems by color, then name', () => {
+        const mox = (name: string, needs: number) => print(name, { cost: { type: 'mox', needs } });
+        const cards = [
+            mox('Blue', 4), mox('Orange', 2), mox('Zebra Green', 1), mox('Green', 1),
+            mox('Orange Blue', 6), mox('Green Blue', 5), mox('Green Orange', 3), mox('All', 7),
+            print('Middle', { cost: { type: 'bone', amount: 1 } }),
+        ];
+        expect(cards.sort(comparePrints).map(card => card.name)).toEqual([
+            'All', 'Green Orange', 'Green Blue', 'Orange Blue', 'Middle', 'Green', 'Zebra Green', 'Orange', 'Blue',
+        ]);
+    });
+
     it.each(Object.keys(rulesets) as RulesetId[])('holds every card that can be in a %s deck once', ruleset => {
         const ids = getTemplePrints(ruleset).flatMap(section => section.ids);
         const { prints } = rulesets[ruleset];
