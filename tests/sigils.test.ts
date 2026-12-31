@@ -406,6 +406,42 @@ sigil('sharp', () => {
         expect(s.at('player', 0)!.state.health).toBe(2);
         expect(s.at('opposing', 0)!.state.health).toBe(1);
     });
+
+    it('deals its damage before it dies to a killing blow', async () => {
+        const s = scenario({ field: { player: ['stoat'], opposing: ['porcupine'] } });
+        s.at('opposing', 0)!.state.health = 1;
+        await ringBell(s);
+        expect(s.at('player', 0)!.state.health).toBe(2);
+        expect(s.printAt('opposing', 0)).toBeNull();
+        expect(s.events.filter(event => event.type === 'attack' || event.type === 'perish').map(event => event.type)).toEqual(['attack', 'attack', 'perish']);
+    });
+
+    it('kills a Mantis God that kills it, ending its other strikes', async () => {
+        const s = scenario({ field: { player: [null, 'mantisGod'], opposing: [null, 'porcupine', 'grizzly'] } });
+        s.at('opposing', 1)!.state.health = 1;
+        await ringBell(s);
+        expect(s.printAt('player', 1)).toBeNull();
+        expect(s.printAt('opposing', 1)).toBeNull();
+        expect(s.at('opposing', 2)!.state.health).toBe(6);
+    });
+
+    it('lets the second hit of Double Strike go direct after the first kills it', async () => {
+        const s = scenario({ field: { player: ['stoat'], opposing: ['porcupine'] } });
+        s.addSigils('player', 0, 'doubleAttack');
+        s.at('opposing', 0)!.state.health = 1;
+        await ringBell(s);
+        expect(s.at('player', 0)!.state.health).toBe(2);
+        expect(s.fight.points.player).toBe(1);
+    });
+
+    it('stops once a card with it has died to another card with it', async () => {
+        const s = scenario({ field: { player: ['urayuli'], opposing: ['porcupine'] } });
+        s.addSigils('player', 0, 'sharp');
+        await ringBell(s);
+        expect(s.at('player', 0)!.state.health).toBe(6);
+        expect(s.printAt('opposing', 0)).toBeNull();
+        expect(s.fight.points).toEqual({ player: 0, opposing: 0 });
+    });
 });
 
 sigil('sniper', () => {

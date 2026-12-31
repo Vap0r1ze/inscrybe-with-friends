@@ -213,11 +213,13 @@ export const combatSigils = {
         runAs: 'attackee',
         preSettleRead: {
             attack(event) {
+                if (this.card.state.health === 0) return;
                 this.createEvent('attack', {
                     from: this.fieldPos,
                     to: event.from,
                     damage: 1,
                     hitsSubmerged: true,
+                    retaliation: true,
                 });
             },
         },

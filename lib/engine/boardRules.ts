@@ -28,12 +28,19 @@ export function passOverSubmerged({ fight }: FightTick, event: Event) {
     if (event.type === 'attack' && !event.hitsSubmerged && fight.field[event.to[0]][event.to[1]]?.state.flipped) event.direct = true;
 }
 
+function takeRetaliations(queue: Event[], pos: FieldPos): Event[] {
+    const isRetaliation = (event: Event) => event.type === 'attack' && !!event.retaliation && positions.isSameField(event.from, pos);
+    const retaliations = queue.filter(isRetaliation);
+    if (retaliations.length) queue.splice(0, queue.length, ...queue.filter(event => !isRetaliation(event)));
+    return retaliations;
+}
+
 export function buryDead({ fight, queue, logger }: FightTick) {
     for (const side of FIGHT_SIDES) {
         for (const [lane, card] of fight.field[side].entries()) {
             if (card?.state.health !== 0) continue;
             if (queue.some(event => event.type === 'perish' && positions.isSameField(event.pos, [side, lane]))) continue;
-            queue.unshift({ type: 'perish', pos: [side, lane], cause: 'attack' });
+            queue.unshift(...takeRetaliations(queue, [side, lane]), { type: 'perish', pos: [side, lane], cause: 'attack' });
             logger?.debug(`Triggered death at [${side}, ${lane}]`);
         }
     }

@@ -24,7 +24,7 @@ type EventMap = {
     reveal: { side: FightSide; shown: boolean; cards?: Card[]; forget?: boolean };
     perish: { pos: FieldPos; cause: PerishCause; uid?: number; power?: number };
     triggerAttack: { pos: FieldPos };
-    attack: { from: FieldPos; to: FieldPos; direct?: boolean; damage?: number; hitsSubmerged?: boolean; onCue?: boolean };
+    attack: { from: FieldPos; to: FieldPos; direct?: boolean; damage?: number; hitsSubmerged?: boolean; retaliation?: boolean; onCue?: boolean };
     shoot: { from: FieldPos; to: FieldPos; damage: number; posthumous?: boolean };
     play: InHand & { pos: FieldPos; card: Card; fromHand?: HandPos; transient?: boolean };
     mustPlay: InHand & { side: FightSide; card: number };
@@ -254,6 +254,7 @@ export function isEventInvalid({ fight, host }: FightTick, event: Event) {
             if (!fight.field[side][lane]) return true;
             if (event.from[1] < 0 || event.from[1] >= fight.opts.lanes) return true;
             if (event.to[1] < 0 || event.to[1] >= fight.opts.lanes) return true;
+            if (event.retaliation && !fight.field[event.to[0]][event.to[1]]?.state.health) return true;
             break;
         }
         case 'shoot': {
