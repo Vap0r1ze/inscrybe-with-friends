@@ -50,12 +50,6 @@
     --lip: 3em;
 }
 
-main.home .play:active {
-    --lip: 1em;
-    margin-bottom: 2em;
-    transform: translateY(2em);
-}
-
 .features {
     display: grid;
     grid-template-columns: repeat(3, 112em);

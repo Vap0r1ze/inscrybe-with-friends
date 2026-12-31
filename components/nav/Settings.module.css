@@ -35,7 +35,7 @@
 .discordButton.discordButton {
     background: var(--discord);
     border: 1em solid var(--discord-darker);
-    border-bottom-width: var(--lip);
+    border-bottom-width: var(--edge);
     color: #fff;
     height: var(--button-main);
 

@@ -9,14 +9,15 @@
     /* Bottom border height, also read by the hover border. Set --lip, not border-bottom-width */
     --lip: 2em;
     border: solid var(--flow);
-    border-width: 1em 1em var(--lip);
+    --edge: var(--lip);
+    border-width: 1em 1em var(--edge);
     padding: 0 2em;
 }
 
 .button:not(.disabled):active {
-    --lip: 1em;
-    margin-bottom: 1em;
-    transform: translateY(1em);
+    --edge: 1em;
+    margin-bottom: calc(var(--lip) - 1em);
+    transform: translateY(calc(var(--lip) - 1em));
 }
 
 .button.disabled {

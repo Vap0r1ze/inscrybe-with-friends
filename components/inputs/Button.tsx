@@ -32,7 +32,7 @@ export function Button({ className, children, onClick, href, disabled, border, t
     const content = <>
         {children}
         {/* 1em outside the border, following the lip as it changes on press */}
-        {!disabled && <HoverBorder inset={-2} bottom="calc(-1em - var(--lip))" color={border} />}
+        {!disabled && <HoverBorder inset={-2} bottom="calc(-1em - var(--edge))" color={border} />}
     </>;
 
     if (href && !disabled) return <Link href={href} {...props}>{content}</Link>;
