@@ -21,8 +21,10 @@ function getCostAmount({ cost }: CardPrint): number {
     return gems;
 }
 
+const getGems = ({ cost }: CardPrint) => cost?.type === 'mox' ? cost.needs : 0;
+
 export function comparePrints(a: CardPrint, b: CardPrint): number {
-    return getRarity(a) - getRarity(b) || getCostAmount(b) - getCostAmount(a) || a.name.localeCompare(b.name);
+    return getRarity(a) - getRarity(b) || getCostAmount(b) - getCostAmount(a) || getGems(a) - getGems(b) || a.name.localeCompare(b.name);
 }
 
 export function getTemplePrints(ruleset: RulesetId): { temple: Temple; ids: string[] }[] {
