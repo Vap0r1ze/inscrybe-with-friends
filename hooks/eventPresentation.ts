@@ -47,6 +47,7 @@ export const eventPresentation: PresentationTable = {
     // Nothing animates this yet: keep the pause short until it gets a visual.
     heal: { duration: 0.3, shownBy: null },
     stats: { duration: 0.1, quiet: true, shownBy: null },
+    altPortrait: { duration: 0.1, quiet: true, shownBy: 'CardSprite' },
     irradiate: { duration: 0.1, quiet: true, shownBy: null },
     bones: { duration: 0.1, quiet: true, shownBy: 'counters' },
     energy: { duration: 0.1, quiet: true, shownBy: 'counters' },

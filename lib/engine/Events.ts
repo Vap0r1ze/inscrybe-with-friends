@@ -40,6 +40,7 @@ type EventMap = {
     count: { pos: FieldPos; what: 'uses' | 'sacs' };
     gems: { side: FightSide; gems: number };
     flip: { pos: FieldPos };
+    altPortrait: { pos: FieldPos; shown: boolean };
     haunt: { pos: FieldPos; sigils: Sigil[] };
     irradiate: { pos: FieldPos; amount: number };
     ask: { pos: CardPos; uid?: number; print: string; sigil: Sigil; event: Event; nth?: number };
@@ -225,6 +226,9 @@ export const eventSettlers: {
         const card = fight.field[side][lane]!;
         changeCard(fight.field[side], lane, { flipped: !card.state.flipped });
     },
+    altPortrait(fight, { pos: [side, lane], shown }) {
+        changeCard(fight.field[side], lane, { altPortrait: shown });
+    },
     request(fight, event) {
         fight.waitingFor = { side: event.side, req: event.req, ...(event.by && { by: event.by }) };
     },
@@ -310,6 +314,7 @@ export function isEventInvalid({ fight, host }: FightTick, event: Event) {
         case 'count':
         case 'heal':
         case 'flip':
+        case 'altPortrait':
         case 'irradiate':
         case 'transform':
         case 'perish': {
@@ -390,7 +395,7 @@ export function translateEvent(event: Event, side: FightSide, forClient: boolean
         event.pos[0] = oppositeSide(event.pos[0]);
     }
     // flip FieldPos
-    if (shouldFlip && isEventType(['perish', 'triggerAttack', 'transform', 'heal', 'activate', 'flip', 'stats', 'swapStats', 'loseSigil', 'count', 'haunt', 'irradiate'], event)) {
+    if (shouldFlip && isEventType(['perish', 'triggerAttack', 'transform', 'heal', 'activate', 'flip', 'altPortrait', 'stats', 'swapStats', 'loseSigil', 'count', 'haunt', 'irradiate'], event)) {
         event.pos[0] = oppositeSide(event.pos[0]);
     } else if (shouldFlip && isEventType(['attack', 'shoot', 'move'], event)) {
         event.from[0] = oppositeSide(event.from[0]);

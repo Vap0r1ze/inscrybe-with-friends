@@ -1173,7 +1173,9 @@ describe('Child 13', () => {
         await s.run({ type: 'stats', pos: ['player', 0], health: 4, power: 1 });
         await s.run({ type: 'newSigil', pos: ['field', ['player', 0]], sigil: 'sharp' });
         const { uid } = s.at('player', 0)!;
+        s.events = [];
         await sacrifice(s);
+        expect(s.events.map(event => event.type)).toEqual(['altPortrait', 'stats', 'newSigil']);
         expect(s.printAt('player', 0)).toBe('child13');
         expect(s.at('player', 0)!.state.altPortrait).toBe(true);
         expect(s.at('player', 0)!.uid).toBe(uid);

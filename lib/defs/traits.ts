@@ -1,7 +1,6 @@
 import type { Card, CardPrint, CardState, Ruleset } from '../engine/Card';
 import type { CardContext } from '../engine/Effects';
 import type { Event } from '../engine/Events';
-import { lists } from '../engine/utils';
 import type { Sigil } from './sigils';
 
 export type TraitParamMap = {
@@ -44,15 +43,12 @@ const TRAITS: { [T in Trait]: TraitDef<TraitParamMap[T]> } = {
             return { power: typeof power === 'number' ? power + morePower : power };
         },
         onSpared(ctx, [morePower, sigil]) {
-            const { card, fieldPos } = ctx;
-            const { state } = card;
-            const altPortrait = !state.altPortrait;
-            const sigils = altPortrait ? [...state.sigils, sigil] : lists.subtract(state.sigils, [sigil]);
-            const power = typeof state.power === 'number' ? state.power + (altPortrait ? morePower : -morePower) : state.power;
-            ctx.prependEvent('transform', {
-                pos: fieldPos,
-                card: { print: card.print, state: { ...state, altPortrait, power, sigils } },
-            });
+            const { card: { state }, fieldPos: pos } = ctx;
+            const shown = !state.altPortrait;
+            ctx.prependEvent('altPortrait', { pos, shown });
+            if (typeof state.power === 'number') ctx.prependEvent('stats', { pos, power: state.power + (shown ? morePower : -morePower) });
+            if (shown) ctx.prependEvent('newSigil', { pos: ['field', pos], sigil });
+            else ctx.prependEvent('loseSigil', { pos, sigil });
         },
         onCopy(copy, original, event, [morePower]) {
             if (!original.state.altPortrait) return;
