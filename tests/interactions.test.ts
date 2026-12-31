@@ -128,7 +128,7 @@ describe('scale', () => {
     });
 });
 
-describe('Vampiric', () => {
+describe('Bloodsucker', () => {
     it('heals the same on a killing blow', async () => {
         const s = scenario({ field: { player: ['grizzly'], opposing: ['stoat'] } });
         s.addSigils('player', 0, 'vampiric');
@@ -174,7 +174,7 @@ describe('Waterborne', () => {
         await attackSubmerged({ attacker: ['deathTouch'] });
     });
 
-    it('does not heal a Vampiric attacker while submerged', async () => {
+    it('does not heal a Bloodsucker attacker while submerged', async () => {
         const s = await attackSubmerged({ attacker: ['vampiric'] });
         expect(s.eventsOfType('heal')).toHaveLength(0);
     });

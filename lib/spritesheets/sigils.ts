@@ -2,7 +2,7 @@ import { Spritesheet } from '.';
 
 export const SigilSprites: Spritesheet = {
     path: '/assets/gbc/sigils.png',
-    size: [127, 163],
+    size: [127, 217],
     tiled: {
         tileSize: [17, 17],
         borderWidth: { out: 1, in: 1 },
@@ -67,6 +67,24 @@ export const SigilSprites: Spritesheet = {
         stone: [2, 8],
         boneless: [3, 8],
         twoSacs: [4, 8],
+        alert: [5, 8],
+        areaOfEffect: [6, 8],
+        blackHole: [0, 9],
+        burialLatch: [1, 9],
+        droneHive: [2, 9],
+        freakout: [3, 9],
+        haunter: [4, 9],
+        heartyOffering: [5, 9],
+        invigorator: [6, 9],
+        loaded: [0, 10],
+        nutty: [1, 10],
+        scavenger: [2, 10],
+        rooted: [3, 10],
+        spinewalker: [4, 10],
+        stenchLatch: [5, 10],
+        vindictive: [6, 10],
+        ironGut: [0, 11],
+        plotArmor: [1, 11],
 
         vampiric: [0, 7],
     },

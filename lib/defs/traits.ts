@@ -1,5 +1,5 @@
 import type { Card, CardPrint, CardState, Ruleset } from '../engine/Card';
-import type { CardContext } from '../engine/Effects';
+import type { CardContext, ReaderCardContext } from '../engine/Effects';
 import type { Event } from '../engine/Events';
 import type { Sigil } from './sigils';
 
@@ -7,6 +7,7 @@ export type TraitParamMap = {
     growsOnDeath: [power: number, health: number];
     nineLives: [sacs: number, print: string];
     awakens: [power: number, sigil: Sigil];
+    changesArms: [];
 };
 export type Trait = keyof TraitParamMap;
 
@@ -14,6 +15,7 @@ export interface TraitDef<Params> {
     /** Runs when an effect copies a card with this trait. `copy` starts with its print's stats and the original's sigils. */
     onCopy?(copy: Card, original: Readonly<Card>, event: Readonly<Event>, params: Params): void;
     onSpared?(ctx: CardContext, params: Params): void;
+    onSwapped?(ctx: ReaderCardContext, params: Params): void;
     whileAlt?(print: Readonly<CardPrint>, params: Params): Pick<CardPrint, 'power'>;
 }
 
@@ -54,6 +56,11 @@ const TRAITS: { [T in Trait]: TraitDef<TraitParamMap[T]> } = {
             if (!original.state.altPortrait) return;
             copy.state.altPortrait = true;
             if (typeof copy.state.power === 'number') copy.state.power += morePower;
+        },
+    },
+    changesArms: {
+        onSwapped(ctx) {
+            ctx.createEvent('altPortrait', { pos: ctx.fieldPos, shown: !ctx.card.state.altPortrait });
         },
     },
 };

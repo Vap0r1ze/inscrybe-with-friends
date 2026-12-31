@@ -234,7 +234,7 @@ export const combatSigils = {
         },
     }),
     vampiric: defineSigil({
-        name: 'Vampiric',
+        name: 'Bloodsucker',
         description: 'When this card damages another, it gains {0} [health|Health].',
         params: ['number'],
         // Sharp Quills hits back first, so it can kill this card before it heals

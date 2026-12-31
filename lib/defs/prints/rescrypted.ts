@@ -193,6 +193,9 @@ export const RESCRYPTED = changeRuleset(VANILLA, {
         },
         swapbot: {
             name: 'Swapbot',
+            altPortrait: 'swapbotSwapped',
+            desc: 'Each time this card\'s stats switch, its portrait changes.',
+            traits: ['changesArms'],
             power: 1,
             health: 5,
             cost: { type: 'energy', amount: 6 },
@@ -650,6 +653,7 @@ export const RESCRYPTED = changeRuleset(VANILLA, {
         growsOnDeath: [1, 0],
         nineLives: [9, 'catUndead'],
         awakens: [2, 'airborne'],
+        changesArms: [],
     },
     settings: {
         starvation: false,

@@ -13,6 +13,7 @@ import { detonate } from './death';
 import { SigilDef, defineSigil, isCombatDeath, isOwnerTurnEnd } from './define';
 import { strafeShedding } from './movement';
 import { canPay, payCost } from './resources';
+import { traits } from '../traits';
 import type { Sigil } from '.';
 
 // TODO: this needs its sound before it can be built
@@ -114,6 +115,7 @@ function callMaker(this: ReaderCardContext, event: Damage): void {
 function swapStats(this: ReaderCardContext): void {
     const { power, health, irradiated = 0 } = this.card.state;
     if (health === 0 || typeof power !== 'number') return;
+    for (const trait of this.cardPrint.traits ?? []) traits[trait].onSwapped?.(this, this.traitParams[trait]);
     this.createEvent('swapStats', { pos: this.fieldPos, power: health + irradiated, health: Math.max(0, power - irradiated) });
 }
 

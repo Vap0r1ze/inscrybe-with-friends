@@ -63,6 +63,7 @@ describe('ability buttons', () => {
         activatedDrawSkeleton: [1],
         activatedEnergyToBones: [1, 3],
         activatedSacrificeDraw: [3],
+        activatedSacrificeGems: [],
         activatedStatsUp: [2, 1],
         activatedStatsUpEnergy: [3, 1],
     };
@@ -70,7 +71,7 @@ describe('ability buttons', () => {
     for (const id of RULESET_IDS) it(`${id}: show what each card's sigil does`, () => {
         for (const [printId, { sigils = [] }] of Object.entries(rulesets[id].prints)) {
             for (const sigil of sigils.filter(sigil => sigil.startsWith('activated') && Object.hasOwn(ActivatedSigilSprites.sprites, sigil))) {
-                const params = getSigilParams(rulesets[id], printId, sigil).filter(param => typeof param === 'number').slice(0, 2);
+                const params = (getSigilParams(rulesets[id], printId, sigil) ?? []).filter(param => typeof param === 'number').slice(0, 2);
                 const sprite = getSigilButtonSprite(sigil, params);
                 expect(Object.hasOwn(ActivatedSigilSprites.sprites, sprite), sprite).toBe(true);
                 if (sprite === sigil) expect(params, `${printId}'s ${sigil}`).toEqual(DRAWN[sigil]);

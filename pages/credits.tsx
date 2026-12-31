@@ -40,10 +40,10 @@ const sections: { title: string, people: Credit[], footer?: string }[] = [
         people: [
             { name: 'inversefireman', role: 'Creator, artist, maintenance', portrait: 'masterOB' },
             { name: 'nevernamed', role: 'Creator, artist', portrait: 'bullfrog' },
-            { name: 'answearingmachine', role: 'Maintenance, programming', portrait: 'bombMaiden' },
+            { name: 'answearingmachine', role: 'Maintenance, programming, card and sigil art', portrait: 'bombMaiden' },
             { name: 'Pixel Profligate', role: 'Various card art', portrait: 'tombRobber' },
         ],
-        footer: 'Various cards courtesy of Grimoramod by Arackulele, Cardplay Advance by Catboy Stinkbug, and PKCM by DivisionByZorro.',
+        footer: 'Various cards and sigils courtesy of Grimoramod by Arackulele, Cardplay Advance by Catboy Stinkbug, and PKCM by DivisionByZorro.',
     },
     {
         title: 'Inscrybe ruleset',

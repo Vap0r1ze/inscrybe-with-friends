@@ -1207,6 +1207,39 @@ describe('Child 13', () => {
     });
 });
 
+describe('Swapbot', () => {
+    it('changes its portrait each time its stats switch', async () => {
+        const s = scenario({ field: { player: ['swapbot'], opposing: ['stoat'] } });
+        await s.run({ type: 'stats', pos: ['player', 0], power: 3 });
+        s.events = [];
+        await shoot(s, ['opposing', 0], ['player', 0], 1);
+        expect(s.events.map(event => event.type)).toEqual(['shoot', 'altPortrait', 'swapStats']);
+        expect(stats(s, 'player', 0)).toEqual([4, 3]);
+        expect(s.at('player', 0)!.state.altPortrait).toBe(true);
+        await shoot(s, ['opposing', 0], ['player', 0], 1);
+        expect(stats(s, 'player', 0)).toEqual([2, 4]);
+        expect(s.at('player', 0)!.state.altPortrait).toBe(false);
+    });
+
+    it('leaves other cards with Swapper alone', async () => {
+        const s = scenario({ field: { player: ['riverSnapper'], opposing: ['stoat'] } });
+        await s.run({ type: 'newSigil', pos: ['field', ['player', 0]], sigil: 'swapper' });
+        await shoot(s, ['opposing', 0], ['player', 0], 1);
+        expect(s.at('player', 0)!.state.altPortrait).toBeUndefined();
+    });
+
+    it('starts over when it is copied', async () => {
+        const s = scenario({ field: { player: ['swapbot'], opposing: ['stoat'] } });
+        await s.run({ type: 'newSigil', pos: ['field', ['player', 0]], sigil: 'unkillable' });
+        await shoot(s, ['opposing', 0], ['player', 0], 1);
+        await kill(s, 'player', 0);
+        const { print, state } = s.fight.hands.player.at(-1)!;
+        expect(print).toBe('swapbot');
+        expect(state.altPortrait).toBeFalsy();
+        expect(state).toMatchObject({ power: 1, health: 5 });
+    });
+});
+
 describe('gem cards', () => {
     it('Spirit Orb and Mox Mage keep a Gem Dependant card alive', async () => {
         for (const gem of ['spiritOrb', 'moxMage']) {
