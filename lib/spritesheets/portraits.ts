@@ -136,6 +136,8 @@ export const PortraitSprites: Spritesheet = {
         strangePupa: [6, 15],
         mothman: [7, 15],
         turkeyVulture: [8, 15],
+        child13: [6, 16],
+        child13Awake: [7, 16],
 
         // IMF?
         bat: [0, 13],

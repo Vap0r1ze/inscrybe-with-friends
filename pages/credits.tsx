@@ -30,7 +30,7 @@ const sections: { title: string, people: Credit[], footer?: string }[] = [
         title: 'Card and sigil art',
         people: [
             { name: 'syntaxevasion', role: [
-                'Cards: Bat, Beaver, Bee, Beehive, Chime, Cockroach, Corpse Maggots, Dam, The Daus, Empty Vessel, Great White, Greater Smoke, Mantis, Mothman, Porcupine, Pronghorn, Rattler, Raven Egg, River Snapper, Sparrow, Strange Larva, Strange Pupa, Turkey Vulture and Worker Ant',
+                'Cards: Bat, Beaver, Bee, Beehive, Chime, Child 13, Cockroach, Corpse Maggots, Dam, The Daus, Empty Vessel, Great White, Greater Smoke, Mantis, Mothman, Porcupine, Pronghorn, Rattler, Raven Egg, River Snapper, Sparrow, Strange Larva, Strange Pupa, Turkey Vulture and Worker Ant',
                 'Sigils: Bees Within, Bellist, Corpse Eater, Dam Builder and Made of Stone',
             ], portrait: 'greatWhite' },
         ],
