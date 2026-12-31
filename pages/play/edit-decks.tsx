@@ -43,7 +43,7 @@ type MobileTab = 'deck' | 'cards';
 const NO_IDS: string[] = [];
 
 export default function EditDecks() {
-    useMusic('muffled');
+    useMusic('lobby', { muffled: true });
     const [mobileTab, setMobileTab] = useState<MobileTab>('deck');
     const [addedPrintId, setAddedPrintId] = useState<string | null>(null);
     const addedTimer = useRef<ReturnType<typeof setTimeout>>(undefined);

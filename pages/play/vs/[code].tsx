@@ -27,7 +27,7 @@ export const getServerSideProps: GetServerSideProps = async ({ params, req }) =>
 
 export default function ChallengePage() {
     const router = useRouter();
-    useMusic('muffled');
+    useMusic('lobby', { muffled: true });
     const code = typeof router.query.code === 'string' ? router.query.code.toUpperCase() : '';
     const [watching, setWatching] = useState(false);
 

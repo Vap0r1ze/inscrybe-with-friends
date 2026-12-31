@@ -4,99 +4,162 @@ import { getVolumeDb } from './useAudio';
 import { useSettingsStore } from './useSettings';
 
 /**
- * The song with an extra half second on each side: its own end before it, its own start after it.
+ * Each song has an extra half second on each side: its own end before it, its own start after it.
  * MP3 adds a little silence at both ends of a file, so the loop stays between them.
  * The loop has to be exactly as long as the song is without the extra.
  */
-const song = {
-    url: '/audio/fight_music.mp3',
-    loopStart: 0.5,
-    loopEnd: 0.5 + 4884924 / 44100,
-    /** Puts it at -17 LUFS at full volume, as loud as the biggest sound effects. */
-    gain: -2.6,
+const LOOP_START = 0.5;
+const songs = {
+    lobby: {
+        url: '/audio/lobby_music.mp3',
+        length: 4884924 / 44100,
+        /** Puts it at -17 LUFS at full volume, as loud as the biggest sound effects. */
+        gain: -2.6,
+    },
+    battle: {
+        url: '/audio/battle_music.mp3',
+        length: 4101300 / 44100,
+        gain: -5.1,
+    },
 };
+export type Song = keyof typeof songs;
 
 /** Seconds a volume change takes, so it doesn't click. */
 const VOLUME_RAMP = 0.05;
 /** Seconds the music takes to fade away when it stops. */
 const FADE_OUT = 2;
+const CROSSFADE = 0.5;
 /** Seconds the highs take to go or come back. */
 const SWEEP = 1;
 /** Hz above which muffled music is cut. */
 const MUFFLED_CUTOFF = 700;
 
-/** muffled: the same song with its highs cut, for the pages between fights. */
-export type MusicMode = 'full' | 'muffled';
+interface Track {
+    song: Song;
+    player: Tone.Player;
+    filter: Tone.Filter;
+    fader: Tone.Gain;
+}
 
-let player: Tone.Player | null = null;
-let filter: Tone.Filter | null = null;
-let wanted: MusicMode | null = null;
+let current: Track | null = null;
+let loading: Track | null = null;
+let wanted: Song | null = null;
+let muffled = false;
 /** Something open on top of the page, like the settings, muffles whatever it plays. */
 let covered = false;
 let stopTimer: ReturnType<typeof setTimeout> | undefined;
 
 /** The highest frequency there is lets everything through. */
-const getCutoff = () => covered || wanted === 'muffled' ? MUFFLED_CUTOFF : Tone.getContext().sampleRate / 2;
-const sweep = () => filter?.frequency.exponentialRampTo(getCutoff(), SWEEP);
+const getCutoff = () => covered || muffled ? MUFFLED_CUTOFF : Tone.getContext().sampleRate / 2;
+const sweep = () => current?.filter.frequency.exponentialRampTo(getCutoff(), SWEEP);
+
+// Nobody is playing in a hidden tab, and phones would go on playing with the app closed
+const getDb = (song: Song) => document.hidden ? -Infinity : getVolumeDb('music', songs[song].gain);
+
+function fade({ fader }: Track, to: number, seconds: number) {
+    const now = Tone.now();
+    const angle = Math.asin(Math.min(fader.gain.getValueAtTime(now), 1));
+    const target = to * Math.PI / 2;
+    const steps = Array.from({ length: 32 }, (_, i) => Math.sin(angle + (target - angle) * i / 31));
+    fader.gain.cancelAndHoldAtTime(now);
+    fader.gain.setValueCurveAtTime(steps, now, seconds);
+}
+
+function dispose(track: Track | null) {
+    track?.player.dispose();
+    track?.filter.dispose();
+    track?.fader.dispose();
+}
+
+function load(song: Song): Track {
+    const { url, length } = songs[song];
+    const fader = new Tone.Gain(1).toDestination();
+    const filter = new Tone.Filter({ type: 'lowpass', frequency: getCutoff(), rolloff: -24 }).connect(fader);
+    const player = new Tone.Player({
+        url,
+        loop: true,
+        loopStart: LOOP_START,
+        loopEnd: LOOP_START + length,
+        volume: getDb(song),
+        // Before the first click the browser holds all sound back, and this starts with it
+        onload: () => play(track),
+        onerror: error => {
+            console.error(error);
+            if (loading !== track) return;
+            loading = null;
+            dispose(track);
+        },
+    }).connect(filter);
+    const track: Track = { song, player, filter, fader };
+    return track;
+}
+
+function play(track: Track) {
+    if (loading !== track) return;
+    loading = null;
+    if (wanted !== track.song) return dispose(track);
+
+    const previous = current;
+    current = track;
+    track.filter.frequency.value = getCutoff();
+    if (previous) {
+        track.fader.gain.value = 0;
+        fade(track, 1, CROSSFADE);
+        fade(previous, 0, CROSSFADE);
+        setTimeout(() => dispose(previous), (CROSSFADE + 0.5) * 1000);
+    }
+    track.player.start();
+}
 
 function update() {
-    // Nobody is playing in a hidden tab, and phones would go on playing with the app closed
-    const db = document.hidden ? -Infinity : getVolumeDb('music', song.gain);
-
-    if (!player) {
-        // It's a big file, so only load it once it can be heard
-        if (!wanted || db === -Infinity) return;
-        const { url, loopStart, loopEnd } = song;
-        filter = new Tone.Filter({ type: 'lowpass', frequency: getCutoff(), rolloff: -24 }).toDestination();
-        const created = new Tone.Player({
-            url,
-            loop: true,
-            loopStart,
-            loopEnd,
-            volume: db,
-            // Before the first click the browser holds all sound back, and this starts with it
-            onload: () => { if (player === created) created.start(); },
-            onerror: error => {
-                console.error(error);
-                if (player === created) dispose();
-            },
-        }).connect(filter);
-        player = created;
+    if (!wanted) return;
+    current?.player.volume.rampTo(getDb(current.song), VOLUME_RAMP);
+    if (loading?.song === wanted) {
+        loading.player.volume.value = getDb(wanted);
         return;
     }
-    if (wanted) player.volume.rampTo(db, VOLUME_RAMP);
+    dispose(loading);
+    loading = null;
+    // They're big files, so only load one once it can be heard
+    if (current?.song !== wanted && getDb(wanted) !== -Infinity) loading = load(wanted);
 }
 
-function dispose() {
-    player?.dispose();
-    filter?.dispose();
-    player = null;
-    filter = null;
-}
-
-function start(mode: MusicMode) {
+function start(song: Song) {
     clearTimeout(stopTimer);
-    wanted = mode;
-    sweep();
+    wanted = song;
+    if (current) fade(current, 1, VOLUME_RAMP);
+    if (current?.song === song) sweep();
     update();
 }
 
 function stop() {
     wanted = null;
-    if (!player) return;
-    player.volume.linearRampTo(-Infinity, FADE_OUT);
+    if (current) fade(current, 0, FADE_OUT);
     clearTimeout(stopTimer);
-    stopTimer = setTimeout(dispose, FADE_OUT * 1000);
+    stopTimer = setTimeout(() => {
+        dispose(current);
+        dispose(loading);
+        current = loading = null;
+    }, FADE_OUT * 1000);
+}
+
+interface MusicOptions {
+    /** Cuts the highs, for the pages between battles. */
+    muffled?: boolean;
+    /** Stays on the song that's already playing, if there is one. */
+    keep?: boolean;
 }
 
 /**
- * Loops the song at the music volume, or fades it out when `mode` is null. Going between two pages that play it doesn't interrupt it.
- * TODO: a song for the menus, separate from the one for fights
+ * Loops a song at the music volume, or fades the music out when `song` is null. Going between two pages that play the same one doesn't
+ * interrupt it, and a different one crossfades in once it has loaded.
  */
-export function useMusic(mode: MusicMode | null) {
+export function useMusic(song: Song | null, { muffled: cut = false, keep = false }: MusicOptions = {}) {
     useEffect(() => {
-        if (!mode) return;
-        start(mode);
+        const next = keep && current ? current.song : song;
+        if (!next) return;
+        muffled = cut;
+        start(next);
         const unsubscribe = useSettingsStore.subscribe(update);
         document.addEventListener('visibilitychange', update);
         return () => {
@@ -104,7 +167,7 @@ export function useMusic(mode: MusicMode | null) {
             document.removeEventListener('visibilitychange', update);
             stop();
         };
-    }, [mode]);
+    }, [song, cut, keep]);
 }
 
 /** Cuts the highs of the page's music while `open`. Pages without music stay silent. */

@@ -11,7 +11,7 @@ import { useMusic } from '@/hooks/useMusic';
 type Tab = 'all' | 'live' | 'challenges' | 'finished';
 
 export default function Games() {
-    useMusic('muffled');
+    useMusic('lobby', { muffled: true });
     const queryOpts = { refetchOnWindowFocus: false } as const;
     const games = trpc.game.listOwn.useQuery(void 0, queryOpts);
     const home = trpc.challenges.home.useQuery(void 0, queryOpts);

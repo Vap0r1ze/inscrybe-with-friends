@@ -154,7 +154,7 @@ function GameView({ gameId }: { gameId: string }) {
     const over = !!message || outOfLives;
     const fighting = !!data?.fight && clientReady && !over;
     // Muffled while loading and once it's over
-    useMusic(fighting ? 'full' : data || game.isLoading ? 'muffled' : null);
+    useMusic(fighting ? 'battle' : over ? 'lobby' : null, { muffled: !fighting, keep: !fighting && (game.isLoading || !!data) });
 
     if (game.isLoading) return <div className={styles.center}><Text size={12}>Getting game data...</Text></div>;
     if (!data) return <div className={styles.center}>
