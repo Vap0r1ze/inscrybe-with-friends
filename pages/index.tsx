@@ -50,7 +50,11 @@ export default function Home() {
             </Text>
         </p>
         <p className={styles.credit}>
-            <Text><Link className={cursors.clickable} href="/privacy">Privacy Policy</Link></Text>
+            <Text>
+                <Link className={cursors.clickable} href="/credits">Credits</Link>
+                {' · '}
+                <Link className={cursors.clickable} href="/privacy">Privacy Policy</Link>
+            </Text>
         </p>
     </main>;
 }

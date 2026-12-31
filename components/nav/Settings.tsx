@@ -41,6 +41,7 @@ export function Settings() {
                 <Button className={styles.discordButton} border="--discord-dark"><Text size={12}>Join Discord</Text></Button>
             </a>
             <div className={styles.links}>
+                <Link className={styles.link} href="/credits"><Text>Credits</Text></Link>
                 <Link className={styles.link} href="/privacy"><Text>Privacy Policy</Text></Link>
                 <Version className={styles.version} />
             </div>

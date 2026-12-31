@@ -368,7 +368,7 @@ export const VANILLA = {
         },
         greatWhite: {
             name: 'Great White',
-            desc: 'Ported from Act 1. Act 2 sprite by syntaxevasion.',
+            desc: 'Ported from Act 1.',
             scrybe: 'nature',
             power: 4,
             health: 2,
@@ -385,7 +385,7 @@ export const VANILLA = {
         },
         porcupine: {
             name: 'Porcupine',
-            desc: 'Ported from Act 1. Act 2 sprite by syntaxevasion.',
+            desc: 'Ported from Act 1.',
             scrybe: 'nature',
             power: 1,
             health: 2,
@@ -395,7 +395,7 @@ export const VANILLA = {
         },
         pronghorn: {
             name: 'Pronghorn',
-            desc: 'Ported from Act 1. Act 2 sprite by syntaxevasion.',
+            desc: 'Ported from Act 1.',
             scrybe: 'nature',
             power: 1,
             health: 3,
@@ -405,7 +405,7 @@ export const VANILLA = {
         },
         rattler: {
             name: 'Rattler',
-            desc: 'Ported from Act 1. Act 2 sprite by syntaxevasion.',
+            desc: 'Ported from Act 1.',
             scrybe: 'nature',
             power: 3,
             health: 1,
@@ -430,7 +430,7 @@ export const VANILLA = {
         },
         riverSnapper: {
             name: 'River Snapper',
-            desc: 'Ported from Act 1. Act 2 sprite by syntaxevasion.',
+            desc: 'Ported from Act 1.',
             scrybe: 'nature',
             power: 1,
             health: 6,
@@ -439,7 +439,7 @@ export const VANILLA = {
         },
         sparrow: {
             name: 'Sparrow',
-            desc: 'Ported from Act 1. Act 2 sprite by syntaxevasion.',
+            desc: 'Ported from Act 1.',
             scrybe: 'nature',
             power: 1,
             health: 2,
@@ -449,7 +449,7 @@ export const VANILLA = {
         },
         strangeLarva: {
             name: 'Strange Larva',
-            desc: 'Ported from Act 1. Act 2 sprite by syntaxevasion.',
+            desc: 'Ported from Act 1.',
             rare: true,
             scrybe: 'nature',
             power: 0,
@@ -482,7 +482,7 @@ export const VANILLA = {
         },
         turkeyVulture: {
             name: 'Turkey Vulture',
-            desc: 'Ported from Act 1. Act 2 sprite by syntaxevasion.',
+            desc: 'Ported from Act 1.',
             scrybe: 'nature',
             power: 3,
             health: 3,
