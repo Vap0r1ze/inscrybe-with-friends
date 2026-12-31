@@ -23,6 +23,6 @@ export const IconSprites: Spritesheet = {
         list: [33, 37, 7, 7],
 
         clipboard: [1, 45, 15, 15],
-        search: [18, 46, 13, 13],
+        search: [17, 45, 10, 10],
     },
 };
