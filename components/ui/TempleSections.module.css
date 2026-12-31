@@ -59,7 +59,7 @@
     display: flex;
     justify-content: center;
     padding: 16em 4em;
-    color: var(--ui);
+    color: var(--none-color, var(--ui));
 }
 
 @media (max-width: 600px) {

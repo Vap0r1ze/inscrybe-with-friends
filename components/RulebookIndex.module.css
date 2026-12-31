@@ -26,6 +26,10 @@
     color: var(--ui);
 }
 
+.index .search {
+    flex: none;
+}
+
 .list {
     flex: 1;
     min-height: 0;
@@ -36,6 +40,7 @@
 
 .temples {
     --sections-top: -1em;
+    --none-color: var(--flow);
 }
 
 .heading {

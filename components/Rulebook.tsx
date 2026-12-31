@@ -33,7 +33,9 @@ export function Rulebook() {
         function onKeyDown(event: KeyboardEvent) {
             if (event.key !== 'Escape') return;
             event.stopImmediatePropagation();
-            useRulebook.getState().close();
+            const { entry, search, setSearch, close } = useRulebook.getState();
+            if (entry?.type === 'index' && entry.id === 'cards' && search) setSearch('');
+            else close();
         }
         window.addEventListener('keydown', onKeyDown, { capture: true });
         return () => window.removeEventListener('keydown', onKeyDown, { capture: true });

@@ -8,6 +8,7 @@ import { RulesetId, rulesets } from '@/lib/defs/prints';
 import { sigilInfos } from '@/lib/defs/sigils';
 import { entries } from '@/lib/utils';
 import { Button } from './inputs/Button';
+import { SearchBox } from './inputs/SearchBox';
 import { EntryIcon } from './Rulebook';
 import { HoverBorder } from './ui/HoverBorder';
 import { TempleSections } from './ui/TempleSections';
@@ -23,16 +24,20 @@ const openPrint = (id: string) => openInRulebook(`print:${id}`);
 
 /** Every page in the rulebook, by kind. */
 export function RulebookIndex({ tab, ruleset }: { tab: IndexTab, ruleset: RulesetId }) {
-    const { showTab, indexScroll, openTemples } = useRulebook.getState();
+    const { showTab, setSearch, openTemples } = useRulebook.getState();
+    const indexScroll = useRulebook(state => state.indexScroll);
+    const searchInput = useRulebook(state => state.search);
+    const search = searchInput.trim();
+    const list = tab === 'cards' && search ? 'search' : tab;
     const listRef = useRef<HTMLDivElement>(null);
 
     // Going back to the list returns to the same place in it
     useLayoutEffect(() => {
-        if (listRef.current) listRef.current.scrollTop = indexScroll[tab] ?? 0;
-    }, [indexScroll, tab]);
+        if (listRef.current) listRef.current.scrollTop = indexScroll[list] ?? 0;
+    }, [indexScroll, list]);
     const onScroll = useCallback(() => {
-        if (listRef.current) indexScroll[tab] = listRef.current.scrollTop;
-    }, [indexScroll, tab]);
+        if (listRef.current) indexScroll[list] = listRef.current.scrollTop;
+    }, [indexScroll, list]);
 
     return <div className={styles.index}>
         <div className={styles.tabs}>
@@ -42,10 +47,11 @@ export function RulebookIndex({ tab, ruleset }: { tab: IndexTab, ruleset: Rulese
                 </Button>
             ))}
         </div>
+        {tab === 'cards' && <SearchBox className={styles.search} placeholder="Search cards or sigils" value={searchInput} onChange={setSearch} />}
         <div className={styles.list} ref={listRef} onScroll={onScroll}>
             {tab === 'rules' && <Rules ruleset={ruleset} />}
             {tab === 'sigils' && <Sigils ruleset={ruleset} />}
-            {tab === 'cards' && <TempleSections key={ruleset} className={styles.temples} ruleset={ruleset} remembered={openTemples} onSelect={openPrint} />}
+            {tab === 'cards' && <TempleSections key={`${ruleset} ${!!search}`} className={styles.temples} ruleset={ruleset} search={search} remembered={search ? undefined : openTemples} onSelect={openPrint} />}
         </div>
     </div>;
 }

@@ -9,11 +9,13 @@ interface RulebookStore {
     /** Pages opened before this one since the rulebook was opened, newest last. */
     history: Entry[];
     /** How far down each tab of the list was scrolled. */
-    indexScroll: Partial<Record<IndexTab, number>>;
+    indexScroll: Partial<Record<IndexTab | 'search', number>>;
+    search: string;
     openTemples: Record<string, boolean>;
     currentRuleset: RulesetId;
     pickedRuleset: RulesetId | null;
     pickRuleset(ruleset: RulesetId): void;
+    setSearch(search: string): void;
     open(entry: Entry): void;
     showTab(tab: IndexTab): void;
     back(): void;
@@ -25,6 +27,7 @@ export const useRulebook = create<RulebookStore>(
         entry: null,
         history: [],
         indexScroll: {},
+        search: '',
         openTemples: {},
         currentRuleset: RULESET_IDS[0],
         pickedRuleset: null,
@@ -32,10 +35,11 @@ export const useRulebook = create<RulebookStore>(
             pickedRuleset: ruleset,
             history: history.filter(entry => getEntryData(entry, ruleset)),
         })),
+        setSearch: (search) => set(({ indexScroll }) => ({ search, indexScroll: { ...indexScroll, search: 0 } })),
         open: (entry) => set(({ entry: current, history }) => {
             if (!current) return { entry };
             if (current.type === entry.type && current.id === entry.id && current.card === entry.card) return {};
-            return { entry, history: [...history, current] };
+            return { entry, history: [...history, current], ...entry.type === 'index' && { search: '' } };
         }),
         showTab: (tab) => set({ entry: { type: 'index', id: tab } }),
         back: () => {
@@ -44,7 +48,7 @@ export const useRulebook = create<RulebookStore>(
             triggerSound('rulebookFlip');
             set({ entry: history.at(-1), history: history.slice(0, -1) });
         },
-        close: () => set({ entry: null, history: [], indexScroll: {}, openTemples: {}, pickedRuleset: null }),
+        close: () => set({ entry: null, history: [], indexScroll: {}, search: '', openTemples: {}, pickedRuleset: null }),
     }),
 );
 
