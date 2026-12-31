@@ -2,11 +2,12 @@ import styles from './edit-decks.module.css';
 import { useRulebookRuleset } from '@/hooks/useRulebook';
 import { RulesetId, rulesets } from '@/lib/defs/prints';
 import { entries } from '@/lib/utils';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { PointerEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import classNames from 'classnames';
 import { Sprite } from '@/components/sprites/Sprite';
 import { Spritesheets } from '@/lib/spritesheets';
 import { useDeckEditor } from '@/hooks/useDeckEditor';
+import { useCardDrag } from '@/hooks/useCardDrag';
 import { useLeaveGuard } from '@/hooks/useLeaveGuard';
 import { useMusic } from '@/hooks/useMusic';
 import { PrintList } from '@/components/ui/PrintList';
@@ -16,6 +17,9 @@ import { DeckControls } from '@/components/decks/DeckControls';
 import { NewDeckModal, RulesetPicker } from '@/components/decks/RulesetPicker';
 import { DeleteDeckModal } from '@/components/decks/DeleteDeckModal';
 import { Text } from '@/components/ui/Text';
+import { SearchBox } from '@/components/inputs/SearchBox';
+import { CardSprite } from '@/components/sprites/CardSprite';
+import cursors from '@/styles/cursors.module.css';
 import { Button } from '@/components/inputs/Button';
 import { Box } from '@/components/ui/Box';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
@@ -29,7 +33,7 @@ const NO_IDS: string[] = [];
 export default function EditDecks() {
     useMusic('lobby', { muffled: true });
     const editor = useDeckEditor();
-    const { deck, ruleset, saved, problems, addCard, removeCard } = editor;
+    const { deck, ruleset, saved, problems, addCard, moveCard, removeCard } = editor;
     useRulebookRuleset(ruleset);
     const leaveGuard = useLeaveGuard(editor.hasUnsavedWork);
 
@@ -40,6 +44,9 @@ export default function EditDecks() {
     const [sideDeckOpen, setSideDeckOpen] = useState(false);
     const [sharing, setSharing] = useState(false);
     const [importing, setImporting] = useState(false);
+    const [searchInput, setSearch] = useState('');
+    const search = searchInput.trim();
+    const openTemples = useRef<Record<string, boolean>>({});
     const [addedPrintId, showAdded] = useAddedPrint();
 
     const closeNew = useCallback(() => setPickingRuleset(false), []);
@@ -51,6 +58,7 @@ export default function EditDecks() {
     const onNewDeck = (id: RulesetId) => {
         setPickingRuleset(false);
         setMobileTab('deck');
+        setSearch('');
         editor.create(id);
     };
     const onShareDeck = () => {
@@ -72,6 +80,19 @@ export default function EditDecks() {
         showAdded(id);
     }, [addCard, showAdded]);
     const onDeckPrintSelect = useCallback((id: string, idx: number) => removeCard(idx), [removeCard]);
+
+    const deckRef = useRef<HTMLDivElement>(null);
+    const listRef = useRef<HTMLDivElement>(null);
+    const ghostRef = useRef<HTMLDivElement>(null);
+    const { drag, grabCard } = useCardDrag({
+        deckRef, listRef, ghostRef,
+        count: deck.main.length,
+        onInsert: addCard,
+        onMove: moveCard,
+        onRemove: removeCard,
+    });
+    const onListGrab = useCallback((event: PointerEvent<HTMLElement>, id: string) => grabCard(event, id, null), [grabCard]);
+    const draggedPrint = drag && ruleset ? rulesets[ruleset].prints[drag.id] : null;
 
     const printCounts = useMemo(() => {
         const counts: Partial<Record<string, number>> = {};
@@ -111,18 +132,19 @@ export default function EditDecks() {
                     </Button>
                 </Box>
             </div>}
-            {ruleset && <><div className={styles.deck}>
-                {!deck.main.length && <div className={styles.emptyDeck}>
-                    <Text size={14} className={styles.wideOnly}>No cards in your deck, add them by selecting them on the right</Text>
+            {ruleset && <><div ref={deckRef} className={classNames(styles.deck, { [styles.dropping]: drag && drag.slot != null })}>
+                {!deck.main.length && drag?.slot == null && <div className={styles.emptyDeck}>
+                    <Text size={14} className={styles.wideOnly}>No cards in your deck, click cards on the right or drag them here</Text>
                     <Text size={14} className={styles.narrowOnly}>No cards in your deck yet</Text>
                     <Button className={classNames(styles.narrowOnly, styles.emptyAdd)} onClick={() => setMobileTab('cards')}>
                         <Text size={12}>Add Cards</Text>
                     </Button>
                 </div>}
-                <PrintList editable centered prints={deck.main} invalid={invalidPrints} onSelect={onDeckPrintSelect} ruleset={ruleset} />
+                <PrintList editable centered prints={deck.main} invalid={invalidPrints} onSelect={onDeckPrintSelect} onGrab={grabCard} slot={drag?.slot} lifted={drag?.from} ruleset={ruleset} />
             </div>
-            <div className={styles.prints}>
+            <div ref={listRef} className={styles.prints}>
                 <Box className={styles.printsBar}>
+                    <SearchBox className={styles.searchBox} placeholder="Search cards or sigils" value={searchInput} onChange={setSearch} />
                     <Text size={10}>Banned cards</Text>
                     <div className={styles.toggle}>
                         {[false, true].map(value => <Button
@@ -134,8 +156,15 @@ export default function EditDecks() {
                         </Button>)}
                     </div>
                 </Box>
-                <TempleSections key={ruleset} bannedIds={showBanned ? bannedIds : NO_IDS} counts={printCounts} invalid={markedPrints} onSelect={onPrintSelect} ruleset={ruleset} />
+                <TempleSections key={`${ruleset} ${!!search}`} className={styles.sections} search={search} remembered={search ? undefined : openTemples.current} onGrab={onListGrab} bannedIds={showBanned ? bannedIds : NO_IDS} counts={printCounts} invalid={markedPrints} onSelect={onPrintSelect} ruleset={ruleset} />
             </div></>}
+            {drag && draggedPrint && ruleset && <>
+                <div className={classNames(styles.dragCover, cursors.clickable)} />
+                <div ref={ghostRef} className={classNames(styles.ghost, { [styles.removing]: drag.removing })}>
+                    <CardSprite print={draggedPrint} ruleset={ruleset} />
+                    {drag.removing && <span className={styles.removeLabel}><Text size={10}>Remove</Text></span>}
+                </div>
+            </>}
             {addedPrint && <div className={styles.added} role="status">
                 <Text size={10}>Added {addedPrint.name}</Text>
             </div>}

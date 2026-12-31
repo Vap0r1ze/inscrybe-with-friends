@@ -68,3 +68,15 @@
 .count.countInvalid {
     background: var(--blood-dark);
 }
+
+.slot {
+    box-sizing: border-box;
+    width: 44em;
+    height: 58em;
+    border: 1em dashed var(--ui);
+    background: rgb(215 226 163 / .15);
+}
+
+.print.lifted {
+    display: none;
+}

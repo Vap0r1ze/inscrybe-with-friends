@@ -1,0 +1,60 @@
+.search {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    width: 100%;
+    height: 19em;
+    background: var(--ui);
+    color: var(--flow);
+    border: solid var(--flow);
+    border-width: 1em 1em 2em;
+}
+
+.icon {
+    display: flex;
+    flex: none;
+    padding: 0 3em 1em;
+}
+
+.input {
+    all: unset;
+    composes: typing from '../../styles/cursors.module.css';
+    flex: 1;
+    width: 0;
+    height: 100%;
+    font-size: 10em;
+    color: var(--flow);
+}
+
+.input::placeholder {
+    color: var(--flow);
+    opacity: .7;
+}
+
+.input::selection {
+    background: var(--flow);
+    color: var(--ui);
+}
+
+.clear {
+    all: unset;
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 17em;
+    height: 100%;
+    padding-bottom: 1em;
+}
+
+.clear:hover,
+.clear:focus-visible {
+    background: var(--ui-dark);
+}
+
+@media (max-width: 1023px) {
+    .input {
+        font-size: 12em;
+    }
+}

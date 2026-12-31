@@ -55,6 +55,13 @@
     padding: 4em 0;
 }
 
+.none {
+    display: flex;
+    justify-content: center;
+    padding: 16em 4em;
+    color: var(--ui);
+}
+
 @media (max-width: 600px) {
     .sections .header {
         top: var(--sections-top, 30em);

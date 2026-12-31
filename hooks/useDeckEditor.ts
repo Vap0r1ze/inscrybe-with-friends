@@ -18,6 +18,8 @@ function pickNewName(taken: string[]) {
     return name;
 }
 
+const insertAt = (ids: string[], id: string, index = ids.length) => [...ids.slice(0, index), id, ...ids.slice(index)];
+
 export type DeckEditor = ReturnType<typeof useDeckEditor>;
 
 export function useDeckEditor() {
@@ -94,7 +96,10 @@ export function useDeckEditor() {
         open(imported.id, imported);
     };
 
-    const addCard = useCallback((id: string) => setDeck(deck => ({ ...deck, main: [...deck.main, id] })), []);
+    const addCard = useCallback((id: string, index?: number) => setDeck(deck => ({ ...deck, main: insertAt(deck.main, id, index) })), []);
+    const moveCard = useCallback((from: number, to: number) => setDeck(deck => ({
+        ...deck, main: insertAt(deck.main.filter((_, i) => i !== from), deck.main[from], to),
+    })), []);
     const removeCard = useCallback((idx: number) => setDeck(deck => ({ ...deck, main: deck.main.filter((_, i) => i !== idx) })), []);
     const clearCards = () => setDeck(deck => ({ ...deck, main: [] }));
     const setSide = (ids: string[]) => setDeck(deck => ({ ...deck, side: ids }));
@@ -107,7 +112,7 @@ export function useDeckEditor() {
         canImport: !hasUnsavedWork && hasRoom,
         select, setName, pickSideDeck,
         create, save, remove, share, importCode,
-        addCard, removeCard, clearCards, setSide,
+        addCard, moveCard, removeCard, clearCards, setSide,
         sharing: shareDeck,
         importing: importDeck,
     };
