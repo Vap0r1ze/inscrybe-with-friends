@@ -2,7 +2,7 @@ import { changeRuleset } from './change';
 import { VANILLA } from './vanilla';
 
 export const IMF_COMP = changeRuleset(VANILLA, {
-    name: 'Inscrybe',
+    name: 'IMF',
     prints: {
         starvation: { banned: true },
         greaterSmoke: { banned: true },

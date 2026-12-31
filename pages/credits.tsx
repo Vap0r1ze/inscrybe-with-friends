@@ -46,7 +46,7 @@ const sections: { title: string, people: Credit[], footer?: string }[] = [
         footer: 'Various cards and sigils courtesy of Grimoramod by Arackulele, Cardplay Advance by Catboy Stinkbug, and PKCM by DivisionByZorro.',
     },
     {
-        title: 'Inscrybe ruleset',
+        title: 'IMF ruleset',
         people: [
             { name: '107zxz', role: 'IMF card changes', portrait: 'plasmaJimmy', href: 'https://github.com/107zxz/inscr-onln' },
         ],
