@@ -83,6 +83,10 @@ export function isSideDeck({ size, pool }: SideDeck, ids: string[]): boolean {
     return ids.length === size && ids.every(id => pool.includes(id));
 }
 
+export function findSideDeck({ sideDecks }: Pick<Ruleset, 'sideDecks'>, ids: string[]) {
+    return entries(sideDecks).find(([, sideDeck]) => isSideDeck(sideDeck, ids));
+}
+
 export type Tribe = 'ant' | 'insect' | 'canine' | 'avian' | 'hooved' | 'reptile' | 'rodent' | 'mox' | 'bell' | 'tentacle';
 export interface CardPrint {
     name: string;

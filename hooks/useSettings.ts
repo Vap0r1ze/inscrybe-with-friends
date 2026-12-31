@@ -45,6 +45,12 @@ export const useSettingsStore = create(
     )
 );
 
+/** How fast events play: the player's setting, never 0. */
+export function getAnimationSpeed() {
+    const speed = useSettingsStore.getState().animationSpeed;
+    return Number.isFinite(speed) && speed > 0 ? speed : 1;
+}
+
 export const PHONE_QUERY = '(max-width: 600px)';
 export function defaultScreenEffects(): ScreenEffects {
     return typeof window !== 'undefined' && window.matchMedia(PHONE_QUERY).matches ? 'light' : 'full';

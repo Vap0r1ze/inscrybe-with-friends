@@ -1,7 +1,7 @@
 import { rulesets } from '../defs/prints';
 import { Sigil, sigils } from '../defs/sigils';
 import { Action, PlayerMessage } from './Actions';
-import { type Card, getSigilParams } from './Card';
+import { type Card, type Cost, getSigilParams } from './Card';
 import { DECK_TYPES } from './Deck';
 import type { Fight, FightSide } from './Fight';
 import { getBloods, getGems, getRoomOnSac, getSacRules, SacRules, cannotPlay } from './field';
@@ -17,6 +17,24 @@ export function canActivate(fight: Fight, side: FightSide, lane: number, card: C
         if (pays) left[pays] -= Number(getSigilParams(ruleset, card.print, sigil)[0]);
     }
     return left.bones >= 0 && left.energy >= 0 && activated.length > 0 && activated.every(sigil => sigils[sigil].canActivate!(fight, [side, lane], getSigilParams(ruleset, card.print, sigil)));
+}
+
+export function canAfford(fight: Fight, side: FightSide, cost: Exclude<Cost, { type: 'blood' }>): boolean {
+    const { bones, energy } = fight.players[side];
+    switch (cost.type) {
+        case 'bone': return bones >= cost.amount;
+        case 'energy': return energy[0] >= cost.amount;
+        case 'mox': return (getGems(fight, side) & cost.needs) === cost.needs;
+    }
+}
+
+export function canHammer({ opts: { hammersPerTurn }, players }: Fight, side: FightSide): boolean {
+    return hammersPerTurn === -1 || players[side].turnHammers < hammersPerTurn;
+}
+
+/** The bell waits for a sacrificed-for card, unless its room is gone, like when a sacrificed card left a Ruby Mox behind. */
+export function canRingBell<Side extends FightSide>({ field, mustPlay }: Fight<Side>, side: Side): boolean {
+    return mustPlay[side] == null || !field[side].includes(null);
 }
 
 /**
@@ -72,8 +90,6 @@ export function getLegalMoves<Side extends FightSide>(fight: Fight<Side>, side: 
 
         if (mustPlay != null) {
             for (const lane of empty) actions.push({ type: 'play', card: mustPlay, lane });
-            // The room can be gone by now, like when a sacrificed card left a Ruby Mox behind
-            if (!empty.length) actions.push({ type: 'bellRing' });
         } else {
             for (const [card, held] of fight.hands[side].entries()) {
                 const { cost } = prints[held.print];
@@ -83,23 +99,21 @@ export function getLegalMoves<Side extends FightSide>(fight: Fight<Side>, side: 
                     for (const sacs of getSacrifices(fight, side, cost.amount, getSacRules(field, held))) actions.push({ type: 'play', card, lane: sacs[0], sacs });
                     continue;
                 }
-                if (cost?.type === 'bone' && player.bones < cost.amount) continue;
-                if (cost?.type === 'energy' && player.energy[0] < cost.amount) continue;
-                if (cost?.type === 'mox' && (getGems(fight, side) & cost.needs) !== cost.needs) continue;
+                if (cost && !canAfford(fight, side, cost)) continue;
                 for (const lane of empty) actions.push({ type: 'play', card, lane });
             }
+            const hammer = canHammer(fight, side);
             for (const lane of lanes) {
                 const card = field[lane];
                 if (!card) continue;
-                const { hammersPerTurn } = fight.opts;
                 if (canActivate(fight, side, lane, card)) {
                     const sigil: Sigil = card.state.sigils.find(sigil => sigils[sigil].canActivate)!;
                     actions.push({ type: 'activate', lane, sigil });
                 }
-                if (hammersPerTurn === -1 || player.turnHammers < hammersPerTurn) actions.push({ type: 'hammer', lane });
+                if (hammer) actions.push({ type: 'hammer', lane });
             }
-            actions.push({ type: 'bellRing' });
         }
+        if (canRingBell(fight, side)) actions.push({ type: 'bellRing' });
     }
     return actions.map(action => ({ type: 'action', action }));
 }

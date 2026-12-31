@@ -1,0 +1,83 @@
+import { rulesets } from '../defs/prints';
+import { type CardPos, type FieldPos, getCardPower } from './Card';
+import { LIFE_LEAD } from './constants';
+import { eventSettlers, type Event } from './Events';
+import { cannotLose, getRadiation } from './field';
+import { FIGHT_SIDES } from './Fight';
+import type { FightTick } from './Tick';
+import { cardCanPush, oppositeSide, positions } from './utils';
+
+export function aimStrafe({ fight, queue }: FightTick, event: Event) {
+    if ((event.type !== 'move' && event.type !== 'push') || !event.strafe) return;
+    const [side, lane] = event.from;
+    const lanes = fight.field[side];
+    const dx = lanes[lane]?.state.backward ? -1 : 1;
+    if (event.type === 'push') {
+        event.turnAround = !cardCanPush(lane, dx, lanes);
+        event.dx = event.turnAround ? -dx : dx;
+        return;
+    }
+    event.turnAround = lanes[lane + dx] !== null;
+    event.to = [side, event.turnAround ? lane - dx : lane + dx];
+    if (event.leaves) queue.unshift({ type: 'play', pos: event.from, card: event.leaves });
+    delete event.leaves;
+}
+
+export function passOverSubmerged({ fight }: FightTick, event: Event) {
+    // Normal attacks pass over a submerged card, so none of the effects of striking it should run
+    if (event.type === 'attack' && !event.hitsSubmerged && fight.field[event.to[0]][event.to[1]]?.state.flipped) event.direct = true;
+}
+
+export function buryDead({ fight, queue, logger }: FightTick) {
+    for (const side of FIGHT_SIDES) {
+        for (const [lane, card] of fight.field[side].entries()) {
+            if (card?.state.health !== 0) continue;
+            if (queue.some(event => event.type === 'perish' && positions.isSameField(event.pos, [side, lane]))) continue;
+            queue.unshift({ type: 'perish', pos: [side, lane], cause: 'attack' });
+            logger?.debug(`Triggered death at [${side}, ${lane}]`);
+        }
+    }
+}
+
+export function updateRadiation({ fight, settled }: FightTick) {
+    for (const side of FIGHT_SIDES) {
+        for (const [lane, card] of fight.field[side].entries()) {
+            if (!card?.state.health) continue;
+            const amount = getRadiation(fight.field, side, lane);
+            if (amount === (card.state.irradiated ?? 0)) continue;
+            const event: Event<'irradiate'> = { type: 'irradiate', pos: [side, lane], amount };
+            eventSettlers.irradiate(fight, event);
+            settled.push(event);
+        }
+    }
+}
+
+export function claimHaunts({ fight }: FightTick): Event[] {
+    if (!fight.haunted) return [];
+    const events: Event[] = [];
+    for (const side of FIGHT_SIDES) {
+        for (const [lane, sigils] of fight.haunted[side].entries()) {
+            if (!sigils || !fight.field[side][lane]?.state.health) continue;
+            const pos: FieldPos = [side, lane];
+            events.push({ type: 'haunt', pos, sigils: [] }, ...sigils.map(sigil => ({ type: 'newSigil' as const, pos: ['field', pos] as CardPos, sigil })));
+        }
+    }
+    return events;
+}
+
+export function isLethalNegated({ fight }: FightTick, event: Event) {
+    if (event.type !== 'attack') return false;
+    const { prints } = rulesets[fight.opts.ruleset];
+    const [side] = event.from;
+    const [toSide, toLane] = event.to;
+    if (!event.direct && fight.field[toSide][toLane]) return false;
+    const damage = event.damage ?? getCardPower(prints, fight, event.from)!;
+    const them = oppositeSide(side);
+    return cannotLose(fight.field[them]) && fight.points[side] - fight.points[them] + damage >= LIFE_LEAD;
+}
+
+export function endLife({ fight, queue }: FightTick) {
+    if (queue.length) return;
+    const lead = fight.points.player - fight.points.opposing;
+    if (Math.abs(lead) >= LIFE_LEAD) queue.unshift({ type: 'lifeLoss', side: lead > 0 ? 'opposing' : 'player' });
+}

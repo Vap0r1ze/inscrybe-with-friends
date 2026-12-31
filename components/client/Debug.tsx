@@ -1,7 +1,8 @@
 import type { Event } from '@/lib/engine/Events';
 import styles from './Debug.module.css';
 import { forwardRef, memo } from 'react';
-import { getAnimationSpeed, useClient } from '@/hooks/useClientStore';
+import { getAnimationSpeed } from '@/hooks/useSettings';
+import { useClient } from '@/hooks/useClient';
 import { batchDuration } from '@/hooks/eventPresentation';
 import { Text } from '../ui/Text';
 import { Box } from '../ui/Box';

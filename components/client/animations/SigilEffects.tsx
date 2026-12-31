@@ -1,5 +1,5 @@
 import styles from './SigilEffects.module.css';
-import { useClientProp } from '@/hooks/useClientStore';
+import { useClientProp } from '@/hooks/useClient';
 import type { FieldPos } from '@/lib/engine/Card';
 import { positions } from '@/lib/engine/utils';
 

@@ -5,7 +5,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import { Modal } from '@/components/ui/Modal';
 import { Text } from '@/components/ui/Text';
 import { RulesetId, rulesets } from '@/lib/defs/prints';
-import { hasSideDecks, isSideDeck } from '@/lib/engine/Card';
+import { findSideDeck, hasSideDecks } from '@/lib/engine/Card';
 import { DeckCards, SHARE_CODE_LENGTH } from '@/lib/engine/Deck';
 import { trpc } from '@/lib/trpc';
 
@@ -47,8 +47,8 @@ export function ShareDeckModal({ name, code, unsaved, failed, onClose }: ShareDe
 function describeCards(ruleset: RulesetId, { main, side }: DeckCards) {
     const count = `${main.length} card${main.length === 1 ? '' : 's'}`;
     if (!hasSideDecks(rulesets[ruleset])) return count;
-    const sideDeck = Object.values(rulesets[ruleset].sideDecks).find(sideDeck => isSideDeck(sideDeck, side));
-    return `${count} with ${sideDeck?.name ?? 'a custom side deck'}`;
+    const sideDeck = findSideDeck(rulesets[ruleset], side);
+    return `${count} with ${sideDeck?.[1].name ?? 'a custom side deck'}`;
 }
 
 export interface ImportDeckModalProps {

@@ -1,6 +1,7 @@
 import type { Event } from '@/lib/engine/Events';
 import type { FightSide } from '@/lib/engine/Fight';
-import { animationDurations, getAnimationSpeed } from '@/hooks/useClientStore';
+import { animationDurations } from '@/hooks/eventPresentation';
+import { getAnimationSpeed } from '@/hooks/useSettings';
 
 /** Board rows from top to bottom: the opponent's row is 0, yours is 1. */
 export const rowIndex = (side: FightSide) => side === 'opposing' ? 0 : 1;

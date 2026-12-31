@@ -79,7 +79,7 @@ export function copyMarks(from: Event, to: Event) {
     for (const key of Object.getOwnPropertySymbols(from)) (to as Markable)[key] = (from as Markable)[key];
 }
 
-type HookKind = 'preSettleWrite' | 'preSettleRead' | 'postSettle';
+export type HookKind = 'preSettleWrite' | 'preSettleRead' | 'postSettle';
 
 /** Calls a sigil's hook for an event, passing the ruleset's params for that sigil. */
 export function runSigilHook(kind: HookKind, ctx: CardContext, sigil: Sigil, event: Event, params: unknown) {

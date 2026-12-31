@@ -1,6 +1,6 @@
 import styles from './Projectiles.module.css';
 import { useAnimate } from 'motion/react';
-import { useClientProp } from '@/hooks/useClientStore';
+import { useClientProp } from '@/hooks/useClient';
 import { useEffect } from 'react';
 import { FightSide } from '@/lib/engine/Fight';
 import { ROW_PITCH_EM, eventSeconds, rowIndex } from './timing';

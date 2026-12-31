@@ -8,7 +8,7 @@ import { CardSprite } from '@/components/sprites/CardSprite';
 import { HoverBorder } from '@/components/ui/HoverBorder';
 import { namespacedIndexes } from '@/lib/utils';
 import { RulesetId, rulesets } from '@/lib/defs/prints';
-import { useClient } from '@/hooks/useClientStore';
+import { useClient } from '@/hooks/useClient';
 import { triggerSound } from '@/hooks/useAudio';
 import { useElementSize, useIsomorphicEffect, useMergedRef } from '@mantine/hooks';
 

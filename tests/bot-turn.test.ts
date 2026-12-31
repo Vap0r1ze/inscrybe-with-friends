@@ -21,7 +21,7 @@ vi.mock('@/server/db', () => ({
 
 const { kv } = await import('@/server/kv');
 const { startBotTurn } = await import('@/server/bots');
-const { withGameLock } = await import('@/server/games');
+const { withGameLock } = await import('@/server/gameLock');
 
 const sides = { player: 'human', opposing: 'bot' };
 const settings = BOT_LEVELS.easy;

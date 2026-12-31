@@ -14,9 +14,10 @@ import { Sigil } from '@/lib/defs/sigils';
 import { positions } from '@/lib/engine/utils';
 import { SigilButton } from '../inputs/SigilButton';
 import { RulebookSpot } from '../ui/RulebookSpot';
-import { ClientContext, useClientStore } from '@/hooks/useClientStore';
+import { ClientContext } from '@/hooks/useClient';
+import { useClientStore } from '@/hooks/useClientStore';
 import { ATTACK_IMPACT, SHOT_IMPACT } from '../client/animations/timing';
-import { getSigilTag } from '@/hooks/useRulebook';
+import { getSigilTag } from '@/lib/rulebook';
 import { RulesetId, rulesets } from '@/lib/defs/prints';
 
 const horizonalSigils: Sigil[] = [

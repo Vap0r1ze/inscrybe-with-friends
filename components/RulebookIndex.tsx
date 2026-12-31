@@ -1,7 +1,8 @@
 import styles from './RulebookIndex.module.css';
 import { useCallback, useLayoutEffect, useMemo, useRef } from 'react';
 import classNames from 'classnames';
-import { IndexTab, INDEX_TABS, openInRulebook, useRulebook } from '@/hooks/useRulebook';
+import { openInRulebook, useRulebook } from '@/hooks/useRulebook';
+import { IndexTab, INDEX_TABS } from '@/lib/rulebook';
 import { basePages, statPages, tribePages } from '@/lib/defs/rulebook';
 import { RulesetId, rulesets } from '@/lib/defs/prints';
 import { sigilInfos } from '@/lib/defs/sigils';

@@ -1,6 +1,8 @@
 import styles from './Client.module.css';
 import { ErrorBoundary, FallbackProps } from 'react-error-boundary';
-import { ClientContext, animationDurations, useClientStore } from '@/hooks/useClientStore';
+import { ClientContext } from '@/hooks/useClient';
+import { animationDurations } from '@/hooks/eventPresentation';
+import { useClientStore } from '@/hooks/useClientStore';
 import { useReducedMotion, useSettingsStore } from '@/hooks/useSettings';
 import { MotionConfig } from 'motion/react';
 import { CSSProperties, ReactNode, memo, useEffect, useMemo } from 'react';

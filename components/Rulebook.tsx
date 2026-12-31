@@ -1,5 +1,6 @@
 import styles from './Rulebook.module.css';
-import { Entry, EntrySegment, IndexTab, getEntryTagDisplay, openInRulebook, parseEntryTag, useEntryData, useRulebook } from '@/hooks/useRulebook';
+import { openInRulebook, useEntryData, useRulebook } from '@/hooks/useRulebook';
+import { Entry, EntrySegment, IndexTab, getEntryTagDisplay, parseEntryTag } from '@/lib/rulebook';
 import { Text } from './ui/Text';
 import classNames from 'classnames';
 import { Button } from './inputs/Button';

@@ -1,16 +1,13 @@
 import styles from './PickPrompt.module.css';
 import { SigilSprite } from '@/components/sprites/SigilSprite';
 import { Text } from '@/components/ui/Text';
-import { useFight } from '@/hooks/useClientStore';
+import { useFight } from '@/hooks/useClient';
+import { useViewOnly } from '@/hooks/useViewOnly';
 import { sigilInfos } from '@/lib/defs/sigils';
 import { Asker } from '@/lib/engine/Actions';
-import { useReplay } from '../ReplayContext';
-import { useWatching } from '../WatchContext';
 
 export function useAsker(): Asker | null {
-    const watching = useWatching();
-    const replay = useReplay();
-    const viewOnly = !!watching || !!replay;
+    const viewOnly = useViewOnly();
     return useFight(({ waitingFor }) => {
         if (viewOnly || waitingFor?.side !== 'player' || waitingFor.req.type === 'chooseDraw') return null;
         return waitingFor.by ?? null;

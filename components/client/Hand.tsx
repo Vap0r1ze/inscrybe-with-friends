@@ -1,5 +1,7 @@
 import styles from './Hand.module.css';
-import { isCatchingUp, useClient, useClientActions, useClientProp, useFight, useHasSide, useHolding } from '@/hooks/useClientStore';
+import { isCatchingUp } from '@/hooks/useClientStore';
+import { useClient, useClientProp, useFight, useHasSide, useHolding } from '@/hooks/useClient';
+import { useClientActions } from '@/hooks/useClientActions';
 import classNames from 'classnames';
 import { HoverBorder } from '../ui/HoverBorder';
 import { ReactNode, memo, useCallback, useContext, useMemo, useState } from 'react';

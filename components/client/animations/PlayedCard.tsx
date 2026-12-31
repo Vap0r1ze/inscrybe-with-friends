@@ -1,5 +1,5 @@
 import { usePresence, useAnimate, useReducedMotionConfig, AnimationPlaybackControls } from 'motion/react';
-import { useClientProp } from '@/hooks/useClientStore';
+import { useClientProp } from '@/hooks/useClient';
 import { ReactNode, useEffect, useRef } from 'react';
 import { positions } from '@/lib/engine/utils';
 import { FieldPos } from '@/lib/engine/Card';

@@ -1,4 +1,4 @@
-import { EntryData, getEntryData, parseEntryTag } from '@/hooks/useRulebook';
+import { EntryData, getEntryData, parseEntryTag } from '@/lib/rulebook';
 import { RULESET_IDS, rulesets } from '@/lib/defs/prints';
 import { basePages, statPages, tribePages } from '@/lib/defs/rulebook';
 import { isSigil, sigilInfos } from '@/lib/defs/sigils';

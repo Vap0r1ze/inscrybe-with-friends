@@ -1,7 +1,7 @@
 import styles from './Strips.module.css';
 import classNames from 'classnames';
 import { memo, useState } from 'react';
-import { useClient, useFight } from '@/hooks/useClientStore';
+import { useClient, useFight } from '@/hooks/useClient';
 import { CardSprite } from '@/components/sprites/CardSprite';
 import { rulesets } from '@/lib/defs/prints';
 import { Card } from '@/lib/engine/Card';

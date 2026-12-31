@@ -1,4 +1,4 @@
-import { useFight } from '@/hooks/useClientStore';
+import { useFight } from '@/hooks/useClient';
 import { Fight, FightSide } from '@/lib/engine/Fight';
 import { memo } from 'react';
 import classNames from 'classnames';

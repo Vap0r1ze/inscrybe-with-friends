@@ -4,7 +4,7 @@ import { CardSprite } from '@/components/sprites/CardSprite';
 import { HoverBorder } from '@/components/ui/HoverBorder';
 import { Text } from '@/components/ui/Text';
 import { triggerSound } from '@/hooks/useAudio';
-import { useFight } from '@/hooks/useClientStore';
+import { useFight } from '@/hooks/useClient';
 import { rulesets } from '@/lib/defs/prints';
 import { Asker } from '@/lib/engine/Actions';
 import { Card } from '@/lib/engine/Card';

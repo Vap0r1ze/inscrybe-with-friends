@@ -1,6 +1,6 @@
 import styles from './Piles.module.css';
 import classNames from 'classnames';
-import { useFight, useHasSide } from '@/hooks/useClientStore';
+import { useFight, useHasSide } from '@/hooks/useClient';
 import { FightSide } from '@/lib/engine/Fight';
 import { Sprite } from '@/components/sprites/Sprite';
 import { Spritesheets } from '@/lib/spritesheets';

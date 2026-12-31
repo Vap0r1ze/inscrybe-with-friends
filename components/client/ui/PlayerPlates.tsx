@@ -1,6 +1,6 @@
 import styles from './PlayerPlates.module.css';
 import classNames from 'classnames';
-import { useFight } from '@/hooks/useClientStore';
+import { useFight } from '@/hooks/useClient';
 import { FightSide, getMover } from '@/lib/engine/Fight';
 import { Avatar } from '@/components/ui/Avatar';
 import { Text } from '@/components/ui/Text';

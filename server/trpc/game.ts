@@ -13,7 +13,9 @@ import { FightPacket, translatePacket } from '@/lib/engine/Tick';
 import { entries, fromEntries } from '@/lib/utils';
 import { CLAIM_AFTER } from '@/lib/constants';
 import { logger } from '../logger';
-import { SPECTATOR_SIDE, countUpdates, endGame, forfeitGame, getTurnStart, playMove, withGameLock } from '../games';
+import { withGameLock } from '../gameLock';
+import { SPECTATOR_SIDE, countUpdates } from '../gamePackets';
+import { endGame, forfeitGame, getTurnStart, playMove } from '../games';
 import { startBotTurn } from '../bots';
 
 const publicUser = { select: { id: true, name: true } } as const;

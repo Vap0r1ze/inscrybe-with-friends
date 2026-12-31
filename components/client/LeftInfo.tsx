@@ -1,7 +1,7 @@
 import styles from './LeftInfo.module.css';
 import { SpriteButton } from './ui/SpriteButton';
 import { Status } from './ui/Status';
-import { useFight } from '@/hooks/useClientStore';
+import { useFight } from '@/hooks/useClient';
 import { useTurnButtons } from '@/hooks/useTurnButtons';
 import { memo } from 'react';
 import { Sprite } from '../sprites/Sprite';

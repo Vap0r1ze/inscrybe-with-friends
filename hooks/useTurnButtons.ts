@@ -1,5 +1,6 @@
 import { triggerSound } from './useAudio';
-import { useClientActions, useClientProp, useFight } from './useClientStore';
+import { useClientActions } from './useClientActions';
+import { useClientProp, useFight } from './useClient';
 
 /** The bell and hammer, shared by the desktop side panel and the phone hand bar. */
 export function useTurnButtons() {

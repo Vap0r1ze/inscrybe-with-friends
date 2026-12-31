@@ -1,5 +1,5 @@
 import styles from './Status.module.css';
-import { useFight } from '@/hooks/useClientStore';
+import { useFight } from '@/hooks/useClient';
 import { rulesets } from '@/lib/defs/prints';
 import { getBloods, getGems, getSacRules } from '@/lib/engine/field';
 import { MoxType } from '@/lib/engine/constants';

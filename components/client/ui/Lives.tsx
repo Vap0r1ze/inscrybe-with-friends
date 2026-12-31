@@ -2,7 +2,7 @@ import { FightSide } from '@/lib/engine/Fight';
 import styles from './Lives.module.css';
 import { Fragment, memo, useState } from 'react';
 import classNames from 'classnames';
-import { useFight } from '@/hooks/useClientStore';
+import { useFight } from '@/hooks/useClient';
 import { Sprite } from '@/components/sprites/Sprite';
 import { useBattleSheet } from '@/hooks/useBattleTheme';
 
