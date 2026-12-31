@@ -58,6 +58,14 @@
     color: var(--flow);
 }
 
+.indexTitle {
+    align-items: center;
+}
+
+.title .ruleset {
+    width: 82em;
+}
+
 .nav {
     /* Above the panel's top right corner, so the page keeps its full width */
     position: absolute;

@@ -12,6 +12,8 @@ interface RulebookStore {
     indexScroll: Partial<Record<IndexTab, number>>;
     openTemples: Record<string, boolean>;
     currentRuleset: RulesetId;
+    pickedRuleset: RulesetId | null;
+    pickRuleset(ruleset: RulesetId): void;
     open(entry: Entry): void;
     showTab(tab: IndexTab): void;
     back(): void;
@@ -25,6 +27,11 @@ export const useRulebook = create<RulebookStore>(
         indexScroll: {},
         openTemples: {},
         currentRuleset: RULESET_IDS[0],
+        pickedRuleset: null,
+        pickRuleset: (ruleset) => set(({ history }) => ({
+            pickedRuleset: ruleset,
+            history: history.filter(entry => getEntryData(entry, ruleset)),
+        })),
         open: (entry) => set(({ entry: current, history }) => {
             if (!current) return { entry };
             if (current.type === entry.type && current.id === entry.id && current.card === entry.card) return {};
@@ -37,7 +44,7 @@ export const useRulebook = create<RulebookStore>(
             triggerSound('rulebookFlip');
             set({ entry: history.at(-1), history: history.slice(0, -1) });
         },
-        close: () => set({ entry: null, history: [], indexScroll: {}, openTemples: {} }),
+        close: () => set({ entry: null, history: [], indexScroll: {}, openTemples: {}, pickedRuleset: null }),
     }),
 );
 
@@ -47,6 +54,10 @@ export function useRulebookRuleset(ruleset: RulesetId) {
         useRulebook.setState({ currentRuleset: ruleset });
         return () => useRulebook.setState({ currentRuleset: RULESET_IDS[0] });
     }, [ruleset]);
+}
+
+export function useShownRuleset() {
+    return useRulebook(state => state.pickedRuleset ?? state.currentRuleset);
 }
 
 export function openInRulebook(entryTag: string) {
@@ -63,7 +74,7 @@ export function openInRulebook(entryTag: string) {
 
 export function useEntryData(): EntryData | null {
     const entry = useRulebook(state => state.entry);
-    const ruleset = useRulebook(state => state.currentRuleset);
+    const ruleset = useShownRuleset();
     return useMemo(() => {
         const entryData = getEntryData(entry, ruleset);
         if (!entryData) return null;

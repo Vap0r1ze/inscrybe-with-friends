@@ -1,25 +1,28 @@
 import styles from './Rulebook.module.css';
-import { openInRulebook, useEntryData, useRulebook } from '@/hooks/useRulebook';
+import { openInRulebook, useEntryData, useRulebook, useShownRuleset } from '@/hooks/useRulebook';
 import { Entry, EntrySegment, IndexTab, getEntryTagDisplay, parseEntryTag } from '@/lib/rulebook';
 import { Text } from './ui/Text';
 import classNames from 'classnames';
 import { Button } from './inputs/Button';
+import { Select } from './inputs/Select';
 import { SigilButton } from './inputs/SigilButton';
 import { Sprite } from './sprites/Sprite';
 import { Spritesheets } from '@/lib/spritesheets';
 import { CardSprite } from './sprites/CardSprite';
 import { SigilSprite } from './sprites/SigilSprite';
 import { RulebookIndex } from './RulebookIndex';
-import { RulesetId, rulesets } from '@/lib/defs/prints';
+import { RULESET_IDS, RulesetId, isRulesetId, rulesets } from '@/lib/defs/prints';
 import { isSigil } from '@/lib/defs/sigils';
 import { getSigilParams } from '@/lib/engine/Card';
 import { useBattleSheet } from '@/hooks/useBattleTheme';
 import { memo, useEffect } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 
+const RULESET_OPTIONS = RULESET_IDS.map((id): [string, string] => [id, rulesets[id].name]);
+
 export function Rulebook() {
     const entry = useRulebook(state => state.entry);
-    const ruleset = useRulebook(state => state.currentRuleset);
+    const ruleset = useShownRuleset();
     const canGoBack = useRulebook(state => state.history.length > 0);
     const entryData = useEntryData();
     const isOpen = !!entry;
@@ -51,9 +54,15 @@ export function Rulebook() {
             })} onClick={event => event.stopPropagation()}>
                 {entryData ? <>
                     <EntryDisplay entry={entry} ruleset={ruleset} />
-                    <div className={styles.title}>
+                    <div className={classNames(styles.title, entry.type === 'index' && styles.indexTitle)}>
                         <Text size={12}>{entryData.title}</Text>
                         {entry.type === 'tribe' && <Text className={styles.kind}>(Tribe)</Text>}
+                        {entry.type === 'index' && <Select
+                            className={styles.ruleset}
+                            options={RULESET_OPTIONS}
+                            value={ruleset}
+                            onSelect={id => isRulesetId(id) && useRulebook.getState().pickRuleset(id)}
+                        />}
                     </div>
                     <div className={styles.nav}>
                         {canGoBack && <Button className={styles.navButton} title="Back" onClick={useRulebook.getState().back}>
