@@ -19,6 +19,7 @@ import { useClientStore } from '@/hooks/useClientStore';
 import { ATTACK_IMPACT, SHOT_IMPACT } from '../client/animations/timing';
 import { getSigilTag } from '@/lib/rulebook';
 import { RulesetId, rulesets } from '@/lib/defs/prints';
+import { getCurrentPrint } from '@/lib/defs/traits';
 
 const horizonalSigils: Sigil[] = [
     'squirrelStrafe',
@@ -66,6 +67,7 @@ export const CardSprite = memo(function CardSprite({
         return [power, getCircuit(prints, fight.field[side])[lane]];
     }));
     const portrait = print.portrait ?? 'empty';
+    const shownPortrait = state?.altPortrait && print.altPortrait ? print.altPortrait : portrait;
     const face = print.face ?? 'common';
 
     const change = useSigilChange(fieldPos);
@@ -73,7 +75,7 @@ export const CardSprite = memo(function CardSprite({
     const hit = useHit(fieldPos);
     const lost = change?.type === 'loseSigil' ? change.sigil : null;
     const gained = change?.type === 'newSigil' ? change.sigil : null;
-    const { rowSigils, stampedSigils } = splitSigils(print.sigils ?? [], state?.sigils, lost);
+    const { rowSigils, stampedSigils } = splitSigils(getCurrentPrint(print, state, rulesets[ruleset].traitParams).sigils ?? [], state?.sigils, lost);
     const allSigils = [...rowSigils, ...stampedSigils];
     const changing = lost ? allSigils.find(sigil => sigil.lost) : gained && allSigils.findLast(({ sigil }) => sigil === gained);
     const changeClass = (sigil: ShownSigil) => classNames({
@@ -128,7 +130,7 @@ export const CardSprite = memo(function CardSprite({
                     <Sprite sheet={Spritesheets.cards} name={face} />
                 </div>
                 <RulebookSpot className={styles.portrait} tag={`print:${portrait}`}>
-                    <PortraitSprite portrait={portrait} />
+                    <PortraitSprite portrait={shownPortrait} />
                 </RulebookSpot>
                 {print.frame && <div className={styles.face}>
                     <Sprite sheet={Spritesheets.cards} name={print.frame} />

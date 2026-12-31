@@ -92,6 +92,7 @@ export interface CardPrint {
     name: string;
     desc?: string;
     portrait?: string;
+    altPortrait?: string;
     face?: 'rare' | 'terrain' | 'rare_terrain' | 'common';
     frame?: 'nature_frame' | 'techno_frame' | 'undead_frame' | 'magick_frame';
 
@@ -125,6 +126,7 @@ export interface CardState {
     sacs?: number;
     maker?: number;
     evolved?: boolean;
+    altPortrait?: boolean;
     /** Permanent stat gains, already included in health and power. Kept apart so copies don't pick up damage or buffs. */
     growth?: [health: number, power: number];
     /** Health gained on the board, on top of growth. Already included in health, and not kept by copies. */

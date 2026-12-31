@@ -53,7 +53,7 @@ export function isSameCard(a: Card | null, b: Card | null): boolean {
     if (!a || !b || a.print !== b.print) return false;
     const [s, t] = [a.state, b.state];
     return s === t || s.health === t.health && s.power === t.power && !s.flipped === !t.flipped && !s.backward === !t.backward
-        && !s.evolved === !t.evolved && s.uses === t.uses && s.sacs === t.sacs && s.maker === t.maker && s.irradiated === t.irradiated && (s.bonusHealth ?? 0) === (t.bonusHealth ?? 0)
+        && !s.evolved === !t.evolved && !s.altPortrait === !t.altPortrait && s.uses === t.uses && s.sacs === t.sacs && s.maker === t.maker && s.irradiated === t.irradiated && (s.bonusHealth ?? 0) === (t.bonusHealth ?? 0)
         && s.growth?.[0] === t.growth?.[0] && s.growth?.[1] === t.growth?.[1]
         && s.sigils.length === t.sigils.length && s.sigils.every((sigil, i) => sigil === t.sigils[i]);
 }

@@ -545,6 +545,7 @@ export const RESCRYPTED = changeRuleset(VANILLA, {
         cat: { desc: 'When this card is sacrificed 9 times, it ages into an Undead Cat.', traits: ['nineLives'] },
         child13: {
             name: 'Child 13',
+            altPortrait: 'child13Awake',
             desc: 'When this card is sacrificed, it gains 2 Power, gains Airborne, and its portrait changes. When it is sacrificed again, it loses 2 Power, loses Airborne, and its portrait changes back.',
             rare: true,
             traits: ['awakens'],
@@ -556,10 +557,8 @@ export const RESCRYPTED = changeRuleset(VANILLA, {
         },
         child13Awake: {
             name: 'Child 13',
-            desc: 'When this card is sacrificed, it gains 2 Power, gains Airborne, and its portrait changes. When it is sacrificed again, it loses 2 Power, loses Airborne, and its portrait changes back.',
             rare: true,
             banned: true,
-            traits: ['awakens'],
             power: 2,
             health: 1,
             cost: { type: 'blood', amount: 1 },
@@ -650,7 +649,7 @@ export const RESCRYPTED = changeRuleset(VANILLA, {
     traitParams: {
         growsOnDeath: [1, 0],
         nineLives: [9, 'catUndead'],
-        awakens: ['child13', 'child13Awake'],
+        awakens: [2, 'airborne'],
     },
     settings: {
         starvation: false,

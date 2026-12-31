@@ -3,6 +3,7 @@ import { getCircuit, isMoxCard } from '../engine/field';
 import { Fight } from '../engine/Fight';
 import { positions } from '../engine/utils';
 import { rulesets } from './prints';
+import { getCurrentPrint } from './traits';
 
 export type BuffDef = {
     check(fight: Fight<'player'>, source: FieldPos, target: FieldPos): {
@@ -44,7 +45,9 @@ const BUFFS = {
     incrZeroPower: {
         check(fight, source, [side, lane]): { power: number } | null {
             const card = fight.field[side][lane];
-            return card && rulesets[fight.opts.ruleset].prints[card.print].power === 0 ? { power: 1 } : null;
+            if (!card) return null;
+            const { prints, traitParams } = rulesets[fight.opts.ruleset];
+            return getCurrentPrint(prints[card.print], card.state, traitParams).power === 0 ? { power: 1 } : null;
         },
     },
     incrCircuitPower: {

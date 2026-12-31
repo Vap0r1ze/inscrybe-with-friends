@@ -1174,14 +1174,34 @@ describe('Child 13', () => {
         await s.run({ type: 'newSigil', pos: ['field', ['player', 0]], sigil: 'sharp' });
         const { uid } = s.at('player', 0)!;
         await sacrifice(s);
-        expect(s.printAt('player', 0)).toBe('child13Awake');
+        expect(s.printAt('player', 0)).toBe('child13');
+        expect(s.at('player', 0)!.state.altPortrait).toBe(true);
         expect(s.at('player', 0)!.uid).toBe(uid);
         expect(stats(s, 'player', 0)).toEqual([3, 4]);
         expect(sigilsAt(s, 'player', 0)).toEqual(['manyLives', 'airborne', 'sharp']);
         await sacrifice(s);
         expect(s.printAt('player', 0)).toBe('child13');
+        expect(s.at('player', 0)!.state.altPortrait).toBe(false);
         expect(stats(s, 'player', 0)).toEqual([1, 4]);
         expect(sigilsAt(s, 'player', 0)).toEqual(['manyLives', 'sharp']);
+    });
+
+    it('stays awake when it is copied', async () => {
+        const s = scenario({ field: { player: ['child13'] } });
+        await s.run({ type: 'newSigil', pos: ['field', ['player', 0]], sigil: 'unkillable' });
+        await sacrifice(s);
+        await kill(s, 'player', 0);
+        const { print, state } = s.fight.hands.player.at(-1)!;
+        expect(print).toBe('child13');
+        expect(state).toMatchObject({ altPortrait: true, power: 2, health: 1, sigils: ['manyLives', 'airborne', 'unkillable'] });
+    });
+
+    it('is only boosted by Invigorator while asleep', async () => {
+        const s = scenario({ field: { player: ['child13', 'stoat'] } });
+        await s.run({ type: 'newSigil', pos: ['field', ['player', 1]], sigil: 'invigorator' });
+        expect(s.powerAt('player', 0)).toBe(1);
+        await sacrifice(s);
+        expect(s.powerAt('player', 0)).toBe(2);
     });
 });
 
