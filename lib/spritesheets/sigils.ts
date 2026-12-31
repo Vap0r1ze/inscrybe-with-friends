@@ -85,6 +85,7 @@ export const SigilSprites: Spritesheet = {
         vindictive: [6, 10],
         ironGut: [0, 11],
         plotArmor: [1, 11],
+        broodParasite: [2, 11],
 
         vampiric: [0, 7],
     },
