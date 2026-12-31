@@ -4,7 +4,7 @@ import { createFight } from '@/lib/engine/Fight';
 import { subscribeGameEnd, subscribeGamePacket, subscribeRematch, subscribeSpectating, waitForUserEvents } from '@/lib/pusher';
 import { RouterOutputs, trpc } from '@/lib/trpc';
 import { clone } from '@/lib/utils';
-import type { NumberedPacket, RematchMessage } from '@/server/pusher';
+import type { GameEndMessage, NumberedPacket, RematchMessage } from '@/server/pusher';
 import { useClientStore } from './useClientStore';
 import { useGameStore } from './useGameStore';
 
@@ -32,7 +32,7 @@ export function useLiveGame(gameId: string) {
     const data = game.data;
 
     const clientReady = useClientStore(state => !!state.clients[gameId]) && !game.isError;
-    const [sentEnd, setEndMessage] = useState<string | null>(null);
+    const [sentEnd, setSentEnd] = useState<GameEndMessage | null>(null);
     const missedEnd = useClientStore(state => state.clients[gameId]?.endMessage);
     const takeBotTurn = trpc.bots.takeTurn.useMutation({ retry: 3 });
     const rematchUtils = trpc.useUtils().challenges.getRematch;
@@ -58,7 +58,7 @@ export function useLiveGame(gameId: string) {
         // Moves were made while this page was closed
         else if (received < data.updates) catchUp();
 
-        if (spectating) return subscribeSpectating(data.id, { onPacket, onConnect: catchUp, onEnd: setEndMessage, onRematch });
+        if (spectating) return subscribeSpectating(data.id, { onPacket, onConnect: catchUp, onEnd: setSentEnd, onRematch });
         const unsubscribe = subscribeGamePacket(data.id, onPacket, catchUp);
         // Only now, or its moves could be missed
         if (data.vsBot) waitForUserEvents().then(() => takeBotTurn.mutate({ gameId: data.id }));
@@ -67,7 +67,7 @@ export function useLiveGame(gameId: string) {
 
     useEffect(() => {
         if (!data?.side) return;
-        const unsubEnd = subscribeGameEnd(gameId, setEndMessage);
+        const unsubEnd = subscribeGameEnd(gameId, setSentEnd);
         const unsubRematch = subscribeRematch(gameId, onRematch);
         return () => {
             unsubEnd();
@@ -81,5 +81,5 @@ export function useLiveGame(gameId: string) {
         return subscribeSpectating(gameId, { onPacket: () => {}, onEnd: () => {}, onRematch });
     }, [data?.endedAt, data?.side]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    return { data, error: game.error, isLoading: game.isLoading, clientReady, endMessage: sentEnd ?? missedEnd ?? null };
+    return { data, error: game.error, isLoading: game.isLoading, clientReady, endMessage: sentEnd?.message ?? missedEnd ?? null, forfeitedBy: sentEnd?.forfeitedBy };
 }

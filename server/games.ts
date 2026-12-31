@@ -160,7 +160,7 @@ export async function getTurnStart(gameId: string): Promise<number> {
     return last ? +last.createdAt : Date.now();
 }
 
-export async function endGame(gameId: string, winnerId: string | null, message: string, ending: GameEnding) {
+export async function endGame(gameId: string, winnerId: string | null, message: string, ending: GameEnding, forfeitedBy?: string) {
     const [host, bot] = await Promise.all([kv.getHost(gameId), kv.getGameBot(gameId)]);
     await kv.flushGame(gameId);
     const game = await prisma.game.update({
@@ -173,8 +173,8 @@ export async function endGame(gameId: string, winnerId: string | null, message: 
     logGameEnded({ game, packets, host, bot, ending, message });
 
     await Promise.all([
-        ...game.players.map(player => triggerGameEnd(player.userId, gameId, message)),
-        triggerSpectatorGameEnd(gameId, message),
+        ...game.players.map(player => triggerGameEnd(player.userId, gameId, message, forfeitedBy)),
+        triggerSpectatorGameEnd(gameId, message, forfeitedBy),
     ]);
 }
 
@@ -188,7 +188,7 @@ export async function forfeitGame(gameId: string, user: { id: string, name: stri
         logger.debug(`Player '${user.name}' is forfeiting`, { userId: user.id, gameId });
 
         const winner = game.players.find(player => player.userId !== user.id);
-        await endGame(gameId, winner?.userId ?? null, `${user.name} has forfeited the game`, 'forfeit');
+        await endGame(gameId, winner?.userId ?? null, `${user.name} has forfeited the game`, 'forfeit', user.id);
         return true;
     });
 }

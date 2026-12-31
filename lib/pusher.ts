@@ -147,9 +147,9 @@ export function subscribeGamePacket(gameId: string, onPacket: (packet: NumberedP
     };
 }
 
-export function subscribeGameEnd(gameId: string, onEnd: (message: string) => void) {
+export function subscribeGameEnd(gameId: string, onEnd: (end: GameEndMessage) => void) {
     const listener = (data: GameEndMessage) => {
-        if (data.gameId === gameId) onEnd(data.message);
+        if (data.gameId === gameId) onEnd(data);
     };
     getClient().user.bind('game-end', listener);
     return () => void getClient().user.unbind('game-end', listener);
@@ -177,14 +177,14 @@ export function subscribeSpectating(gameId: string, handlers: {
     onPacket: (packet: NumberedPacket) => void,
     /** Runs whenever packets start coming in, since any sent before that are lost. */
     onConnect?: () => void,
-    onEnd: (message: string) => void,
+    onEnd: (end: GameEndMessage) => void,
     onRematch: (message: RematchMessage) => void,
 }) {
     const channelName = `private-game@${gameId}`;
     const channel = getClient().subscribe(channelName);
     channel.bind('game-packet', (data: UserGamePacket) => handlers.onPacket(data));
     channel.bind(SUBSCRIBED, () => handlers.onConnect?.());
-    channel.bind('game-end', (data: GameEndMessage) => handlers.onEnd(data.message));
+    channel.bind('game-end', (data: GameEndMessage) => handlers.onEnd(data));
     channel.bind('rematch', (data: RematchMessage) => handlers.onRematch(data));
     return () => getClient().unsubscribe(channelName);
 }

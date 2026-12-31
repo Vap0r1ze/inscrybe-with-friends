@@ -39,6 +39,16 @@
     left: -1em;
 }
 
+.forfeit {
+    all: unset;
+    position: absolute;
+    inset: 0;
+}
+
+.forfeit:focus-visible {
+    outline: 1em solid var(--ui);
+}
+
 .smoke {
     position: absolute;
     width: 7em;

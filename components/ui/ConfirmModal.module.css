@@ -3,6 +3,10 @@
     gap: 4em;
 }
 
+.confirmFirst {
+    flex-direction: row-reverse;
+}
+
 .actions .button {
     flex: 1;
     height: var(--button-main);

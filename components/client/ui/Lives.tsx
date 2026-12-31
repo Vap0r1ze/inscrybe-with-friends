@@ -1,10 +1,13 @@
 import { FightSide } from '@/lib/engine/Fight';
 import styles from './Lives.module.css';
-import { Fragment, memo, useState } from 'react';
+import { Fragment, memo, useContext, useState } from 'react';
 import classNames from 'classnames';
 import { useFight } from '@/hooks/useClient';
 import { Sprite } from '@/components/sprites/Sprite';
 import { useBattleSheet } from '@/hooks/useBattleTheme';
+
+import { ForfeitContext } from '../ForfeitContext';
+import cursors from '@/styles/cursors.module.css';
 
 export interface LivesProps {
     side: FightSide
@@ -16,6 +19,8 @@ export const Lives = memo(function Lives({ side }: LivesProps) {
     const fightLives = useFight(fight => fight.opts.lives);
     const deaths = useFight(fight => fight.players[side].deaths);
     const lives = fightLives - deaths;
+    const forfeit = useContext(ForfeitContext);
+    const onForfeit = side === 'player' ? forfeit : undefined;
     const [firstLives] = useState(lives);
 
     return <div className={classNames(styles.lives, { [styles.three]: fightLives === 3 })}>
@@ -33,5 +38,11 @@ export const Lives = memo(function Lives({ side }: LivesProps) {
                 </div>}
             </Fragment>
         ))}
+        {onForfeit && <button
+            className={classNames(styles.forfeit, cursors.clickable)}
+            data-tooltip="Forfeit"
+            aria-label="Forfeit"
+            onClick={onForfeit}
+        />}
     </div>;
 });

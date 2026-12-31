@@ -57,10 +57,11 @@ export function triggerSpectatorPacket(gameId: string, n: number, packet: FightP
     } satisfies UserGamePacket);
 }
 
-export function triggerSpectatorGameEnd(gameId: string, message: string) {
+export function triggerSpectatorGameEnd(gameId: string, message: string, forfeitedBy?: string) {
     return publishChannel(gameChannel(gameId), 'game-end', {
         gameId,
         message,
+        forfeitedBy,
     } satisfies GameEndMessage);
 }
 
@@ -72,10 +73,11 @@ export function triggerFightPacket(toUser: string, gameId: string, n: number, pa
     } satisfies UserGamePacket);
 }
 
-export function triggerGameEnd(toUser: string, gameId: string, message: string) {
+export function triggerGameEnd(toUser: string, gameId: string, message: string, forfeitedBy?: string) {
     return publishUser(toUser, 'game-end', {
         gameId,
         message,
+        forfeitedBy,
     } satisfies GameEndMessage);
 }
 
@@ -106,4 +108,5 @@ export type UserGamePacket = NumberedPacket & {
 export type GameEndMessage = {
     gameId: string;
     message: string;
+    forfeitedBy?: string;
 };

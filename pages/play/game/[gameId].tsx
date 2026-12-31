@@ -1,12 +1,13 @@
 import styles from './[gameId].module.css';
 import { useRouter } from 'next/router';
 import { trpc } from '@/lib/trpc';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useDebugToggle } from '@/hooks/useDebugToggle';
 import { useLiveGame } from '@/hooks/useLiveGame';
+import { triggerSound } from '@/hooks/useAudio';
 import { useMusic } from '@/hooks/useMusic';
 import { isCatchingUp, useClientStore } from '@/hooks/useClientStore';
-import { FIGHT_SIDES, getMover } from '@/lib/engine/Fight';
+import { FIGHT_SIDES, FightSide, getMover } from '@/lib/engine/Fight';
 import { formatLongDuration } from '@/lib/utils';
 import { isDeletedPlayer } from '@/lib/deletedPlayers';
 import { CLAIM_AFTER, CLAIM_WARNING } from '@/lib/constants';
@@ -21,6 +22,7 @@ import { Box } from '@/components/ui/Box';
 
 /** Milliseconds the final board stays up before the result covers it. */
 const RESULT_DELAY = 500;
+const FORFEIT_RESULT_DELAY = 1500;
 
 export default function GamePage() {
     const router = useRouter();
@@ -32,14 +34,15 @@ export default function GamePage() {
 
 function GameView({ gameId }: { gameId: string }) {
     const router = useRouter();
-    const { data, error, isLoading, clientReady, endMessage } = useLiveGame(gameId);
+    const { data, error, isLoading, clientReady, endMessage, forfeitedBy } = useLiveGame(gameId);
     const debug = useDebugToggle();
     // The last life can go a moment before the end message arrives
     const outOfLives = useClientStore(state => {
         const fight = state.clients[gameId]?.fight;
         return !!fight && FIGHT_SIDES.some(side => fight.players[side].deaths >= fight.opts.lives);
     });
-    const showResult = useResultDelay(gameId, endMessage);
+    const showResult = useResultDelay(gameId, endMessage, data && forfeitedBy ? getShownSide(data, forfeitedBy) : null);
+    const forfeit = useForfeit(gameId);
 
     // Kept the same between renders, so the board doesn't render again with the page
     const watching = useMemo(() => {
@@ -79,8 +82,9 @@ function GameView({ gameId }: { gameId: string }) {
     return <div className={styles.game}>
         {title}
         <div className={styles.clientRoot}>
-            <Client className={styles.client} id={gameId} debug={debug} deckName={data.deckName} ended={over} notice={!over && claim.notice} watching={watching} />
+            <Client className={styles.client} id={gameId} debug={debug} deckName={data.deckName} ended={over} notice={!over && claim.notice} watching={watching} onForfeit={data.side && !over ? forfeit.ask : undefined} />
             {!over && claim.confirm}
+            {!over && forfeit.confirm}
             {result && (showResult || !endMessage
                 ? <div className={styles.backdrop}>{result}</div>
                 : <div className={styles.blocker} />)}
@@ -88,7 +92,7 @@ function GameView({ gameId }: { gameId: string }) {
     </div>;
 }
 
-function useResultDelay(gameId: string, endMessage: string | null): boolean {
+function useResultDelay(gameId: string, endMessage: string | null, forfeitedSide: FightSide | null): boolean {
     const [showResult, setShowResult] = useState(false);
     const active = useClientStore(state => {
         const client = state.clients[gameId];
@@ -97,10 +101,50 @@ function useResultDelay(gameId: string, endMessage: string | null): boolean {
     // The end arrives along with the last move, so let that finish playing first
     useEffect(() => {
         if (!endMessage || active) return;
-        const timer = setTimeout(() => setShowResult(true), RESULT_DELAY);
+        if (forfeitedSide) blowOutCandles(gameId, forfeitedSide);
+        const timer = setTimeout(() => setShowResult(true), forfeitedSide ? FORFEIT_RESULT_DELAY : RESULT_DELAY);
         return () => clearTimeout(timer);
-    }, [endMessage, active]);
+    }, [gameId, endMessage, forfeitedSide, active]);
     return showResult;
+}
+
+function getShownSide({ side, players }: { side: FightSide | null; players: Player[] }, userId: string): FightSide {
+    const seat = players.find(p => p.id === userId)?.side ?? 'player';
+    if (!side) return seat;
+    return seat === side ? 'player' : 'opposing';
+}
+
+function blowOutCandles(gameId: string, side: FightSide) {
+    const client = useClientStore.getState().clients[gameId];
+    if (!client || client.fight.players[side].deaths >= client.fight.opts.lives) return;
+    triggerSound('loseLife');
+    useClientStore.getState().setClient(gameId, client => ({
+        ...client,
+        fight: {
+            ...client.fight,
+            players: {
+                ...client.fight.players,
+                [side]: { ...client.fight.players[side], deaths: client.fight.opts.lives },
+            },
+        },
+    }));
+}
+
+function useForfeit(gameId: string) {
+    const [asking, setAsking] = useState(false);
+    const forfeit = trpc.game.forfeit.useMutation();
+    const ask = useCallback(() => setAsking(true), []);
+    const confirm = asking && <ConfirmModal
+        title="Really, forfeit?"
+        confirmLabel="Yes.."
+        cancelLabel="Wait go back"
+        confirmFirst
+        busy={forfeit.isPending || forfeit.isSuccess}
+        error={forfeit.error?.message}
+        onConfirm={() => forfeit.mutate({ gameId })}
+        onCancel={() => setAsking(false)}
+    />;
+    return { ask, confirm };
 }
 
 function useClaim(gameId: string, turnStart: number | null | undefined, opponent: string) {

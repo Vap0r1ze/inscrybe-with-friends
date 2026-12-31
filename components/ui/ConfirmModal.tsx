@@ -9,6 +9,8 @@ export interface ConfirmModalProps {
     title: string;
     children?: ReactNode;
     confirmLabel: string;
+    cancelLabel?: string;
+    confirmFirst?: boolean;
     /** Shown under the message, e.g. when the confirmed action failed */
     error?: string;
     /** Locks the modal while the confirmed action runs */
@@ -16,13 +18,13 @@ export interface ConfirmModalProps {
     onConfirm: () => void;
     onCancel: () => void;
 }
-export function ConfirmModal({ title, children, confirmLabel, error, busy, onConfirm, onCancel }: ConfirmModalProps) {
+export function ConfirmModal({ title, children, confirmLabel, cancelLabel = 'Cancel', confirmFirst, error, busy, onConfirm, onCancel }: ConfirmModalProps) {
     return <Modal title={title} role="alertdialog" locked={busy} onClose={onCancel}>
-        <Text size={12}>{children}</Text>
+        {children && <Text size={12}>{children}</Text>}
         {error && <Text size={12}>{error}</Text>}
-        <div className={styles.actions}>
+        <div className={classNames(styles.actions, { [styles.confirmFirst]: confirmFirst })}>
             <Button className={styles.button} disabled={busy} onClick={onCancel}>
-                <Text size={12}>Cancel</Text>
+                <Text size={12}>{cancelLabel}</Text>
             </Button>
             <Button className={classNames(styles.button, styles.confirm)} border="--ui" disabled={busy} onClick={onConfirm}>
                 <Text size={12}>{confirmLabel}</Text>
