@@ -92,3 +92,86 @@ describe('fair opening hands', () => {
         expect((await again()).host).toEqual((await again()).host);
     });
 });
+
+describe('fair opening hands without side decks', () => {
+    const filler = Array(20).fill('urayuli');
+
+    async function dealVanilla(main: string[], seed: number, { hammersPerTurn = 1, startingHand = 3, features = [FightFeatures.FairHand] }: { hammersPerTurn?: number; startingHand?: number; features?: FightFeatures[] } = {}) {
+        const deck = { main, side: [] };
+        const opts = { ...defaultFightOptions('vanilla'), features, hammersPerTurn, startingHand };
+        const host = createFightHost(createFight(opts, FIGHT_SIDES, { player: deck, opposing: deck }), `vanilla-${seed}`);
+        await startGame(createTick(host, { adapter: shuffleDecks }));
+        const hands = FIGHT_SIDES.map(side => host.fight.hands[side].map(card => card.print));
+        for (const side of FIGHT_SIDES) {
+            const left = host.decks[side].main.map(idx => main[idx]);
+            expect([...left, ...host.fight.hands[side].map(card => card.print)].sort()).toEqual([...main].sort());
+        }
+        return hands;
+    }
+
+    async function dealMany(main: string[], options?: Parameters<typeof dealVanilla>[2]) {
+        const hands: string[][] = [];
+        for (let seed = 0; seed < 100; seed++) hands.push(...await dealVanilla(main, seed, options));
+        return hands;
+    }
+
+    it.each([
+        ['a free card and a 1-blood card', ['squirrel', 'stoat']],
+        ['a free card and a 1-bone card', ['skeleton', 'gravedigger']],
+        ['a gem and a card it pays for', ['moxG', 'greenMage']],
+    ])('always deals %s', async (_, pair) => {
+        for (const hand of await dealMany([...pair, ...filler])) {
+            expect(hand).toHaveLength(4);
+            expect(hand).toEqual(expect.arrayContaining(pair));
+        }
+    });
+
+    it('deals one 1-energy card and three random ones', async () => {
+        const hands = await dealMany(['nullConduit', ...filler]);
+        for (const hand of hands) expect(hand.filter(id => id === 'nullConduit')).toHaveLength(1);
+        const random = await dealMany([...Array(10).fill('nullConduit'), ...Array(10).fill('urayuli')]);
+        expect(new Set(random.map(hand => hand.filter(id => id === 'nullConduit').length))).toEqual(new Set([1, 2, 3, 4]));
+    });
+
+    it('picks evenly between the options a deck has', async () => {
+        const hands = await dealMany(['squirrel', 'stoat', 'nullConduit', ...Array(60).fill('urayuli')]);
+        const energy = hands.filter(hand => hand.includes('nullConduit')).length;
+        expect(hands.every(hand => hand.includes('nullConduit') || (hand.includes('squirrel') && hand.includes('stoat')))).toBe(true);
+        expect(energy).toBeGreaterThan(70);
+        expect(energy).toBeLessThan(135);
+    });
+
+    it('only counts a gem that pays for the card', async () => {
+        const hands = await dealMany(['moxO', 'moxG', 'greenMage', ...filler]);
+        for (const hand of hands) expect(hand).toEqual(expect.arrayContaining(['moxG', 'greenMage']));
+    });
+
+    it('doesn\'t count a 1-blood card with a free card that can\'t be sacrificed', async () => {
+        const hands = await dealMany(['moxG', 'stoat', ...filler]);
+        expect(hands.some(hand => !hand.includes('stoat'))).toBe(true);
+    });
+
+    it('skips the bone option without hammers', async () => {
+        const deck = ['skeleton', 'gravedigger', ...filler];
+        expect((await dealMany(deck, { hammersPerTurn: -1 })).every(hand => hand.includes('gravedigger'))).toBe(true);
+        expect((await dealMany(deck, { hammersPerTurn: 0 })).every(hand => hand.includes('gravedigger'))).toBe(false);
+    });
+
+    it('still deals a free card when no option fits', async () => {
+        for (const hand of await dealMany(['squirrel', ...filler])) expect(hand).toContain('squirrel');
+    });
+
+    it('only adds random cards to bigger hands, and can be turned off', async () => {
+        const deck = ['squirrel', 'stoat', ...filler];
+        for (const hand of await dealMany(deck, { startingHand: 5 })) {
+            expect(hand).toHaveLength(6);
+            expect(hand).toEqual(expect.arrayContaining(['squirrel', 'stoat']));
+        }
+        expect((await dealMany(deck, { features: [] })).every(hand => hand.includes('stoat'))).toBe(false);
+    });
+
+    it('deals the same hand for the same seed', async () => {
+        const deck = ['squirrel', 'stoat', 'skeleton', 'gravedigger', 'moxG', 'greenMage', 'nullConduit', ...filler];
+        expect(await dealVanilla(deck, 7)).toEqual(await dealVanilla(deck, 7));
+    });
+});
