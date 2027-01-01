@@ -153,7 +153,7 @@ export const gameRouter = router({
             const game = await prisma.game.findFirst({
                 where: { id: input.gameId },
                 include: {
-                    players: { include: { user: publicUser } },
+                    players: { include: { user: { select: { ...publicUser.select, bot: { select: { userId: true } } } } } },
                     packets: { orderBy: { createdAt: 'asc' }, select: { packet: true } },
                 },
             });
@@ -164,10 +164,11 @@ export const gameRouter = router({
             if (!packets.length) throw new TRPCError({ code: 'NOT_FOUND', message: 'This game has no replay' });
 
             const settled = packets.map(packet => packet.settled);
-            const me = game.players.find(p => p.userId === ctx.session?.user.id);
+            const viewed = game.players.find(p => p.userId === ctx.session?.user.id)
+                ?? (game.vsBot ? game.players.find(p => !p.user.bot) : undefined);
             return {
-                players: game.players.map(p => ({ ...p.user, side: zFightSide.parse(p.side) })),
-                side: me ? zFightSide.parse(me.side) : null,
+                players: game.players.map(({ user, side }) => ({ id: user.id, name: user.name, side: zFightSide.parse(side) })),
+                side: viewed ? zFightSide.parse(viewed.side) : null,
                 winnerId: game.winnerId,
                 start: packets[0].start ?? await guessStart(game.players, settled),
                 packets: settled,
