@@ -34,6 +34,7 @@ export function Settings() {
         {open && <Modal title="Settings" wide onClose={() => setOpen(false)}>
             <VolumeSetting type="all" />
             <VolumeSetting type="music" />
+            <HiddenMusicSetting />
             <VolumeSetting type="sfx" />
             <ScreenEffectsSetting />
             <AnimationsSetting />
@@ -64,6 +65,17 @@ function VolumeSetting({ type }: { type: VolumeType }) {
 
     const label = <Text size={12}>{volumeLabel[type]}</Text>;
     return <Range label={label} min={0} max={1} steps={10} value={volume} onChange={onChange} type="sound" />;
+}
+
+function HiddenMusicSetting() {
+    const [hiddenMusic, setHiddenMusic] = useSettingsStore(useShallow(state => [state.hiddenMusic, state.setHiddenMusic]));
+
+    return <OptionsSetting
+        label="When page is hidden"
+        options={[['off', 'Off'], ['quiet', 'Quiet'], ['normal', 'Normal']]}
+        value={hiddenMusic}
+        onPick={setHiddenMusic}
+    />;
 }
 
 const screenEffectsLabel: Record<ScreenEffects, string> = {

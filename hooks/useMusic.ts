@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import * as Tone from 'tone';
 import { getVolumeDb } from './useAudio';
-import { useSettingsStore } from './useSettings';
+import { HiddenMusic, useSettingsStore } from './useSettings';
 
 /**
  * Each song has an extra half second on each side: its own end before it, its own start after it.
@@ -49,12 +49,13 @@ let muffled = false;
 let covered = false;
 let stopTimer: ReturnType<typeof setTimeout> | undefined;
 
+const isHidden = (setting: HiddenMusic) => document.hidden && useSettingsStore.getState().hiddenMusic === setting;
+
 /** The highest frequency there is lets everything through. */
-const getCutoff = () => covered || muffled ? MUFFLED_CUTOFF : Tone.getContext().sampleRate / 2;
+const getCutoff = () => covered || muffled || isHidden('quiet') ? MUFFLED_CUTOFF : Tone.getContext().sampleRate / 2;
 const sweep = () => current?.filter.frequency.exponentialRampTo(getCutoff(), SWEEP);
 
-// Nobody is playing in a hidden tab, and phones would go on playing with the app closed
-const getDb = (song: Song) => document.hidden ? -Infinity : getVolumeDb('music', songs[song].gain);
+const getDb = (song: Song) => isHidden('off') ? -Infinity : getVolumeDb('music', songs[song].gain);
 
 function fade({ fader }: Track, to: number, seconds: number) {
     const now = Tone.now();
@@ -114,6 +115,7 @@ function play(track: Track) {
 function update() {
     if (!wanted) return;
     current?.player.volume.rampTo(getDb(current.song), VOLUME_RAMP);
+    if (current?.song === wanted) sweep();
     if (loading?.song === wanted) {
         loading.player.volume.value = getDb(wanted);
         return;
@@ -128,7 +130,6 @@ function start(song: Song) {
     clearTimeout(stopTimer);
     wanted = song;
     if (current) fade(current, 1, VOLUME_RAMP);
-    if (current?.song === song) sweep();
     update();
 }
 

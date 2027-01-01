@@ -5,11 +5,14 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 export type VolumeType = 'all' | 'sfx' | 'music';
 /** full: chromatic aberration + bloom. light: a colour grade that stands in for the aberration, + bloom. */
 export type ScreenEffects = 'full' | 'light';
+export type HiddenMusic = 'off' | 'quiet' | 'normal';
 
 interface SettingsStore {
     volume: Record<VolumeType, number>;
     setVolume(type: VolumeType, value: number): void;
     getVolume(type: VolumeType): number;
+    hiddenMusic: HiddenMusic;
+    setHiddenMusic(music: HiddenMusic): void;
     /** Multiplies how fast game events play out: 2 is twice as fast. */
     animationSpeed: number;
     setAnimationSpeed(speed: number): void;
@@ -31,6 +34,8 @@ export const useSettingsStore = create(
                 },
             })),
             getVolume: (type) => get().volume.all * get().volume[type],
+            hiddenMusic: 'off',
+            setHiddenMusic: (music) => set({ hiddenMusic: music }),
             animationSpeed: 1,
             setAnimationSpeed: (speed) => set({ animationSpeed: speed }),
             screenEffects: null,
