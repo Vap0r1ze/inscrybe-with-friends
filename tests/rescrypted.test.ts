@@ -270,13 +270,24 @@ sigil('alert', () => {
 });
 
 sigil('freakout', () => {
-    it('attacks when another friendly card moves, not when it does', async () => {
+    it('attacks once when any friendly card moves, itself included', async () => {
         const s = withSigil('freakout', { field: { player: ['stoat', 'wolf'] } });
         await s.run({ type: 'move', from: ['player', 1], to: ['player', 2] });
         expect(s.fight.points.player).toBe(1);
         await s.run({ type: 'move', from: ['player', 0], to: ['player', 1] });
-        expect(s.fight.points.player).toBe(1);
+        expect(s.fight.points.player).toBe(2);
         await s.run({ type: 'push', from: ['player', 2], dx: 1 });
+        expect(s.fight.points.player).toBe(3);
+        await s.run({ type: 'push', from: ['player', 1], dx: 1 });
+        expect(s.fight.points.player).toBe(4);
+    });
+
+    it('attacks when it strafes with a sigil from Will O\' The Wisp', async () => {
+        const s = scenario({ field: { player: ['willOTheWisp'] }, hands: { player: ['meercat'] } });
+        await kill(s, 'player', 0);
+        await s.run({ type: 'play', pos: ['player', 0], card: s.fight.hands.player[0], fromHand: ['player', 0] });
+        await ringBell(s);
+        expect(lanes(s, 'player')).toEqual([null, 'meercat', null, null]);
         expect(s.fight.points.player).toBe(2);
     });
 });

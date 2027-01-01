@@ -259,11 +259,11 @@ export const rescryptedSigils = {
         runAt: 'field',
         postSettle: {
             move(event) {
-                if (event.failed || event.to[0] !== this.side || positions.isSameField(event.to, this.fieldPos)) return;
+                if (event.failed || event.to[0] !== this.side) return;
                 this.createEvent('triggerAttack', { pos: this.fieldPos });
             },
-            push({ failed, from: [side, lane], dx }) {
-                if (failed || side !== this.side || positions.isSameField([side, lane + dx], this.fieldPos)) return;
+            push({ failed, from: [side] }) {
+                if (failed || side !== this.side) return;
                 this.createEvent('triggerAttack', { pos: this.fieldPos });
             },
         },
