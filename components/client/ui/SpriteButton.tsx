@@ -3,6 +3,8 @@ import { Spritesheet } from '@/lib/spritesheets';
 import { Sprite } from '../../sprites/Sprite';
 import classNames from 'classnames';
 import cursors from '@/styles/cursors.module.css';
+import { useRef } from 'react';
+import { useKeybind } from '@/hooks/useKeybind';
 
 export interface SpriteButtonProps {
     className?: string;
@@ -10,13 +12,16 @@ export interface SpriteButtonProps {
     name: string;
     selected?: boolean;
     disabled?: boolean;
+    hotkey?: string;
     onClick?: () => void;
 }
-export function SpriteButton({ className, disabled, selected, onClick, sheet, name }: SpriteButtonProps) {
+export function SpriteButton({ className, disabled, selected, hotkey, onClick, sheet, name }: SpriteButtonProps) {
+    const ref = useRef<HTMLDivElement>(null);
+    useKeybind(hotkey, onClick, { enabled: !disabled, button: ref });
     let prefix = '';
     if (disabled) prefix = 'Disabled';
     if (selected) prefix = 'Selected';
-    return <div className={classNames(styles.btn, className, disabled ? cursors.notAllowed : cursors.clickable, {
+    return <div ref={ref} className={classNames(styles.btn, className, disabled ? cursors.notAllowed : cursors.clickable, {
         [styles.disabled]: disabled,
     })} onClick={disabled ? undefined : onClick}>
         <Sprite className={styles.normal} sheet={sheet} name={`${name}${prefix}`} />
