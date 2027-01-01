@@ -71,7 +71,7 @@ function HiddenMusicSetting() {
     const [hiddenMusic, setHiddenMusic] = useSettingsStore(useShallow(state => [state.hiddenMusic, state.setHiddenMusic]));
 
     return <OptionsSetting
-        label="When page is hidden"
+        label="Music in background"
         options={[['off', 'Off'], ['quiet', 'Quiet'], ['normal', 'Normal']]}
         value={hiddenMusic}
         onPick={setHiddenMusic}
