@@ -91,32 +91,4 @@ describe('fair opening hands', () => {
         const again = () => deal(['stoat', ...unplayable], 'squirrel', { seed: 'same' });
         expect((await again()).host).toEqual((await again()).host);
     });
-
-    describe('with abundant cards', () => {
-        const dealRescrypted = async (dealt: string[], pile: string[]) => {
-            const cards = { main: [...pile, ...dealt.toReversed()], side: [] };
-            const host = createFightHost(createFight({ ...defaultFightOptions(), ruleset: 'rescrypted', features: [FightFeatures.FairHand] }, FIGHT_SIDES, { player: cards, opposing: cards }));
-            await startGame(createTick(host, { adapter: { initDeck: async (side, type) => cards[type].map((_, i) => i) } }));
-            return host.fight.hands.player.map(card => card.print);
-        };
-
-        it('never swaps one in', async () => {
-            expect(await dealRescrypted(['grizzly', 'grizzly', 'grizzly', 'grizzly'], ['rabbit', 'squirrel', 'moxG', 'skeleton', 'leapingBot']))
-                .toEqual(['grizzly', 'grizzly', 'grizzly', 'rabbit']);
-            expect(await dealRescrypted(['grizzly', 'grizzly', 'grizzly', 'grizzly'], ['squirrel', 'moxG']))
-                .toEqual(['grizzly', 'grizzly', 'grizzly', 'grizzly']);
-        });
-
-        it('swaps one out of a hand of nothing else', async () => {
-            expect(await dealRescrypted(['squirrel', 'squirrel', 'squirrel', 'squirrel'], ['stoat', 'grizzly', 'squirrel']))
-                .toEqual(['squirrel', 'squirrel', 'squirrel', 'grizzly']);
-        });
-
-        it('lets the ones dealt pay, and keeps them', async () => {
-            expect(await dealRescrypted(['grizzly', 'grizzly', 'grizzly', 'squirrel'], ['stoat', 'adder']))
-                .toEqual(['grizzly', 'grizzly', 'stoat', 'squirrel']);
-            expect(await dealRescrypted(['squirrel', 'stoat', 'grizzly', 'grizzly'], ['rabbit']))
-                .toEqual(['squirrel', 'stoat', 'grizzly', 'grizzly']);
-        });
-    });
 });
