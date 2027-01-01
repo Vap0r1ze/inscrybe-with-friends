@@ -168,6 +168,28 @@ describe('Looter', () => {
         expect(s.hand('player')).toEqual(['adder']);
     });
 
+    it('draws when a card without Airborne hits an empty space', async () => {
+        const s = scenario({
+            ruleset: 'rescrypted',
+            field: { player: ['bodySnatcher'] },
+            decks: { player: { main: ['wolf', 'squirrelBall'] } },
+        });
+        await s.act('player', { type: 'bellRing' });
+        expect(s.fight.points.player).toBe(1);
+        expect(s.hand('player')).toEqual(['squirrelBall']);
+    });
+
+    it('draws nothing when a card without Airborne kills its blocker', async () => {
+        const s = scenario({
+            ruleset: 'rescrypted',
+            field: { player: ['bodySnatcher'], opposing: ['elkCub'] },
+            decks: { player: { main: ['wolf'] } },
+        });
+        await s.act('player', { type: 'bellRing' });
+        expect(s.printAt('opposing', 0)).toBeNull();
+        expect(s.hand('player')).toEqual([]);
+    });
+
     it('draws nothing when its attack is blocked', async () => {
         const s = scenario({
             field: { player: ['masterOB'], opposing: ['bullfrog'] },

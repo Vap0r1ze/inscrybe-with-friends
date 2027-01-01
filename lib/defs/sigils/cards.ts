@@ -156,7 +156,7 @@ export const cardSigils = {
         runAs: 'played',
         postSettle: {
             attack(event) {
-                if (!event.direct) return;
+                if (!event.direct && this.getCard(event.to)) return;
                 for (let i = 0; i < event.damage!; i++) {
                     this.createEvent('draw', {
                         side: this.side,
