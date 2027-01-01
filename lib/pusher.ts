@@ -2,6 +2,7 @@ import PusherClient from 'pusher-js';
 import { trpcProxy } from './trpc';
 import type { ChallengeAcceptedMessage, GameEndMessage, NumberedPacket, RematchMessage, UserGamePacket } from '@/server/pusher';
 import { isLocalDevelopment } from './environment';
+import { TAB_CHANNEL_PREFIX } from './realtimeChannels';
 
 type EventListener = (data: any) => void;
 type RealtimeChannel = {
@@ -121,6 +122,7 @@ let client: RealtimeClient | null = null;
 function getClient() {
     if (!client) {
         client = isLocalDevelopment ? new LocalRealtimeClient() : connect() as unknown as RealtimeClient;
+        if (!isLocalDevelopment) client.subscribe(`${TAB_CHANNEL_PREFIX}${crypto.randomUUID()}`);
         window.pusherClient = client;
     }
     return client;

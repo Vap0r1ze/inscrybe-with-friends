@@ -1,11 +1,11 @@
 import { NextApiRequest, NextApiResponse } from 'next';
 
 import { prisma } from '@/server/db';
+import { isCronRequest } from '@/server/cron';
 import { redis } from '@/server/kv';
 
 export default async function handler(request: NextApiRequest, response: NextApiResponse) {
-    const authHeader = request.headers.authorization ?? '';
-    if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+    if (!isCronRequest(request)) {
         return response.status(401).json({ success: false, error: 'Unauthorized' });
     }
 

@@ -85,6 +85,8 @@ type EventFields = {
         firstLives?: number,
         secondLives?: number,
     } & BotFields;
+    'pusher.sent': { name: string, recipientId?: string };
+    'pusher.connections': { connections: number };
     'request.slow': { endpoint: string, ms: number, userId?: string };
 };
 type EventType = keyof EventFields;

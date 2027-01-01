@@ -2,6 +2,8 @@ import { isLocalDevelopment } from '@/lib/environment';
 import { FightPacket } from '@/lib/engine/Tick';
 import PusherServer from 'pusher';
 import { publishLocalRealtime } from './local-realtime';
+import { logger } from './logger';
+import { TAB_CHANNEL_PREFIX } from '@/lib/realtimeChannels';
 
 const pusherServer = isLocalDevelopment ? null : new PusherServer({
     appId: process.env.PUSHER_APP_ID,
@@ -11,14 +13,29 @@ const pusherServer = isLocalDevelopment ? null : new PusherServer({
     useTLS: true,
 });
 
-function publishChannel(channel: string, event: string, data: unknown) {
-    if (pusherServer) return pusherServer.trigger(channel, event, data);
+async function publishChannel(channel: string, event: string, data: unknown) {
+    if (pusherServer) {
+        await pusherServer.trigger(channel, event, data);
+        logger.event('pusher.sent', 'Sent to watchers', { name: event });
+        return;
+    }
     publishLocalRealtime(`channel:${channel}`, event, data);
 }
 
-function publishUser(userId: string, event: string, data: unknown) {
-    if (pusherServer) return pusherServer.sendToUser(userId, event, data);
+async function publishUser(userId: string, event: string, data: unknown) {
+    if (pusherServer) {
+        await pusherServer.sendToUser(userId, event, data);
+        logger.event('pusher.sent', 'Sent to a player', { name: event, recipientId: userId });
+        return;
+    }
     publishLocalRealtime(`user:${userId}`, event, data);
+}
+
+export async function countConnections() {
+    if (!pusherServer) return 0;
+    const response = await pusherServer.get({ path: '/channels', params: { filter_by_prefix: TAB_CHANNEL_PREFIX } });
+    const { channels } = await response.json() as { channels: Record<string, unknown> };
+    return Object.keys(channels).length;
 }
 
 export function authorizeChannel(socketId: string, channelName: string) {
