@@ -16,6 +16,7 @@ export const RESCRYPTED = changeRuleset(VANILLA, {
         catUndead: { banned: true, cost: null },
 
         greatWhite: { health: 1 },
+        salmon: { health: 1 },
         porcupine: { power: 0 },
         squirrelBall: { health: 2 },
 
