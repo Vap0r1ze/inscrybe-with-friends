@@ -12,6 +12,7 @@ import { PixelIcon } from '@/components/ui/PixelIcon';
 import { Text } from '@/components/ui/Text';
 import { triggerActionSound } from '@/hooks/useAudio';
 import { useClientStore } from '@/hooks/useClientStore';
+import { useMusic } from '@/hooks/useMusic';
 import { translateEvent } from '@/lib/engine/Events';
 import { Fight, FightSide } from '@/lib/engine/Fight';
 import { Replay, buildReplay, viewFight } from '@/lib/engine/replay';
@@ -26,6 +27,7 @@ const MOVE_GAP = 350;
 type ReplayData = RouterOutputs['game']['replay'];
 
 export default function ReplayPage() {
+    useMusic('lobby', { muffled: true });
     const router = useRouter();
     const gameId = typeof router.query.gameId === 'string' ? router.query.gameId : null;
     const { data, error } = trpc.game.replay.useQuery({ gameId: gameId! }, {
