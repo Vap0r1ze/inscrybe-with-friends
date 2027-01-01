@@ -257,7 +257,8 @@ export const challengesRouter = router({
             await kv.setChallenge(challenge);
             await kv.setGameRematch(game.id, challenge.code);
             logger.event('rematch.offered', 'Rematch offered', { userId, challenge: challenge.code, gameId: game.id });
-            await triggerRematch([userId, them.userId], { gameId: game.id, code: challenge.code, fromId: userId }).finally(() => logger.flush());
+            logger.flush();
+            await triggerRematch([userId, them.userId], { gameId: game.id, code: challenge.code, fromId: userId });
 
             return { code: challenge.code, newGameId: null };
         }),

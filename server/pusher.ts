@@ -2,7 +2,6 @@ import { isLocalDevelopment } from '@/lib/environment';
 import { FightPacket } from '@/lib/engine/Tick';
 import PusherServer from 'pusher';
 import { publishLocalRealtime } from './local-realtime';
-import { logger } from './logger';
 import { TAB_CHANNEL_PREFIX } from '@/lib/realtimeChannels';
 
 const pusherServer = isLocalDevelopment ? null : new PusherServer({
@@ -13,21 +12,13 @@ const pusherServer = isLocalDevelopment ? null : new PusherServer({
     useTLS: true,
 });
 
-async function publishChannel(channel: string, event: string, data: unknown) {
-    if (pusherServer) {
-        await pusherServer.trigger(channel, event, data);
-        logger.event('pusher.sent', 'Sent to watchers', { name: event });
-        return;
-    }
+function publishChannel(channel: string, event: string, data: unknown) {
+    if (pusherServer) return pusherServer.trigger(channel, event, data);
     publishLocalRealtime(`channel:${channel}`, event, data);
 }
 
-async function publishUser(userId: string, event: string, data: unknown) {
-    if (pusherServer) {
-        await pusherServer.sendToUser(userId, event, data);
-        logger.event('pusher.sent', 'Sent to a player', { name: event, recipientId: userId });
-        return;
-    }
+function publishUser(userId: string, event: string, data: unknown) {
+    if (pusherServer) return pusherServer.sendToUser(userId, event, data);
     publishLocalRealtime(`user:${userId}`, event, data);
 }
 
