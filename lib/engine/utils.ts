@@ -1,3 +1,4 @@
+import type { Sigil } from '../defs/sigils';
 import { Card, CardPos, FieldPos } from './Card';
 import { FightSide } from './Fight';
 
@@ -36,6 +37,8 @@ export const lists ={
 export const oppositeSide = (side: FightSide): FightSide => side === 'player' ? 'opposing' : 'player';
 
 export const isRooted = (card: Readonly<Card> | null): boolean => card?.state.sigils.includes('rooted') ?? false;
+
+export const isWaterborne = (sigils: readonly Sigil[]): boolean => sigils.includes('waterborne') || sigils.includes('waterborneTentacle');
 
 export const cardCanPush = (lane: number, dx: number, lanes: (Card | null)[]) => {
     for (; lanes[lane]; lane += dx) if (isRooted(lanes[lane])) return false;

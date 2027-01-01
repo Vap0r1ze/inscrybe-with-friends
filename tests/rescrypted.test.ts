@@ -1046,6 +1046,45 @@ sigil('pinch', () => {
 });
 
 sigil('purist', () => {
+    it.each(['waterborne', 'waterborneTentacle'] as const)('drowns a submerged card with %s', async sigil => {
+        const s = scenario({ field: { player: [null, 'moxB'], opposing: ['riverOtter'] }, hands: { player: ['coffeeMage'] } });
+        Object.assign(s.at('opposing', 0)!.state, { flipped: true, sigils: [sigil] });
+        const { bones } = s.fight.players.opposing;
+        await s.act('player', { type: 'play', card: 0, lane: 0 });
+        expect(lanes(s, 'opposing')).toEqual([null, null, null, null]);
+        expect(lanes(s, 'player')).toEqual(['coffeeMage', 'moxB', null, null]);
+        expect(s.fight.players.opposing.bones).toBe(bones + 1);
+    });
+
+    it('drowns a submerged card only after all its sigils are gone', async () => {
+        const s = scenario({ field: { player: [null, 'moxB'], opposing: ['riverOtter'] }, hands: { player: ['coffeeMage'] } });
+        s.at('opposing', 0)!.state.flipped = true;
+        s.addSigils('opposing', 0, 'unkillable', 'detonator');
+        await s.act('player', { type: 'play', card: 0, lane: 0 });
+        expect(lanes(s, 'opposing')).toEqual([null, null, null, null]);
+        expect(lanes(s, 'player')).toEqual(['coffeeMage', 'moxB', null, null]);
+        expect(s.hand('opposing')).toEqual([]);
+    });
+
+    it('does not drown a Waterborne card that is face up', async () => {
+        const s = scenario({ field: { player: ['coffeeMage'] }, hands: { opposing: [] }, turn: 'opposing' });
+        await s.run({ type: 'play', pos: ['opposing', 0], card: { print: 'riverOtter', state: { power: 1, health: 1, sigils: ['waterborne'] } } });
+        await ringBell(s);
+        expect(lanes(s, 'opposing')).toEqual(['riverOtter', null, null, null]);
+        expect(s.at('opposing', 0)!.state.flipped).toBeFalsy();
+    });
+
+    it('does not drown a submerged card that loses another sigil or still has a Waterborne', async () => {
+        const s = scenario({ field: { opposing: ['riverOtter'] } });
+        s.at('opposing', 0)!.state.flipped = true;
+        s.addSigils('opposing', 0, 'airborne', 'waterborne');
+        await s.run({ type: 'loseSigil', pos: ['opposing', 0], sigil: 'airborne' });
+        await s.run({ type: 'loseSigil', pos: ['opposing', 0], sigil: 'waterborne' });
+        expect(lanes(s, 'opposing')).toEqual(['riverOtter', null, null, null]);
+        await s.run({ type: 'loseSigil', pos: ['opposing', 0], sigil: 'waterborne' });
+        expect(lanes(s, 'opposing')).toEqual([null, null, null, null]);
+    });
+
     it('strips the card it is played opposite, even after the Purist is gone', async () => {
         const s = scenario({ field: { player: [null, 'moxB'], opposing: ['adder'] }, hands: { player: ['coffeeMage'] } });
         await s.act('player', { type: 'play', card: 0, lane: 0 });

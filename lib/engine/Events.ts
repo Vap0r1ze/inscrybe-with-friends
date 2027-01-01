@@ -11,7 +11,7 @@ export type Event<T extends keyof EventMap = keyof EventMap> = T extends keyof E
 
 type InHand = { seen?: boolean };
 
-export type PerishCause = 'attack' | 'sac' | 'transient' | 'hammer' | 'death-touch';
+export type PerishCause = 'attack' | 'sac' | 'transient' | 'hammer' | 'death-touch' | 'drown';
 
 type EventMap = {
     phase: { phase: Phase; side?: FightSide };

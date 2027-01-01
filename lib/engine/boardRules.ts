@@ -5,7 +5,7 @@ import { eventSettlers, type Event } from './Events';
 import { cannotLose, getRadiation } from './field';
 import { FIGHT_SIDES } from './Fight';
 import type { FightTick } from './Tick';
-import { cardCanPush, oppositeSide, positions } from './utils';
+import { cardCanPush, isWaterborne, oppositeSide, positions } from './utils';
 
 export function aimStrafe({ fight, queue }: FightTick, event: Event) {
     if ((event.type !== 'move' && event.type !== 'push') || !event.strafe) return;
@@ -44,6 +44,17 @@ export function buryDead({ fight, queue, logger }: FightTick) {
             logger?.debug(`Triggered death at [${side}, ${lane}]`);
         }
     }
+}
+
+export function drownStranded({ fight, queue }: FightTick, event: Event) {
+    if (event.type !== 'loseSigil') return;
+    const [side, lane] = event.pos;
+    const card = fight.field[side][lane];
+    if (!card?.state.flipped || isWaterborne(card.state.sigils)) return;
+    const { uid } = card;
+    if (queue.some(queued => queued.type === 'perish' && queued.cause === 'drown' && queued.uid === uid)) return;
+    const lastLoss = queue.findLastIndex(queued => queued.type === 'loseSigil' && queued.uid === uid);
+    queue.splice(lastLoss + 1, 0, { type: 'perish', pos: event.pos, cause: 'drown', uid });
 }
 
 export function updateRadiation({ fight, settled }: FightTick) {

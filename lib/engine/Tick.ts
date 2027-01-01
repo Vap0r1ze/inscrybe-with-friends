@@ -1,7 +1,7 @@
 import { Action, ActionRes, PlayerMessage, isActionInvalid } from './Actions';
 import { getActionEvents } from './actionEvents';
 import { askPlayer, createAsk } from './asks';
-import { aimStrafe, buryDead, claimHaunts, endLife, isLethalNegated, passOverSubmerged, updateRadiation } from './boardRules';
+import { aimStrafe, buryDead, claimHaunts, drownStranded, endLife, isLethalNegated, passOverSubmerged, updateRadiation } from './boardRules';
 import { getCardPower, getSigilParams } from './Card';
 import { assignCardUids, followCard } from './cardUids';
 import { DECK_TYPES } from './Deck';
@@ -212,6 +212,7 @@ function processEvent(tick: FightTick, event: Event) {
     tick.queue.unshift(...asks, ...stack);
     if (ENTER_EVENTS.includes(event.type)) tick.queue.unshift(...claimHaunts(tick));
 
+    drownStranded(tick, event);
     // FIXME: KILL EVENTS TIED TO DEAD CARDS
     if (event.type !== 'perish') buryDead(tick);
     endLife(tick);

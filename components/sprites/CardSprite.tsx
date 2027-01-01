@@ -11,7 +11,7 @@ import { Sprite } from './Sprite';
 import { SigilSprite } from './SigilSprite';
 import { Spritesheets } from '@/lib/spritesheets';
 import { Sigil } from '@/lib/defs/sigils';
-import { positions } from '@/lib/engine/utils';
+import { isWaterborne, positions } from '@/lib/engine/utils';
 import { SigilButton } from '../inputs/SigilButton';
 import { RulebookSpot } from '../ui/RulebookSpot';
 import { ClientContext } from '@/hooks/useClient';
@@ -31,10 +31,6 @@ const horizonalSigils: Sigil[] = [
 const verticalSigils: Sigil[] = [
     'detonator',
     'detonatorCombat',
-];
-const waterborneSigils: Sigil[] = [
-    'waterborne',
-    'waterborneTentacle',
 ];
 
 export interface CardSpriteProps {
@@ -89,7 +85,8 @@ export const CardSprite = memo(function CardSprite({
     const paramsOf = (sigil: Sigil) => getSigilParams(rulesets[ruleset], portrait, sigil);
 
     let back = 'common_back';
-    if ((state?.sigils ?? print.sigils)?.some(sigil => waterborneSigils.includes(sigil))) back = 'submerged_back';
+    const isSubmerged = fieldPos && state?.flipped;
+    if (isSubmerged || isWaterborne(state?.sigils ?? print.sigils ?? [])) back = 'submerged_back';
 
     const isOpposing = fieldPos?.[0] === 'opposing';
     const health = state?.health ?? print.health;
