@@ -143,14 +143,30 @@ sigil('armored', () => {
 });
 
 sigil('looseLimb', () => {
-    it('moves away and leaves a Chime, once', async () => {
+    it('moves away and leaves a Chime to take the damage, once', async () => {
         const s = withSigil('looseLimb', { field: { player: ['stoat'], opposing: ['grizzly'] } });
         await strike(s, ['opposing', 0], ['player', 0]);
-        expect(lanes(s, 'player')).toEqual(['chime', 'stoat', null, null]);
+        expect(lanes(s, 'player')).toEqual([null, 'stoat', null, null]);
         expect(s.at('player', 1)!.state).toMatchObject({ health: 2, sigils: [] });
-        expect(s.at('player', 0)!.state.maker).toBe(s.at('player', 1)!.uid);
+        const chime = s.events.find(event => event.type === 'play');
+        expect(chime).toMatchObject({ pos: ['player', 0], card: { print: 'chime' } });
         await strike(s, ['opposing', 0], ['player', 1]);
         expect(s.printAt('player', 1)).toBeNull();
+    });
+
+    it('leaves a Ninja free to strike back at a Salmon', async () => {
+        const s = scenario({ ruleset: 'rescrypted', turn: 'opposing', field: { player: [null, null, 'ninja'], opposing: [null, null, 'salmon'] } });
+        await s.act('opposing', { type: 'bellRing' });
+        expect(lanes(s, 'player')).toEqual([null, null, null, 'ninja']);
+        expect(lanes(s, 'opposing')).toEqual([null, null, null, null]);
+        expect(s.fight.points).toEqual({ player: 0, opposing: 0 });
+    });
+
+    it('leaves a Chime to take a shot', async () => {
+        const s = withSigil('looseLimb', { field: { player: ['stoat'], opposing: ['grizzly'] } });
+        await s.run({ type: 'shoot', from: ['opposing', 0], to: ['player', 0], damage: 1 });
+        expect(lanes(s, 'player')).toEqual([null, 'stoat', null, null]);
+        expect(s.at('player', 1)!.state.health).toBe(2);
     });
 
     it('takes the damage with nowhere to go', async () => {

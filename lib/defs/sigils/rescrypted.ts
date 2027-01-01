@@ -95,7 +95,6 @@ function dodge(this: CardContext, event: Damage, [print]: [string]): void {
     const [side, lane] = this.fieldPos;
     const free = [lane + 1, lane - 1].find(other => isOnBoard(this, other) && !this.getCard([side, other]));
     if (free == null) return;
-    this.cancel();
     const card = this.initCard(print);
     card.state.maker = this.card.uid;
     this.prependEvent('loseSigil', { pos: this.fieldPos, sigil: 'looseLimb' });
@@ -173,7 +172,7 @@ export const rescryptedSigils = {
     }),
     looseLimb: defineSigil({
         name: 'Loose Limb',
-        description: 'The first time this card would take damage, it instead shifts to an adjacent empty space and a(n) {0} is created in its previous space.',
+        description: 'The first time this card would take damage, it instead shifts to an adjacent empty space and a(n) {0} is created in its previous space to take the damage.',
         params: ['print'],
         runAfter: ['voidDamage', 'nutty', 'deflecting', 'armored'],
         runAs: 'attackee',
