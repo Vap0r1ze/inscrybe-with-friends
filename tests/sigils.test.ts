@@ -289,6 +289,19 @@ sigil('frozen', () => {
         await s.act('player', { type: 'hammer', lane: 0 });
         expect(s.printAt('player', 0)).toBe('skeleton');
     });
+
+    it('is replaced by the creature inside when it is sacrificed', async () => {
+        const s = scenario({ ruleset: 'rescrypted', hands: { player: ['mountainGoat'] }, field: { player: ['draugr', 'draugr'] } });
+        await playWithSacs(s, 0, 2, [0, 1]);
+        expect(s.fight.field.player.map(card => card?.print)).toEqual(['skeleton', 'skeleton', 'mountainGoat', undefined]);
+    });
+
+    it('can\'t be sacrificed on a full board unless another space opens up', async () => {
+        const s = scenario({ ruleset: 'rescrypted', hands: { player: ['mountainGoat'] }, field: { player: ['draugr', 'draugr', 'squirrel', 'squirrel'] } });
+        await expect(s.act('player', { type: 'play', card: 0, lane: 0, sacs: [0, 1] })).rejects.toThrow('no space left');
+        await playWithSacs(s, 0, 2, [0, 2]);
+        expect(s.fight.field.player.map(card => card?.print)).toEqual(['skeleton', 'draugr', 'mountainGoat', 'squirrel']);
+    });
 });
 
 sigil('gainBattery', () => {

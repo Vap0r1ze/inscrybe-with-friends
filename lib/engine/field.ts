@@ -1,6 +1,7 @@
 import { rulesets } from '../defs/prints';
 import type { Card, CardPrint } from './Card';
 import type { Fight, FightSide } from './Fight';
+import type { Sigil } from '../defs/sigils';
 import { MoxType } from './constants';
 import { oppositeSide } from './utils';
 
@@ -69,6 +70,8 @@ export function getBloods(prints: Record<string, CardPrint>, cards: (Card | null
     return bloods;
 }
 
+const FILLS_SPACE_ON_SAC: readonly Sigil[] = ['manyLives', 'frozen', 'dropRubyOnDeath'];
+
 export function getRoomOnSac(field: (Card | null)[], sacs: (Card | null)[]) {
     let room = 0;
     for (const card of field) {
@@ -76,7 +79,7 @@ export function getRoomOnSac(field: (Card | null)[], sacs: (Card | null)[]) {
             room += 1;
             continue;
         };
-        if (sacs.includes(card) && card.state.sigils.includes('manyLives')) continue;
+        if (sacs.includes(card) && card.state.sigils.some(sigil => FILLS_SPACE_ON_SAC.includes(sigil))) continue;
         if (!sacs.includes(card)) continue;
         room += 1;
     }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Action, PlayerMessage } from '@/lib/engine/Actions';
+import { initCardFromPrint } from '@/lib/engine/Card';
 import { FightError } from '@/lib/engine/Errors';
 import { FightSide } from '@/lib/engine/Fight';
 import { FightHost, createTick } from '@/lib/engine/Host';
@@ -106,9 +107,11 @@ describe('getLegalMoves', () => {
     });
 
     it('never sacrifices terrain, or only cards that stay on a full board', () => {
-        const full = scenario({ hands: { player: ['stoat'] }, field: { player: ['stoat', 'dam', 'stoat', 'stoat'] } });
-        full.addSigils('player', 0, 'manyLives');
-        expect(ofType(full, 'play').map(move => move.sacs)).toEqual([[2], [3]]);
+        for (const sigil of ['manyLives', 'frozen', 'dropRubyOnDeath'] as const) {
+            const full = scenario({ hands: { player: ['stoat'] }, field: { player: ['stoat', 'dam', 'stoat', 'stoat'] } });
+            full.addSigils('player', 0, sigil);
+            expect(ofType(full, 'play').map(move => move.sacs)).toEqual([[2], [3]]);
+        }
     });
 
     it('only lets you place the card you sacrificed for', async () => {
@@ -119,9 +122,8 @@ describe('getLegalMoves', () => {
 
     it('still lets you ring the bell when the freed space fills up again', async () => {
         const s = scenario({ hands: { player: ['stoat'] }, field: { player: ['stoat', 'dam', 'dam', 'dam'] } });
-        s.addSigils('player', 0, 'dropRubyOnDeath');
         await s.act('player', ofType(s, 'play')[0]);
-        expect(s.printAt('player', 0)).toBe('moxO');
+        await s.run({ type: 'play', pos: ['player', 0], card: initCardFromPrint(rulesets.imfComp.prints, 'moxO') });
         expect(legal(s)).toEqual([{ type: 'bellRing' }]);
         await s.act('player', { type: 'bellRing' });
         expect(s.fight.turn.side).toBe('opposing');

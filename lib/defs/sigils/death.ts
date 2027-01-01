@@ -66,8 +66,7 @@ export const deathSigils = {
         runAfter: ['doubleDeath'],
         runAs: 'played',
         preSettleRead: {
-            perish(event) {
-                if (event.cause === 'sac') return;
+            perish() {
                 const { evolution = 'opossum' satisfies PrintId } = this.cardPrint;
 
                 this.createEvent('play', {
