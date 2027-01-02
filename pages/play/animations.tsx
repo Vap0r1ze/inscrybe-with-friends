@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Client } from '@/components/client/Client';
 import { Button } from '@/components/inputs/Button';
 import { Select } from '@/components/inputs/Select';
+import { Modal } from '@/components/ui/Modal';
 import { Text } from '@/components/ui/Text';
 import { useClientStore } from '@/hooks/useClientStore';
 import { eventPresentation } from '@/hooks/eventPresentation';
@@ -296,16 +297,14 @@ export default function AnimationSandbox() {
         </div>
 
 
-        {custom != null && <div className={styles.modalBackdrop} onClick={() => setCustom(null)}>
-            <div className={classNames(styles.panel, styles.modal)} onClick={e => e.stopPropagation()}>
-                <div className={styles.panelHead}><Text size={12}>Custom board</Text><Text className={styles.panelSub}>board: scenario() options (field, hands, decks, bones, energy, turn, phase). moves: {'{ side, action }'}, {'{ side, res }'} or {'{ event }'}.</Text></div>
-                <textarea className={styles.json} value={custom} onChange={e => setCustom(e.target.value)} spellCheck={false} />
-                <div className={styles.buttons}>
-                    <Button onClick={onRunCustom}><Text>Run</Text></Button>
-                    <Button onClick={() => setCustom(null)}><Text>Cancel</Text></Button>
-                </div>
+        {custom != null && <Modal title="Custom board" wide onClose={() => setCustom(null)}>
+            <Text>board: scenario() options (field, hands, decks, bones, energy, turn, phase). moves: {'{ side, action }'}, {'{ side, res }'} or {'{ event }'}.</Text>
+            <textarea className={styles.json} value={custom} onChange={e => setCustom(e.target.value)} spellCheck={false} aria-label="Custom board" />
+            <div className={styles.modalButtons}>
+                <Button onClick={() => setCustom(null)}><Text size={12}>Cancel</Text></Button>
+                <Button className={styles.primary} border="--ui" onClick={onRunCustom}><Text size={12}>Run</Text></Button>
             </div>
-        </div>}
+        </Modal>}
     </div>;
 }
 

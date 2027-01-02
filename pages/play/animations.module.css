@@ -141,27 +141,24 @@
     padding: 2em 4em;
 }
 
-.modalBackdrop {
-    position: fixed;
-    inset: 0;
-    background: var(--backdrop);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 20;
-}
-.modal { width: 300em; max-width: 90vw; }
 .json {
     composes: typing from '../../styles/cursors.module.css';
-    margin: 0 4em;
-    min-height: 140em;
+    box-sizing: border-box;
+    width: 100%;
+    height: 20em;
+    flex: none;
+    padding: 0.4em;
+    resize: none;
     font-family: monospace;
-    font-size: 5em;
-    background: #fff8;
-    border: 1em solid var(--flow);
+    font-size: 6em;
+    background: #faffe4;
+    border: calc(1em / 6) solid var(--flow);
     color: var(--flow);
 }
-.modal .buttons { padding: 0 4em; }
+
+.modalButtons { display: flex; gap: 4em; }
+.modalButtons > button { flex: 1; height: var(--button-main); }
+.modalButtons > .primary { background: var(--flow); color: var(--ui); }
 
 /* Show about ten options, then scroll. */
 .query > div:last-child {
