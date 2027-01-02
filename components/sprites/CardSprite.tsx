@@ -20,6 +20,7 @@ import { useClientStore } from '@/hooks/useClientStore';
 import { ATTACK_IMPACT, SHOT_IMPACT } from '../client/animations/timing';
 import { getSigilTag } from '@/lib/rulebook';
 import { RulesetId, rulesets } from '@/lib/defs/prints';
+import type { Temple } from '@/lib/defs/temples';
 
 const horizonalSigils: Sigil[] = [
     'squirrelStrafe',
@@ -108,13 +109,13 @@ export const CardSprite = memo(function CardSprite({
 
     const renderSigil = (shown: ShownSigil, key: number, style?: CSSProperties) => {
         const { sigil, added } = shown;
-        const Icon = added ? SigilStamp : SigilIcon;
+        const icon = { sigil, params: paramsOf(sigil), onActivate };
         return <RulebookSpot key={key} className={classNames(styles.sigil, {
             [styles.backward]: state?.backward && horizonalSigils.includes(sigil),
             [styles.upsideDown]: isOpposing && verticalSigils.includes(sigil),
         })} style={style} tag={getSigilTag(sigil, portrait, print)}>
             <div className={changeClass(shown)}>
-                <Icon sigil={sigil} params={paramsOf(sigil)} onActivate={onActivate} />
+                {added ? <SigilStamp {...icon} temple={print.scrybe} /> : <SigilIcon {...icon} />}
             </div>
         </RulebookSpot>;
     };
@@ -262,10 +263,13 @@ function SigilIcon({ sigil, params, scale, onActivate }: SigilIconProps) {
         : <SigilSprite sigil={sigil} scale={scale} />;
 }
 
-function SigilStamp({ sigil, params, onActivate }: SigilIconProps) {
+interface SigilStampProps extends SigilIconProps {
+    temple?: Temple;
+}
+function SigilStamp({ temple = 'undead', sigil, params, onActivate }: SigilStampProps) {
     const battleTheme = useBattleSheet();
     return <div className={styles.stamp}>
-        <Sprite className={styles.stampFrame} sheet={battleTheme} name="stamp" />
+        <Sprite className={styles.stampFrame} sheet={battleTheme} name={`stamp_${temple}`} />
         <div className={styles.stampGlyph}>
             <SigilIcon sigil={sigil} params={params} scale={0.9} onActivate={onActivate} />
         </div>

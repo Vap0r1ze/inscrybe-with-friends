@@ -35,7 +35,10 @@ export const BattleSprites = (id: BattleTheme): Spritesheet => ({
         hammerActive: [253, 197, 27, 21],
         hammerSelected: [281, 153, 27, 21],
 
-        stamp: [281, 175, 19, 19],
+        stamp_nature: [281, 175, 19, 19],
+        stamp_undead: [301, 175, 19, 19],
+        stamp_techno: [321, 175, 19, 19],
+        stamp_magick: [341, 175, 19, 19],
 
         board: [262, 0, 178, 152],
         boardLeft: [129, 0, 132, 152],

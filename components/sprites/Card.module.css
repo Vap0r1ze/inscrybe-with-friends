@@ -72,7 +72,7 @@
     left: 2em;
 }
 
-/* A sigil the card gained during the game: a postage stamp from the board theme (19 game px) with a mint glyph */
+/* A sigil the card gained during the game: a postage stamp from the board theme for the card's temple (19 game px), with a mint glyph */
 .stamp {
     position: relative;
     display: flex;
