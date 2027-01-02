@@ -27,6 +27,10 @@ const nextConfig = phase => ({
         }];
     },
 
+    async rewrites() {
+        return [{ source: '/manifest.webmanifest', destination: '/api/manifest' }];
+    },
+
     transpilePackages: ['next-auth'],
     webpack: (config, { isServer }) => {
         config.module.rules.push({
