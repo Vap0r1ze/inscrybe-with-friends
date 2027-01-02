@@ -14,6 +14,7 @@ import { Sigil } from '@/lib/defs/sigils';
 import { isWaterborne, positions } from '@/lib/engine/utils';
 import { SigilButton } from '../inputs/SigilButton';
 import { RulebookSpot } from '../ui/RulebookSpot';
+import { useBattleSheet } from '@/hooks/useBattleTheme';
 import { ClientContext } from '@/hooks/useClient';
 import { useClientStore } from '@/hooks/useClientStore';
 import { ATTACK_IMPACT, SHOT_IMPACT } from '../client/animations/timing';
@@ -262,8 +263,9 @@ function SigilIcon({ sigil, params, scale, onActivate }: SigilIconProps) {
 }
 
 function SigilStamp({ sigil, params, onActivate }: SigilIconProps) {
+    const battleTheme = useBattleSheet();
     return <div className={styles.stamp}>
-        <Sprite className={styles.stampFrame} sheet={Spritesheets.cardMarks} name="stamp" />
+        <Sprite className={styles.stampFrame} sheet={battleTheme} name="stamp" />
         <div className={styles.stampGlyph}>
             <SigilIcon sigil={sigil} params={params} scale={0.9} onActivate={onActivate} />
         </div>
