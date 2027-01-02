@@ -61,7 +61,7 @@ export type EffectContext = {
     prints: Ruleset['prints'];
     traitParams: Ruleset['traitParams'];
     initCard(printId: string): Card;
-    /** A fresh card with the same print and sigils, plus whatever its print's traits carry over. */
+    /** A fresh card with the same print, plus whatever its print's traits carry over. */
     copyCard(card: Readonly<Card>): Card;
     getCardState(pos: FieldPos): Readonly<CardState> | null;
     getCardInfo(pos: FieldPos): Readonly<CardInfo> | null;
@@ -134,7 +134,6 @@ class SigilContext implements CardContext {
     }
     copyCard(card: Readonly<Card>) {
         const copy = this.initCard(card.print);
-        copy.state.sigils = [...card.state.sigils];
         for (const trait of this.prints[card.print].traits ?? []) traits[trait].onCopy?.(copy, card, this.event, this.traitParams[trait]);
         return copy;
     }

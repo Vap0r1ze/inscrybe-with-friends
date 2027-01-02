@@ -1,7 +1,7 @@
 import { Action, ActionRes, PlayerMessage, isActionInvalid } from './Actions';
 import { getActionEvents } from './actionEvents';
 import { askPlayer, createAsk } from './asks';
-import { aimStrafe, buryDead, claimHaunts, drownStranded, endLife, isLethalNegated, passOverSubmerged, updateRadiation } from './boardRules';
+import { aimStrafe, buryDead, claimHaunts, drownStranded, endLife, isLethalNegated, passOverSubmerged, silenceFaced, updateRadiation } from './boardRules';
 import { getCardPower, getSigilParams } from './Card';
 import { assignCardUids, followCard } from './cardUids';
 import { DECK_TYPES } from './Deck';
@@ -205,7 +205,7 @@ function processEvent(tick: FightTick, event: Event) {
 
     if (!signals.default) defaultEffects.postSettle[event.type]?.call(tick, event as never);
 
-    const after = getActiveSigils(tick, event, targets, 'after');
+    const after = silenceFaced(getActiveSigils(tick, event, targets, 'after'));
     for (const sigilPos of after?.postSettle ?? NONE) runHook('postSettle', ctx, event, sigilPos);
 
     asks.push(...(after?.requests ?? NONE).map(sigilPos => createAsk(tick, event, sigilPos)));

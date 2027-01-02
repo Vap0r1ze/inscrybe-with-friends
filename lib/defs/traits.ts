@@ -12,7 +12,7 @@ export type TraitParamMap = {
 export type Trait = keyof TraitParamMap;
 
 export interface TraitDef<Params> {
-    /** Runs when an effect copies a card with this trait. `copy` starts with its print's stats and the original's sigils. */
+    /** Runs when an effect copies a card with this trait. `copy` starts as printed. */
     onCopy?(copy: Card, original: Readonly<Card>, event: Readonly<Event>, params: Params): void;
     onSpared?(ctx: CardContext, params: Params): void;
     onSwapped?(ctx: ReaderCardContext, params: Params): void;
@@ -51,11 +51,6 @@ const TRAITS: { [T in Trait]: TraitDef<TraitParamMap[T]> } = {
             if (typeof state.power === 'number') ctx.prependEvent('stats', { pos, power: state.power + (shown ? morePower : -morePower) });
             if (shown) ctx.prependEvent('newSigil', { pos: ['field', pos], sigil });
             else ctx.prependEvent('loseSigil', { pos, sigil });
-        },
-        onCopy(copy, original, event, [morePower]) {
-            if (!original.state.altPortrait) return;
-            copy.state.altPortrait = true;
-            if (typeof copy.state.power === 'number') copy.state.power += morePower;
         },
     },
     changesArms: {

@@ -1108,6 +1108,39 @@ sigil('purist', () => {
         await s.run({ type: 'newSigil', pos: ['field', ['opposing', 0]], sigil: 'airborne' });
         expect(sigilsAt(s, 'opposing', 0)).toEqual([]);
     });
+
+    it.each(['steelMice', 'warren', 'theDaus', 'shieldlock', 'keeper', 'mageHand', 'boundWizard'])('runs before anything %s does when played', async print => {
+        const play = async (lane: number) => {
+            const s = scenario({
+                field: { player: ['coffeeMage', null, 'grizzly'], opposing: [null, null, null, 'moxB'] },
+                hands: { opposing: [print] },
+                decks: { opposing: { main: ['stoat', 'adder'] } },
+                turn: 'opposing',
+            });
+            await s.run({ type: 'play', card: s.fight.hands.opposing[0], pos: ['opposing', lane], fromHand: ['opposing', 0] });
+            return s;
+        };
+        const faced = await play(0);
+        expect(new Set(faced.events.map(event => event.type))).toEqual(new Set(['play', 'loseSigil']));
+        expect(sigilsAt(faced, 'opposing', 0)).toEqual([]);
+        expect(faced.host.waitingFor).toBeFalsy();
+        const free = await play(1);
+        expect(free.events.length).toBeGreaterThan(1);
+    });
+
+    it('runs before a card that reacts to the Purist itself', async () => {
+        const s = scenario({ field: { opposing: ['bullFought'] }, hands: { player: ['coffeeMage'] } });
+        await s.run({ type: 'play', card: s.fight.hands.player[0], pos: ['player', 0], fromHand: ['player', 0] });
+        expect(stats(s, 'opposing', 0)).toEqual([1, 1]);
+        expect(sigilsAt(s, 'opposing', 0)).toEqual([]);
+    });
+
+    it('strips both cards when two Purists meet', async () => {
+        const s = scenario({ field: { opposing: ['coffeeMage'] }, hands: { player: ['coffeeMage'] } });
+        await s.run({ type: 'play', card: s.fight.hands.player[0], pos: ['player', 0], fromHand: ['player', 0] });
+        expect(sigilsAt(s, 'player', 0)).toEqual([]);
+        expect(sigilsAt(s, 'opposing', 0)).toEqual([]);
+    });
 });
 
 sigil('plotArmor', () => {
@@ -1254,14 +1287,15 @@ describe('Child 13', () => {
         expect(sigilsAt(s, 'player', 0)).toEqual(['manyLives', 'sharp']);
     });
 
-    it('stays awake when it is copied', async () => {
+    it('falls asleep when it is copied', async () => {
         const s = scenario({ field: { player: ['child13'] } });
         await s.run({ type: 'newSigil', pos: ['field', ['player', 0]], sigil: 'unkillable' });
         await sacrifice(s);
         await kill(s, 'player', 0);
         const { print, state } = s.fight.hands.player.at(-1)!;
         expect(print).toBe('child13');
-        expect(state).toMatchObject({ altPortrait: true, power: 2, health: 1, sigils: ['manyLives', 'unkillable', 'airborne'] });
+        expect(state.altPortrait).toBeFalsy();
+        expect(state).toMatchObject({ power: 0, health: 1, sigils: ['manyLives'] });
     });
 
     it('is only boosted by Invigorator while asleep', async () => {
@@ -1270,6 +1304,44 @@ describe('Child 13', () => {
         expect(s.powerAt('player', 0)).toBe(1);
         await sacrifice(s);
         expect(s.powerAt('player', 0)).toBe(2);
+    });
+});
+
+describe('cards returning to your hand', () => {
+    const inHand = (s: Scenario) => s.fight.hands.player.map(({ print, state }) => [print, state.power, state.health, state.sigils]);
+
+    it('Ouroboros loses the sigils it gained but keeps its growth', async () => {
+        const s = scenario({ field: { player: ['ouroboros', 'paralatcher'] } });
+        await kill(s, 'player', 1);
+        await pick(s, ['player', 0]);
+        expect(sigilsAt(s, 'player', 0)).toEqual(['unkillable', 'airborne']);
+        await kill(s, 'player', 0);
+        expect(inHand(s)).toEqual([['ouroboros', 2, 1, ['unkillable']]]);
+        await s.run({ type: 'play', card: s.fight.hands.player[0], pos: ['player', 0], fromHand: ['player', 0] });
+        await kill(s, 'player', 0);
+        expect(inHand(s)).toEqual([['ouroboros', 3, 1, ['unkillable']]]);
+    });
+
+    it('Ouroboros does not return once Purist took its Unkillable, even after Coffee Mage is gone', async () => {
+        const s = scenario({ field: { opposing: ['coffeeMage'] }, hands: { player: ['ouroboros'] } });
+        await s.run({ type: 'play', card: s.fight.hands.player[0], pos: ['player', 0], fromHand: ['player', 0] });
+        await kill(s, 'opposing', 0);
+        await kill(s, 'player', 0);
+        expect(inHand(s)).toEqual([]);
+    });
+
+    it('Steel Mice replayed by Double Death leave a plain copy without Fecundity', async () => {
+        const s = scenario({ field: { player: ['steelMice', 'necromancer'] } });
+        await s.run({ type: 'newSigil', pos: ['field', ['player', 0]], sigil: 'airborne' });
+        await kill(s, 'player', 0);
+        expect(inHand(s)).toEqual([['steelMice', 1, 1, []]]);
+    });
+
+    it('a card printed with two Fecundities leaves a copy with none', async () => {
+        const s = anyScenario({ ruleset: 'vanilla', hands: { player: ['fieldMiceFused'] } });
+        await s.run({ type: 'play', card: s.fight.hands.player[0], pos: ['player', 0], fromHand: ['player', 0] });
+        expect(s.fight.hands.player.length).toBeGreaterThan(0);
+        for (const { state } of s.fight.hands.player) expect(state.sigils).not.toContain('drawCopy');
     });
 });
 

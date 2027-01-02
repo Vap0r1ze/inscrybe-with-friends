@@ -1,10 +1,12 @@
 import { rulesets } from '../defs/prints';
+import type { SigilPos } from '../defs/sigils';
 import { type CardPos, type FieldPos, getCardPower } from './Card';
 import { LIFE_LEAD } from './constants';
 import { eventSettlers, type Event } from './Events';
 import { cannotLose, getRadiation } from './field';
 import { FIGHT_SIDES } from './Fight';
 import type { FightTick } from './Tick';
+import type { ActiveSigils } from './Effects';
 import { cardCanPush, isWaterborne, oppositeSide, positions } from './utils';
 
 export function aimStrafe({ fight, queue }: FightTick, event: Event) {
@@ -55,6 +57,14 @@ export function drownStranded({ fight, queue }: FightTick, event: Event) {
     if (queue.some(queued => queued.type === 'perish' && queued.cause === 'drown' && queued.uid === uid)) return;
     const lastLoss = queue.findLastIndex(queued => queued.type === 'loseSigil' && queued.uid === uid);
     queue.splice(lastLoss + 1, 0, { type: 'perish', pos: event.pos, cause: 'drown', uid });
+}
+
+export function silenceFaced(active: ActiveSigils | null) {
+    const purists = active?.postSettle.filter(([, sigil]) => sigil === 'purist');
+    if (!active || !purists?.length) return active;
+    const faced = purists.map(([pos]) => positions.opposing(pos[1]));
+    const canRun = ([[area, pos], sigil]: SigilPos) => sigil !== 'purist' && !(area === 'field' && faced.some(other => positions.isSameField(other, pos)));
+    return { ...active, postSettle: [...purists, ...active.postSettle.filter(canRun)], requests: active.requests.filter(canRun) };
 }
 
 export function updateRadiation({ fight, settled }: FightTick) {

@@ -86,7 +86,7 @@ export const cardSigils = {
         postSettle: {
             play() {
                 const card = this.copyCard(this.card);
-                card.state.sigils = lists.subtract(card.state.sigils, ['drawCopy']);
+                card.state.sigils = card.state.sigils.filter(sigil => sigil !== 'drawCopy');
                 this.createEvent('draw', {
                     side: this.side,
                     card,
