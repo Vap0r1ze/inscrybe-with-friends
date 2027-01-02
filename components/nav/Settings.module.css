@@ -26,6 +26,10 @@
     color: var(--ui);
 }
 
+.problem {
+    margin-top: 4em;
+}
+
 .discordLink {
     composes: clickable from '../../styles/cursors.module.css';
     display: flex;
@@ -59,6 +63,22 @@
 
 /* Phones: no room for it next to the opponent's name in a game, where holding a card opens the rulebook */
 @media (max-width: 600px) {
+    .phoneRow {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4em;
+    }
+
+    .phoneRow .options {
+        margin-top: 0;
+    }
+
+    .phoneRow .option {
+        flex: none;
+        width: 22em;
+    }
+
     .modalButton.wideOnly {
         display: none;
     }

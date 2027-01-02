@@ -1,8 +1,8 @@
 import { isLocalDevelopment } from '@/lib/environment';
 import { FightPacket } from '@/lib/engine/Tick';
 import PusherServer from 'pusher';
-import { publishLocalRealtime } from './local-realtime';
-import { TAB_CHANNEL_PREFIX } from '@/lib/realtimeChannels';
+import { getLocalTargets, publishLocalRealtime } from './local-realtime';
+import { TAB_CHANNEL_PREFIX, viewingPrefix } from '@/lib/realtimeChannels';
 
 const pusherServer = isLocalDevelopment ? null : new PusherServer({
     appId: process.env.PUSHER_APP_ID,
@@ -22,11 +22,18 @@ function publishUser(userId: string, event: string, data: unknown) {
     publishLocalRealtime(`user:${userId}`, event, data);
 }
 
-export async function countConnections() {
-    if (!pusherServer) return 0;
-    const response = await pusherServer.get({ path: '/channels', params: { filter_by_prefix: TAB_CHANNEL_PREFIX } });
+async function listChannels(prefix: string) {
+    if (!pusherServer) return getLocalTargets(`channel:${prefix}`).map(target => target.slice('channel:'.length));
+    const response = await pusherServer.get({ path: '/channels', params: { filter_by_prefix: prefix } });
     const { channels } = await response.json() as { channels: Record<string, unknown> };
-    return Object.keys(channels).length;
+    return Object.keys(channels);
+}
+
+export const countConnections = async () => (await listChannels(TAB_CHANNEL_PREFIX)).length;
+
+export async function getViewedPages(userId: string) {
+    const prefix = viewingPrefix(userId);
+    return (await listChannels(prefix)).map(channel => channel.slice(prefix.length));
 }
 
 export function authorizeChannel(socketId: string, channelName: string) {
@@ -73,12 +80,13 @@ export function triggerSpectatorGameEnd(gameId: string, message: string, forfeit
     } satisfies GameEndMessage);
 }
 
-export function triggerFightPacket(toUser: string, gameId: string, n: number, packet: FightPacket) {
+export function triggerFightPacket(toUser: string, gameId: string, n: number, packet: FightPacket, yourTurn: boolean) {
     return publishUser(toUser, 'game-packet', {
         gameId,
         n,
         packet,
-    } satisfies UserGamePacket);
+        yourTurn,
+    } satisfies PlayerGamePacket);
 }
 
 export function triggerGameEnd(toUser: string, gameId: string, message: string, forfeitedBy?: string) {
@@ -111,6 +119,10 @@ export type NumberedPacket = {
 
 export type UserGamePacket = NumberedPacket & {
     gameId: string;
+};
+
+export type PlayerGamePacket = UserGamePacket & {
+    yourTurn: boolean;
 };
 
 export type GameEndMessage = {

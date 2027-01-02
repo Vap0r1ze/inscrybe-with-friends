@@ -9,6 +9,7 @@ import { assertPlayable, findDeck, findPlayableDeck } from '../decks';
 import { startBotGame } from '../bots';
 import { cancelChallenge } from '../challenges';
 import { createGame, getGameSettings } from '../games';
+import { notifyAccepted, notifyRematch } from '../push';
 import { triggerChallengeAccepted, triggerRematch } from '../pusher';
 import { FightSide } from '@/lib/engine/Fight';
 import { isRulesetId } from '@/lib/defs/prints';
@@ -168,6 +169,7 @@ export const challengesRouter = router({
                         newGameId: gameId,
                     });
                 }
+                notifyAccepted(challenge, gameId, userId, sides.player);
 
                 return { gameId };
             } finally {
@@ -259,6 +261,7 @@ export const challengesRouter = router({
             logger.event('rematch.offered', 'Rematch offered', { userId, challenge: challenge.code, gameId: game.id });
             logger.flush();
             await triggerRematch([userId, them.userId], { gameId: game.id, code: challenge.code, fromId: userId });
+            notifyRematch(game.id, them.userId, userId);
 
             return { code: challenge.code, newGameId: null };
         }),

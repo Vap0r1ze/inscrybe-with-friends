@@ -9,20 +9,46 @@ import { formatDuration } from '@/lib/utils';
 import { CLAIM_AFTER, CLAIM_WARNING } from '@/lib/constants';
 import { useRouter } from 'next/router';
 import { isDeletedPlayer } from '@/lib/deletedPlayers';
-import { subscribeRematches } from '@/lib/pusher';
+import { subscribeOwnGames, subscribeRematches } from '@/lib/pusher';
 import { ReactNode, useEffect, useState } from 'react';
 
 type LiveGame = RouterOutputs['game']['listOwn']['live'][number];
 type EndedGame = RouterOutputs['game']['history']['games'][number];
 type OpenChallenge = RouterOutputs['challenges']['home']['challenges'][number];
 
-// Keeps every list of games current as rematches are offered, cancelled or started
-export function useRematchUpdates() {
+export function useGameUpdates() {
     const utils = trpc.useUtils();
-    useEffect(() => subscribeRematches(() => {
-        utils.game.listOwn.invalidate();
-        utils.challenges.home.invalidate();
-    }), [utils]);
+    useEffect(() => {
+        const refreshOpen = () => {
+            utils.game.listOwn.invalidate();
+            utils.challenges.home.invalidate();
+        };
+        const refreshEnded = () => {
+            utils.game.listOwn.invalidate();
+            utils.game.history.invalidate();
+        };
+        const unsubscribeRematches = subscribeRematches(refreshOpen);
+        const unsubscribeGames = subscribeOwnGames({
+            onMove: ({ gameId, yourTurn }) => utils.game.listOwn.setData(void 0, games => games && {
+                ...games,
+                live: games.live.map(game => game.id !== gameId || game.yourTurn === yourTurn ? game : {
+                    ...game,
+                    yourTurn,
+                    claimAt: game.claimAt == null ? null : Date.now() + CLAIM_AFTER,
+                }),
+            }),
+            onEnd: refreshEnded,
+            onAccepted: refreshOpen,
+            onReconnect: () => {
+                refreshOpen();
+                refreshEnded();
+            },
+        });
+        return () => {
+            unsubscribeRematches();
+            unsubscribeGames();
+        };
+    }, [utils]);
 }
 
 // Rematch and Forfeit (which takes a second tap to confirm), shared by every list of games

@@ -28,10 +28,10 @@ export async function savePacket(gameId: string, packet: FightPacket, start?: Ga
     });
 }
 
-export async function sendPacket(gameId: string, n: number, packet: FightPacket, sides: Record<FightSide, string>) {
+export async function sendPacket(gameId: string, n: number, packet: FightPacket, sides: Record<FightSide, string>, mover: FightSide) {
     // Wait for these, or the next move's packets could overtake them
     const sent = await Promise.allSettled([
-        ...FIGHT_SIDES.map(side => triggerFightPacket(sides[side], gameId, n, translatePacket(packet, side))),
+        ...FIGHT_SIDES.map(side => triggerFightPacket(sides[side], gameId, n, translatePacket(packet, side), side === mover)),
         triggerSpectatorPacket(gameId, n, translatePacket(packet, SPECTATOR_SIDE, true, true)),
     ]);
     for (const result of sent) if (result.status === 'rejected') logger.error(`Couldn't send a move: ${result.reason}`, { gameId });

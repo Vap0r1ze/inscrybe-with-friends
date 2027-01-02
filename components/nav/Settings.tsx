@@ -2,6 +2,8 @@ import styles from './Settings.module.css';
 import { useState } from 'react';
 import Link from 'next/link';
 import { ScreenEffects, VolumeType, useReducedMotion, useScreenEffects, useSettingsStore } from '@/hooks/useSettings';
+import { trpc } from '@/lib/trpc';
+import { PushProblem, usePushNotifications } from '@/hooks/usePushNotifications';
 import { triggerSound } from '@/hooks/useAudio';
 import { useMuffledMusic } from '@/hooks/useMusic';
 import { Sprite } from '../sprites/Sprite';
@@ -38,6 +40,7 @@ export function Settings() {
             <VolumeSetting type="sfx" />
             <ScreenEffectsSetting />
             <AnimationsSetting />
+            <NotificationsSetting />
             <a className={styles.discordLink} href={DISCORD_LINK} target="_blank">
                 <Button className={styles.discordButton} border="--discord-dark"><Text size={12}>Join Discord</Text></Button>
             </a>
@@ -106,19 +109,42 @@ function AnimationsSetting() {
     />;
 }
 
+const pushProblemText: Record<PushProblem, string> = {
+    blocked: 'Your browser is blocking notifications. Allow them for this site, then try again.',
+    install: 'Add Inscrybe to your Home Screen first, then turn this on in the app.',
+    failed: 'That didn\'t work. Try again in a moment.',
+};
+function NotificationsSetting() {
+    const { data: session } = trpc.user.getSession.useQuery(void 0, { refetchOnWindowFocus: false });
+    const push = usePushNotifications(!!session);
+    if (!push) return null;
+
+    return <div className={styles.group}>
+        <OptionsSetting
+            label="Notifications"
+            options={[['off', 'Off'], ['on', 'On']]}
+            value={push.on ? 'on' : 'off'}
+            onPick={picked => push.pick(picked === 'on')}
+            phoneRow
+        />
+        {push.problem && <div className={styles.problem}><Text>{pushProblemText[push.problem]}</Text></div>}
+    </div>;
+}
+
 interface OptionsSettingProps<T extends string> {
     label: string;
     options: [T, string][];
     value: T;
     onPick: (value: T) => void;
+    phoneRow?: boolean;
 }
-function OptionsSetting<T extends string>({ label, options, value, onPick }: OptionsSettingProps<T>) {
+function OptionsSetting<T extends string>({ label, options, value, onPick, phoneRow }: OptionsSettingProps<T>) {
     const pick = (option: T) => {
         onPick(option);
         triggerSound('select');
     };
 
-    return <div className={styles.group}>
+    return <div className={classNames(styles.group, phoneRow && styles.phoneRow)}>
         <Text size={12}>{label}</Text>
         <div className={styles.options}>
             {options.map(([option, optionLabel]) => (

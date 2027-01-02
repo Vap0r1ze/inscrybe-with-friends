@@ -21,6 +21,8 @@ const schema = z.object({
     NEXT_PUBLIC_PUSHER_KEY: str,
     NEXT_PUBLIC_PUSHER_CLUSTER: str,
     CRON_SECRET: str,
+    VAPID_PUBLIC_KEY: str,
+    VAPID_PRIVATE_KEY: str,
     AXIOM_TOKEN: str,
     AXIOM_DATASET: str,
     AXIOM_DOMAIN: str,

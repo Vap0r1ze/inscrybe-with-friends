@@ -6,6 +6,7 @@ import { withGameLock } from './gameLock';
 import { countUpdates, savePacket, sendPacket } from './gamePackets';
 import { GameBot, kv } from './kv';
 import { GameEnding, LogContext, logger } from './logger';
+import { notifyGameOver, notifyTurn } from './push';
 import { NumberedPacket, triggerGameEnd, triggerSpectatorGameEnd } from './pusher';
 import { FightHost, createFightHost, createTick } from '@/lib/engine/Host';
 import { FIGHT_SIDES, FightSide, createFight, getMover } from '@/lib/engine/Fight';
@@ -126,22 +127,25 @@ export async function playMove(gameId: string, sides: Record<FightSide, string>,
         await kv.setHost(gameId, host);
         logMove(gameId, sides[side], side, bot, message);
         logCards(gameId, host, packet, sides, bot);
-        if (getMover(host) !== mover) await kv.setTurnStart(gameId, Date.now());
+        const nextMover = getMover(host);
+        if (nextMover !== mover) await kv.setTurnStart(gameId, Date.now());
 
-        await sendPacket(gameId, n, packet, sides);
-        await endIfWon(gameId, host, sides);
+        await sendPacket(gameId, n, packet, sides, nextMover);
+        const ended = await endIfWon(gameId, host, sides);
+        if (!ended && !bot && nextMover !== mover) notifyTurn(gameId, sides[nextMover], sides[mover]);
         return { n, packet: translatePacket(packet, side) };
     });
 }
 
 async function endIfWon(gameId: string, { fight }: FightHost, sides: Record<FightSide, string>) {
     const aliveSides = FIGHT_SIDES.filter(side => fight.players[side].deaths < fight.opts.lives);
-    if (aliveSides.length !== 1) return;
+    if (aliveSides.length !== 1) return false;
 
     const winner = await prisma.user.findFirst({ where: { id: sides[aliveSides[0]] } });
     if (winner) {
         logger.debug(`User '${winner.name}' won game`, { gameId, userId: winner.id });
-        return await endGame(gameId, winner.id, `${winner.name} won!`, 'played');
+        await endGame(gameId, winner.id, `${winner.name} won!`, 'played');
+        return true;
     }
     logger.error(`Game ended without a winner: ${JSON.stringify({
         fightPlayers: fight.players,
@@ -149,6 +153,7 @@ async function endIfWon(gameId: string, { fight }: FightHost, sides: Record<Figh
         aliveSides,
     })}`, { gameId });
     await endGame(gameId, null, 'The game ended in a draw due to an internal error!', 'broken');
+    return true;
 }
 
 /** When whoever has to move now got the turn. */
@@ -176,6 +181,7 @@ export async function endGame(gameId: string, winnerId: string | null, message: 
         ...game.players.map(player => triggerGameEnd(player.userId, gameId, message, forfeitedBy)),
         triggerSpectatorGameEnd(gameId, message, forfeitedBy),
     ]);
+    if (!game.vsBot) notifyGameOver(gameId, game.players.map(({ userId }) => userId), { winnerId, ending, forfeitedBy });
 }
 
 /** Ends a game as a loss for one of its players. Returns false if it was already over. */

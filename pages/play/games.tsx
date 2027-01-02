@@ -3,7 +3,7 @@ import classNames from 'classnames';
 import { Button } from '@/components/inputs/Button';
 import { Box } from '@/components/ui/Box';
 import { Text } from '@/components/ui/Text';
-import { ChallengeRow, EndedGameRow, LiveGameRow, useGameActions, useRematchUpdates } from '@/components/play/GameRows';
+import { ChallengeRow, EndedGameRow, LiveGameRow, useGameActions, useGameUpdates } from '@/components/play/GameRows';
 import { trpc } from '@/lib/trpc';
 import { ReactNode, useState } from 'react';
 import { useMusic } from '@/hooks/useMusic';
@@ -24,7 +24,7 @@ export default function Games() {
         history.refetch();
     });
 
-    useRematchUpdates();
+    useGameUpdates();
 
     const [tab, setTab] = useState<Tab>('all');
 

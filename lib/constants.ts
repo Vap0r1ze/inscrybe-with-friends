@@ -1,3 +1,5 @@
+export const SITE_URL = 'https://inscrybe.vap.dev';
+
 const DAY = 24 * 60 * 60 * 1000;
 /** How long someone can leave a game on their turn before their opponent can claim the win. */
 export const CLAIM_AFTER = 3 * DAY;

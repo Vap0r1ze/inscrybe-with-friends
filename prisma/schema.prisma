@@ -27,6 +27,8 @@ model User {
     friendOf User[] @relation("Friendship")
     decks    Deck[]
     bot      Bot?
+
+    pushSubscriptions PushSubscription[]
 }
 
 /// Makes a user a bot. It has no Connection, so nobody can sign in as it.
@@ -38,6 +40,18 @@ model Bot {
     ruleset  String
     /// ![PrismaJson.BotSettings]
     settings Json
+}
+
+model PushSubscription {
+    endpoint  String   @id
+    p256dh    String
+    auth      String
+    createdAt DateTime @default(now())
+
+    userId String
+    user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+    @@index([userId])
 }
 
 model Connection {

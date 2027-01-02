@@ -7,7 +7,7 @@ import { Text } from '@/components/ui/Text';
 import { Sprite } from '@/components/sprites/Sprite';
 import { Spritesheets } from '@/lib/spritesheets';
 import { trpc } from '@/lib/trpc';
-import { ChallengeRow, EndedGameRow, LiveGameRow, useGameActions, useRematchUpdates } from '@/components/play/GameRows';
+import { ChallengeRow, EndedGameRow, LiveGameRow, useGameActions, useGameUpdates } from '@/components/play/GameRows';
 import { DeckPicker, DeckProblems } from '@/components/play/DeckPicker';
 import { GameSettingsButton } from '@/components/play/GameSettings';
 import { useRouter } from 'next/router';
@@ -42,7 +42,7 @@ export default function Play() {
     });
 
     const actions = useGameActions(() => games.refetch());
-    useRematchUpdates();
+    useGameUpdates();
 
     const now = Date.now();
     const liveGames = games.data?.live ?? [];

@@ -20,7 +20,7 @@ export default function Privacy() {
             <div className={styles.logo} aria-hidden />
             <h1><Text size={16}>Privacy Policy</Text></h1>
         </Link>
-        <p><Text className={styles.muted}>For Inscrybe, on the web and on Android. Last updated December 26, 2026.</Text></p>
+        <p><Text className={styles.muted}>For Inscrybe, on the web and on Android. Last updated January 2, 2027.</Text></p>
 
         <Section title="What we save">
             <ul>
@@ -28,6 +28,7 @@ export default function Privacy() {
                 <li><Text>From Google when you sign in: only an ID for your account. We don&apos;t ask for your name, email address or picture.</Text></li>
                 <li><Text>The name you pick for yourself.</Text></li>
                 <li><Text>From playing: your decks, your games and every move in them, and when they happened.</Text></li>
+                <li><Text>If you turn on notifications: the address your browser gives us to send them to, for each device.</Text></li>
                 <li><Text>Logs of what happens on the site, like sign-ins, games and errors. They can include your player ID and name, and are kept for 30 days.</Text></li>
             </ul>
             <p><Text>Discord also tells us your email address, to check that it is verified. We don&apos;t save it.</Text></p>
@@ -41,6 +42,7 @@ export default function Privacy() {
             <ul>
                 <li><Text>Other players can see your name, profile picture and games. Anyone with a game&apos;s link can watch it.</Text></li>
                 <li><Text>The companies that run the site for us handle the data it needs: Vercel (hosting), Neon and Upstash (databases), Pusher (live games) and Axiom (logs).</Text></li>
+                <li><Text>Notifications reach your device through your browser&apos;s maker, such as Google, Apple or Mozilla. They are encrypted, so it can&apos;t read them.</Text></li>
             </ul>
         </Section>
 

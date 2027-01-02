@@ -8,10 +8,12 @@ import { logger } from '../logger';
 
 const privateChannels = entries({
     game: 'game@{id}',
+    viewing: 'viewing@{id}@{page}',
 }).map(([name, pattern]) => ({
     name,
     pattern: new RegExp(`^private-${pattern
-        .replace('{id}', '([a-z0-9-]+)')}$`),
+        .replace('{id}', '([a-z0-9-]+)')
+        .replace('{page}', '[A-Za-z0-9-]+')}$`),
 }));
 
 export const pusherRouter = router({
@@ -38,7 +40,10 @@ export const pusherRouter = router({
                         logger.event('game.watched', 'Watching game', { gameId, userId: ctx.session?.user.id });
                         logger.flush();
                     }
+                    break;
                 }
+                case 'viewing':
+                    if (match[1] !== ctx.session?.user.id) throw new TRPCError({ code: 'FORBIDDEN', message: 'This channel isn\'t yours' });
             }
 
             return authorizeChannel(input.socketId, input.channelName);

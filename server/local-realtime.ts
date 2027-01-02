@@ -18,6 +18,8 @@ export function subscribeLocalRealtime(target: string, listener: Listener) {
     };
 }
 
+export const getLocalTargets = (prefix: string) => [...listeners.keys()].filter(target => target.startsWith(prefix));
+
 export function publishLocalRealtime(target: string, event: string, data: unknown) {
     for (const listener of listeners.get(target) ?? []) listener(event, data);
 }

@@ -1,8 +1,8 @@
 import Head from 'next/head';
+import { SITE_URL } from '@/lib/constants';
 import { isPlayPage, pageNames } from '@/lib/routes';
 import type { ChallengePreview } from '@/server/challenge-preview';
 
-const SITE_URL = 'https://inscrybe.vap.dev';
 const TITLE = 'Inscrybe';
 const HOME_TITLE = `${TITLE}: play multiplayer Inscryption`;
 const DESCRIPTION = 'A web fangame for playing Inscryption with friends, or by yourself against bots.';

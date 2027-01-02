@@ -20,6 +20,7 @@ import type { ChallengePreview } from '@/server/challenge-preview';
 import { useReducedMotion } from '@/hooks/useSettings';
 import { useScreenPixel } from '@/hooks/useScreenPixel';
 import { useClickCursor } from '@/hooks/useClickCursor';
+import { usePushViewing } from '@/hooks/usePushNotifications';
 import { useSignIn } from '@/hooks/useSignIn';
 
 // iOS Safari only applies :active on touch when the page listens for touchstart;
@@ -35,6 +36,7 @@ function PlayScreen({ pathname, children }: { pathname: string, children: ReactN
 
     const mustSignIn = !session && !isPending && !isPublicPlayPage(pathname);
     useSignIn(mustSignIn);
+    usePushViewing(session?.user.id);
 
     if (isPending || mustSignIn) return <div></div>;
 

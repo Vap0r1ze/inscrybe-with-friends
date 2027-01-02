@@ -1,8 +1,8 @@
 import PusherClient from 'pusher-js';
 import { trpcProxy } from './trpc';
-import type { ChallengeAcceptedMessage, GameEndMessage, NumberedPacket, RematchMessage, UserGamePacket } from '@/server/pusher';
+import type { ChallengeAcceptedMessage, GameEndMessage, NumberedPacket, PlayerGamePacket, RematchMessage, UserGamePacket } from '@/server/pusher';
 import { isLocalDevelopment } from './environment';
-import { TAB_CHANNEL_PREFIX } from './realtimeChannels';
+import { TAB_CHANNEL_PREFIX, viewingPrefix } from './realtimeChannels';
 
 type EventListener = (data: any) => void;
 type RealtimeChannel = {
@@ -114,6 +114,7 @@ const connect = () => new PusherClient(process.env.NEXT_PUBLIC_PUSHER_KEY, {
     },
 });
 
+const reconnectListeners = new Set<() => void>();
 let client: RealtimeClient | null = null;
 /**
  * Connects the first time it's needed. Pusher only allows so many connections at once, so pages without live
@@ -123,6 +124,11 @@ function getClient() {
     if (!client) {
         client = isLocalDevelopment ? new LocalRealtimeClient() : connect() as unknown as RealtimeClient;
         if (!isLocalDevelopment) client.subscribe(`${TAB_CHANNEL_PREFIX}${crypto.randomUUID()}`);
+        let connectedBefore = false;
+        client.connection.bind('connected', () => {
+            if (connectedBefore) for (const listener of reconnectListeners) listener();
+            connectedBefore = true;
+        });
         window.pusherClient = client;
     }
     return client;
@@ -160,6 +166,31 @@ export function subscribeGameEnd(gameId: string, onEnd: (end: GameEndMessage) =>
 export function subscribeChallengeAccepted(onAccepted: (message: ChallengeAcceptedMessage) => void) {
     getClient().user.bind('challenge-accepted', onAccepted);
     return () => void getClient().user.unbind('challenge-accepted', onAccepted);
+}
+
+export function showViewing(userId: string, page: string) {
+    const channel = `${viewingPrefix(userId)}${page}`;
+    getClient().subscribe(channel);
+    return () => getClient().unsubscribe(channel);
+}
+
+export function subscribeOwnGames(handlers: {
+    onMove: (move: PlayerGamePacket) => void,
+    onEnd: () => void,
+    onAccepted: () => void,
+    onReconnect: () => void,
+}) {
+    const { user } = getClient();
+    user.bind('game-packet', handlers.onMove);
+    user.bind('game-end', handlers.onEnd);
+    user.bind('challenge-accepted', handlers.onAccepted);
+    reconnectListeners.add(handlers.onReconnect);
+    return () => {
+        user.unbind('game-packet', handlers.onMove);
+        user.unbind('game-end', handlers.onEnd);
+        user.unbind('challenge-accepted', handlers.onAccepted);
+        reconnectListeners.delete(handlers.onReconnect);
+    };
 }
 
 /** Rematches offered, cancelled or started in any of this user's games. */
