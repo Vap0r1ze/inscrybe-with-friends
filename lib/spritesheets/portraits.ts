@@ -2,7 +2,7 @@ import { Spritesheet } from '.';
 
 export const PortraitSprites: Spritesheet = {
     path: '/assets/gbc/portraits.png',
-    size: [387, 660],
+    size: [387, 690],
     tiled: {
         tileSize: [41, 28],
         borderWidth: { in: 2, out: 1 },
@@ -178,6 +178,16 @@ export const PortraitSprites: Spritesheet = {
         vampire: [0, 21],
         vengefulSpirit: [1, 21],
         willOTheWisp: [2, 21],
+        confectioner: [3, 21],
+        insectoqueen: [4, 21],
+        mageHand: [5, 21],
+        monk: [6, 21],
+        ninja: [7, 21],
+        paralatcher: [8, 21],
+        running3dPrinter: [0, 22],
+        shadyMerchant: [1, 22],
+        shieldlock: [2, 22],
+        tulpamancer: [3, 22],
 
         // IMF?
         bat: [0, 13],

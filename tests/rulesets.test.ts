@@ -63,9 +63,12 @@ describe('ability buttons', () => {
         activatedDrawSkeleton: [1],
         activatedEnergyToBones: [1, 3],
         activatedSacrificeDraw: [3],
+        activatedReflect: [3],
         activatedSacrificeGems: [],
+        activatedSacrificeHealth: [2],
         activatedStatsUp: [2, 1],
         activatedStatsUpEnergy: [3, 1],
+        activatedTrade: [],
     };
 
     for (const id of RULESET_IDS) it(`${id}: show what each card's sigil does`, () => {

@@ -18,6 +18,9 @@ export const ActivatedSigilSprites: Spritesheet = {
         activatedStatsUp: [2, 1],
         activatedStatsUpEnergy: [3, 1],
         activatedSacrificeGems: [0, 3],
+        activatedTrade: [1, 3],
+        activatedSacrificeHealth: [2, 3],
+        activatedReflect: [3, 3],
 
         // For other costs or amounts than the ones drawn above, see getSigilButtonSprite
         activatedStatsUp_3_1: [4, 1],
