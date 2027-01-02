@@ -190,7 +190,3 @@
 .targets .slot {
     position: relative;
 }
-
-.targets .slot.passThrough {
-    pointer-events: none;
-}
