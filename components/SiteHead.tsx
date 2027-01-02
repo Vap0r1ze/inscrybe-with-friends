@@ -92,8 +92,8 @@ export function SiteHead({ pathname, challenge }: { pathname: string, challenge?
 }
 
 /** Names the current page in the browser tab. */
-export function PageTitle({ name }: { name: string }) {
+export function PageTitle({ name, status }: { name: string, status?: string | false }) {
     return <Head>
-        <title key="title">{`${name} · ${TITLE}`}</title>
+        <title key="title">{status ? `${status} · ${name}` : `${name} · ${TITLE}`}</title>
     </Head>;
 }

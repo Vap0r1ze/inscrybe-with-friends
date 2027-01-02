@@ -1,4 +1,5 @@
 import styles from './[gameId].module.css';
+import { useDocumentVisibility } from '@mantine/hooks';
 import { useRouter } from 'next/router';
 import { trpc } from '@/lib/trpc';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -74,7 +75,7 @@ function GameView({ gameId }: { gameId: string }) {
     const result = message && <ResultPanel gameId={gameId} message={message} players={data.players} side={data.side} onBack={onBack} />;
 
     const names = (['player', 'opposing'] as const).map(side => data.players.find(p => p.side === side)?.name ?? '?');
-    const title = <PageTitle name={names.join(' vs ')} />;
+    const title = <GameTitle gameId={gameId} name={names.join(' vs ')} showTurn={!!data.side && !data.vsBot && !over} />;
 
     if (!data.fight) return <div className={styles.center}>{title}{result}</div>;
     if (!clientReady) return <div className={styles.center}><Text size={12}>Client missing</Text></div>;
@@ -90,6 +91,15 @@ function GameView({ gameId }: { gameId: string }) {
                 : <div className={styles.blocker} />)}
         </div>
     </div>;
+}
+
+function GameTitle({ gameId, name, showTurn }: { gameId: string; name: string; showTurn: boolean }) {
+    const hidden = useDocumentVisibility() === 'hidden';
+    const yourTurn = useClientStore(state => {
+        const client = state.clients[gameId];
+        return !!client && getMover(client) === 'player';
+    });
+    return <PageTitle name={name} status={showTurn && hidden && yourTurn && 'Your turn'} />;
 }
 
 function useResultDelay(gameId: string, endMessage: string | null, forfeitedSide: FightSide | null): boolean {
