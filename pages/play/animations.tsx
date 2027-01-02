@@ -12,7 +12,7 @@ import { Event, eventSettlers } from '@/lib/engine/Events';
 import { Fight, FightSide } from '@/lib/engine/Fight';
 import { clone } from '@/lib/utils';
 import { Reel, ScenarioDef, reelFromScenario } from '@/components/sandbox/reels';
-import { ANIMATED_EVENTS, findExample } from '@/components/sandbox/examples';
+import { EXAMPLES, findExample } from '@/components/sandbox/examples';
 
 const ID = 'sandbox';
 const SPEEDS = [0.1, 0.25, 0.5, 1, 2];
@@ -114,7 +114,7 @@ export default function AnimationSandbox() {
         setSearching(true);
         setSkip(nextSkip);
         try {
-            const found = await findExample(type as Event['type'], nextSkip);
+            const found = await findExample(type, nextSkip);
             if (found) openReel(found);
             else setError(`No random game in the first 150 produced ${type}.`);
         } finally {
@@ -126,7 +126,7 @@ export default function AnimationSandbox() {
     useEffect(() => {
         const params = new URLSearchParams(window.location.search);
         const type = params.get('event');
-        const start = type && (ANIMATED_EVENTS as string[]).includes(type) ? type : query;
+        const start = type && EXAMPLES.includes(type) ? type : query;
         setQuery(start);
         find(start, Number(params.get('skip')) || 0);
     }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -211,7 +211,7 @@ export default function AnimationSandbox() {
     const speed = SPEEDS[speedIdx];
     const toggle = (key: keyof Toggles) => setToggles(t => ({ ...t, [key]: !t[key] }));
 
-    const queryOptions: [string, string][] = ANIMATED_EVENTS.map(type => [type, type]);
+    const queryOptions: [string, string][] = EXAMPLES.map(name => [name, name.replace(':', ': ')]);
 
     return <div className={styles.page}>
         <div className={styles.header}>

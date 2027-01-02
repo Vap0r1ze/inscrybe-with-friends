@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { reelFromScenario } from '@/components/sandbox/reels';
-import { ANIMATED_EVENTS, findExample } from '@/components/sandbox/examples';
+import { EXAMPLES, findExample, isExampleOf } from '@/components/sandbox/examples';
 
 describe('animation sandbox', () => {
-    it('finds a random-game example of every animated event', async () => {
-        for (const type of ANIMATED_EVENTS) {
-            const reel = await findExample(type);
-            expect(reel?.events.some(e => e.type === type), type).toBe(true);
+    it('finds a random-game example of every entry', async () => {
+        for (const name of EXAMPLES) {
+            const reel = await findExample(name);
+            expect(reel?.events.some(e => isExampleOf(name, e)), name).toBe(true);
         }
     });
 
