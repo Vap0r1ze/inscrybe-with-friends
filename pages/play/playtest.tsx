@@ -63,7 +63,9 @@ function PlayTestPage() {
 
     const decks = useMemo(() => {
         if (!ruleset) return [];
-        return entries(deckStore).map(([id, { cards, name }]) => ({ id, name, deck: cards }));
+        return entries(deckStore)
+            .filter(([, deck]) => deck.ruleset === ruleset)
+            .map(([id, { cards, name }]) => ({ id, name, deck: cards }));
     }, [deckStore, ruleset]);
 
     const noDecks = !decks.length;
