@@ -67,7 +67,7 @@ function getUsefulMoves({ fight }: FightHost, side: FightSide): PlayerMessage[] 
     const drawn = new Set<string>();
     return getLegalMoves(fight, side).filter(move => {
         if (move.type === 'action') return move.action.type !== 'play' || fight.mustPlay[side] != null || isFirst[move.action.card];
-        if (move.res.type === 'pick') return true;
+        if (move.res.type === 'pick' || move.res.type === 'relocate') return true;
         const given = move.res.type === 'trade' ? hand[move.res.card].print : '';
         const print = `${given}:${deck[move.res.idx]}`;
         if (drawn.has(print)) return false;

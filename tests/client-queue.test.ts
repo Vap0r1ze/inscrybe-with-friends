@@ -8,7 +8,7 @@ import { scenario, ScenarioOpts } from './harness';
 vi.mock('@/hooks/useAudio', () => ({ triggerEventSound: vi.fn(), triggerActionSound: vi.fn(), triggerSound: vi.fn() }));
 vi.mock('@/hooks/useGameStore', () => ({ useGameStore: { getState: () => ({}) } }));
 
-const { useClientStore } = await import('@/hooks/useClientStore');
+const { getNextAsker, useClientStore } = await import('@/hooks/useClientStore');
 const { eventPresentation, nextBatch } = await import('@/hooks/eventPresentation');
 const { useSettingsStore } = await import('@/hooks/useSettings');
 
@@ -242,6 +242,20 @@ describe('pauses between moves', () => {
         expect(client().settled).toHaveLength(2);
         await vi.runAllTimersAsync();
         expect(client().settled).toHaveLength(2);
+    });
+});
+
+describe('the next prompt', () => {
+    const ask = (side: 'player' | 'opposing'): Event => ({ type: 'request', side, req: { type: 'pick', overlay: 'target', targets: [] }, by: { sigil: 'hopper', pos: ['field', ['player', 0]] } });
+    const other: Event = { type: 'bones', side: 'player', amount: 1 };
+
+    it('is found behind other events, and in moves still waiting', () => {
+        expect(getNextAsker({ queue: [other, ask('player')], upcoming: [] })?.sigil).toBe('hopper');
+        expect(getNextAsker({ queue: [other], upcoming: [{ events: [ask('player')], pause: 0, skipOnYourTurn: false }] })?.sigil).toBe('hopper');
+    });
+
+    it('leaves out the opponent\'s, and is nothing when none is coming', () => {
+        expect(getNextAsker({ queue: [ask('opposing'), other], upcoming: [] })).toBeNull();
     });
 });
 

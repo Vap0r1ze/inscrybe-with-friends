@@ -73,6 +73,9 @@ export function getLegalMoves<Side extends FightSide>(fight: Fight<Side>, side: 
             case 'pick': return req.targets.map((_, idx) => ({ type: 'response', res: { type: 'pick', idx } }));
             case 'chooseDraw': return req.choices.map(idx => ({ type: 'response', res: { type: 'chooseDraw', idx } }));
             case 'trade': return req.hand.flatMap(card => req.choices.map(idx => ({ type: 'response', res: { type: 'trade', card, idx } })));
+            case 'relocate': return req.cards.flatMap(([side, lane], card) => req.spaces.flatMap(([toSide, toLane], space): PlayerMessage[] => (
+                side === toSide && lane !== toLane ? [{ type: 'response', res: { type: 'relocate', move: [card, space] } }] : []
+            )));
             default: return [];
         }
     }

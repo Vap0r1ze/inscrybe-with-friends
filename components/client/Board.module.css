@@ -186,3 +186,11 @@
         z-index: -10;
     }
 }
+
+.targets .slot {
+    position: relative;
+}
+
+.targets .slot.passThrough {
+    pointer-events: none;
+}

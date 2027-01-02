@@ -107,6 +107,10 @@ export const zActionRes = z.union([
         card: z.number(),
         idx: z.number(),
     }),
+    z.object({
+        type: z.literal('relocate'),
+        move: z.tuple([z.number(), z.number()]),
+    }),
 ]) satisfies z.ZodType<ActionRes>;
 
 export const zPlayerMessage = z.union([z.object({

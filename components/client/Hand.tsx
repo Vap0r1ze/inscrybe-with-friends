@@ -25,7 +25,7 @@ import { Piles } from './ui/Piles';
 import { PlayerPlates } from './ui/PlayerPlates';
 import { useWatching } from './WatchContext';
 import { EyeChip } from './ui/EyeChip';
-import { PickPrompt, useAsker } from './ui/PickPrompt';
+import { PickPrompt, usePrompt } from './ui/PickPrompt';
 import { TradeSheet } from './ui/TradeSheet';
 
 const HAND_PADDING = 20;
@@ -78,7 +78,7 @@ export const Hand = memo(function Hand({ ended = false, notice }: HandProps) {
         if (!choiceDeck || !choiceIdxs?.length) return null;
         return choiceIdxs.map(idx => ({ print: choiceDeck[idx] }));
     }, [choiceDeck, choiceIdxs]);
-    const asker = useAsker();
+    const asker = usePrompt();
     const trade = useFight(fight => !watching && fight.waitingFor?.side === 'player' && fight.waitingFor.req.type === 'trade' ? fight.waitingFor.req : null);
     const [given, setGiven] = useState<{ trade: ActionReq<'trade'>, card: number } | null>(null);
     const giving = given && given.trade === trade ? given.card : null;

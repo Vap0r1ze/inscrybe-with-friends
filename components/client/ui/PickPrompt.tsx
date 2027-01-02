@@ -1,8 +1,12 @@
 import styles from './PickPrompt.module.css';
 import { SigilSprite } from '@/components/sprites/SigilSprite';
 import { Text } from '@/components/ui/Text';
-import { useFight } from '@/hooks/useClient';
+import { useEffect, useRef } from 'react';
+import { useClient, useFight } from '@/hooks/useClient';
+import { getNextAsker } from '@/hooks/useClientStore';
+import { useRelocate } from '@/hooks/useRelocate';
 import { useViewOnly } from '@/hooks/useViewOnly';
+import { rulesets } from '@/lib/defs/prints';
 import { sigilInfos } from '@/lib/defs/sigils';
 import { Asker } from '@/lib/engine/Actions';
 
@@ -14,6 +18,18 @@ export function useAsker(): Asker | null {
     });
 }
 
+export function usePrompt(): Asker | null {
+    const viewOnly = useViewOnly();
+    const asker = useAsker();
+    const next = useClient(true, client => viewOnly ? null : getNextAsker(client));
+    const wasUp = useRef(false);
+    const prompt = asker ?? (wasUp.current ? next : null);
+    useEffect(() => {
+        wasUp.current = !!prompt;
+    }, [prompt]);
+    return prompt;
+}
+
 export interface PickPromptProps {
     asker: Asker;
     text?: string;
@@ -22,7 +38,13 @@ export interface PickPromptProps {
 export function PickPrompt({ asker: { sigil, count }, text, tall }: PickPromptProps) {
     const { name, prompt } = sigilInfos[sigil];
     const nth = count && `${count[0]} of ${count[1]}`;
-    const message = text ?? prompt ?? 'Choose a space';
+    const { req, card } = useRelocate();
+    const moving = useFight(fight => {
+        if (!req || card == null) return null;
+        const [side, lane] = req.cards[card];
+        return rulesets[fight.opts.ruleset].prints[fight.field[side][lane]?.print ?? '']?.name ?? null;
+    });
+    const message = text ?? (moving ? `Choose a space for ${moving}` : prompt ?? 'Choose a space');
     const icon = <div className={styles.icon}><SigilSprite sigil={sigil} /></div>;
 
     if (tall) return <div className={`${styles.prompt} ${styles.tall}`} role="status">

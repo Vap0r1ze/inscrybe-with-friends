@@ -26,7 +26,7 @@ type EventMap = {
     triggerAttack: { pos: FieldPos };
     attack: { from: FieldPos; to: FieldPos; direct?: boolean; damage?: number; hitsSubmerged?: boolean; retaliation?: boolean; onCue?: boolean };
     shoot: { from: FieldPos; to: FieldPos; damage: number; posthumous?: boolean };
-    play: InHand & { pos: FieldPos; card: Card; fromHand?: HandPos; transient?: boolean };
+    play: InHand & { pos: FieldPos; card: Card; fromHand?: HandPos; transient?: boolean; unmoved?: number[] };
     mustPlay: InHand & { side: FightSide; card: number };
     transform: { pos: FieldPos; card: Card; };
     move: { from: FieldPos; to: FieldPos; turnAround?: boolean, failed?: boolean; swap?: boolean; uid?: number; strafe?: boolean; leaves?: Card };

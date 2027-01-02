@@ -29,12 +29,14 @@ type ResponseMap = {
     pick: { idx: number; };
     chooseDraw: { idx: number; };
     trade: { card: number; idx: number; };
+    relocate: { move: [card: number, space: number]; };
 };
 
 type RequestMap = {
     pick: { targets: FieldPos[]; overlay: 'target'; };
     chooseDraw: { deck: DeckType; choices: number[]; };
     trade: { hand: number[]; choices: number[]; };
+    relocate: { cards: FieldPos[]; spaces: FieldPos[]; };
 };
 
 export interface Asker {
@@ -52,8 +54,10 @@ export function hideReq(req: ActionReq): ActionReq {
 }
 
 export function flipReq(req: ActionReq): ActionReq {
-    if (req.type !== 'pick') return req;
-    return { ...req, targets: req.targets.map(([side, lane]) => [oppositeSide(side), lane]) };
+    const flip = ([side, lane]: FieldPos): FieldPos => [oppositeSide(side), lane];
+    if (req.type === 'pick') return { ...req, targets: req.targets.map(flip) };
+    if (req.type === 'relocate') return { ...req, cards: req.cards.map(flip), spaces: req.spaces.map(flip) };
+    return req;
 }
 
 const DRAW_ACTIONS: Action['type'][] = ['draw'];

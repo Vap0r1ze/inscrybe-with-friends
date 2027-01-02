@@ -2,7 +2,7 @@ import { Spritesheet } from '.';
 
 export const PickOverlaySprites: Spritesheet = {
     path: '/assets/gbc/pick_overlays.png',
-    size: [451, 119],
+    size: [586, 119],
     tiled: {
         tileSize: [44, 58],
         borderWidth: { in: 1, out: 1 },
@@ -28,5 +28,11 @@ export const PickOverlaySprites: Spritesheet = {
         activatedSacrificeHealthHover: [8, 1],
         hopper: [9, 0],
         hopperHover: [9, 1],
+        pinch: [10, 0],
+        pinchHover: [10, 1],
+        pinchSwap: [11, 0],
+        pinchSwapHover: [11, 1],
+        pinchChoose: [12, 0],
+        pinchChooseHover: [12, 1],
     },
 };

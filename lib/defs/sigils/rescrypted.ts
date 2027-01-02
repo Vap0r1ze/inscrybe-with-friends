@@ -507,17 +507,28 @@ export const rescryptedSigils = {
     pinch: defineSigil({
         name: 'Pinch',
         description: 'When this card is played, move all cards on the field to the same space on the opposing side of the field.',
+        prompt: 'Choose a card to move',
         runAs: 'played',
-        postSettle: {
-            play(event) {
-                if (event.transient) return;
-                const { field } = this.tick.fight;
-                for (let lane = 0; lane < this.tick.fight.opts.lanes; lane++) {
-                    const side = FIGHT_SIDES.find(side => field[side][lane]);
-                    if (!side) continue;
-                    const from: FieldPos = [side, lane];
-                    this.createEvent('move', { from, to: positions.opposing(from), swap: true, uid: field[side][lane]!.uid });
-                }
+        requests: {
+            play: {
+                callFor(event) {
+                    if (event.transient) return null;
+                    const spaces = FIGHT_SIDES.flatMap(side => this.tick.fight.field[side].flatMap((card, lane): FieldPos[] => isRooted(card) ? [] : [[side, lane]]));
+                    const cards = spaces.filter(pos => {
+                        const card = this.getCard(pos);
+                        return card && (!event.unmoved || event.unmoved.includes(card.uid!)) && spaces.some(([side, lane]) => side === pos[0] && lane !== pos[1]);
+                    });
+                    return cards.length ? [event.pos[0], { type: 'relocate', cards, spaces }] : null;
+                },
+                onResponse(event, res, req) {
+                    const { move } = res as ActionRes<'relocate'>;
+                    const { cards, spaces } = req as ActionReq<'relocate'>;
+                    const [from, to] = [cards[move[0]], spaces[move[1]]];
+                    if (!from || !to || from[0] !== to[0] || from[1] === to[1]) throw FightError.create(ErrorType.InvalidAction, 'You cannot move that card there');
+                    const unmoved = cards.filter(pos => pos !== from).map(pos => this.getCard(pos)!.uid!);
+                    this.createEvent('move', { from, to, swap: true, uid: this.getCard(from)!.uid });
+                    this.createEvent('ask', { pos: this.pos, uid: this.card.uid, print: this.card.print, sigil: 'pinch', event: { ...event, unmoved } });
+                },
             },
         },
     }),

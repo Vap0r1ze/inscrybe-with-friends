@@ -23,6 +23,7 @@ import { Projectiles } from './animations/Projectiles';
 import { HiddenHand } from './ui/HiddenHand';
 import { HauntedSpace } from './ui/HauntedSpace';
 import { PickOverlay } from './ui/PickOverlay';
+import { RelocateOverlay } from './ui/RelocateOverlay';
 import { useAsker } from './ui/PickPrompt';
 import { SacOverlay } from './ui/SacOverlay';
 import { useElementSize, useMediaQuery } from '@mantine/hooks';
@@ -49,7 +50,7 @@ export const Board = memo(function Board() {
         return sigils?.length ? <HauntedSpace sigils={sigils} /> : null;
     };
     const askerOutline = (side: FightSide) => {
-        if (asker?.pos[0] !== 'field' || asker.pos[1][0] !== side) return null;
+        if (asker?.sigil === 'pinch' || asker?.pos[0] !== 'field' || asker.pos[1][0] !== side) return null;
         return <div className={styles.asker} style={{ left: `${44 * asker.pos[1][1]}em` }} />;
     };
     const fieldPos = useMemo(() => {
@@ -112,6 +113,7 @@ export const Board = memo(function Board() {
             </div>
             {needsSac && <SacOverlay cards={field.player} canSac={laneCanSac} sacs={sacs} isTouch={isTouch} onToggle={toggleSac} />}
             <PickOverlay side="player" />
+            <RelocateOverlay side="player" />
             {askerOutline('player')}
         </div>
         <div data-z-plane className={styles.boardRow}>
@@ -145,6 +147,7 @@ export const Board = memo(function Board() {
                 ))}
             </div>
             <PickOverlay side="opposing" />
+            <RelocateOverlay side="opposing" />
             {askerOutline('opposing')}
         </div>
         {!handOnTop && opposingHand}

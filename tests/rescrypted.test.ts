@@ -1027,21 +1027,64 @@ describe('several activated sigils', () => {
 });
 
 sigil('pinch', () => {
-    it('moves every card to the opposing space, trading places when two oppose each other', async () => {
-        const s = scenario({ field: { player: ['moxG', 'stoat'], opposing: [null, 'wolf', 'grizzly'] }, hands: { player: ['mageHand'] } });
-        await s.act('player', { type: 'play', card: 0, lane: 3 });
-        expect(lanes(s, 'player')).toEqual([null, 'wolf', 'grizzly', null]);
-        expect(lanes(s, 'opposing')).toEqual(['moxG', 'stoat', null, 'mageHand']);
+    type Relocate = { cards: [FightSide, number][], spaces: [FightSide, number][] };
+    const req = (s: Scenario) => s.fight.waitingFor!.req as unknown as Relocate;
+    const index = (list: [FightSide, number][], side: FightSide, lane: number) => list.findIndex(pos => pos[0] === side && pos[1] === lane);
+    const move = (s: Scenario, side: FightSide, from: number, to: number, toSide = side) => (
+        s.respond('player', { type: 'relocate', move: [index(req(s).cards, side, from), index(req(s).spaces, toSide, to)] })
+    );
+    const play = async () => {
+        const s = scenario({ field: { player: ['moxG'], opposing: ['stoat', 'wolf', null, 'grizzly'] }, hands: { player: ['mageHand'] } });
+        return s;
+    };
+    const begin = (s: Scenario) => s.act('player', { type: 'play', card: 0, lane: 3 });
+
+    it('moves each card once in any order, and a card that was swapped away can still move', async () => {
+        const s = await play();
+        await begin(s);
+        expect(req(s).cards).toHaveLength(5);
+        await move(s, 'opposing', 3, 0);
+        expect(lanes(s, 'opposing')).toEqual(['grizzly', 'wolf', null, 'stoat']);
+        expect(index(req(s).cards, 'opposing', 0)).toBe(-1);
+        await move(s, 'player', 3, 0);
+        expect(lanes(s, 'player')).toEqual(['mageHand', null, null, 'moxG']);
+        await move(s, 'opposing', 3, 2);
+        await move(s, 'player', 3, 1);
+        await move(s, 'opposing', 1, 3);
+        expect(lanes(s, 'opposing')).toEqual(['grizzly', null, 'stoat', 'wolf']);
+        expect(lanes(s, 'player')).toEqual(['mageHand', 'moxG', null, null]);
+        expect(s.fight.waitingFor).toBeNull();
         expect(checkInvariants(s.host)).toEqual([]);
     });
 
-    it('leaves a Rooted card and the one it opposes where they are', async () => {
-        const s = scenario({ field: { player: ['moxG', 'stoat'], opposing: [null, 'wolf'] }, hands: { player: ['mageHand'] } });
+    it('refuses to cross over or move a Rooted card', async () => {
+        const s = await play();
         s.addSigils('opposing', 1, 'rooted');
-        await s.act('player', { type: 'play', card: 0, lane: 3 });
-        expect(s.printAt('player', 1)).toBe('stoat');
-        expect(s.printAt('opposing', 1)).toBe('wolf');
-        expect(s.printAt('opposing', 0)).toBe('moxG');
+        await begin(s);
+        expect(index(req(s).cards, 'opposing', 1)).toBe(-1);
+        expect(index(req(s).spaces, 'opposing', 1)).toBe(-1);
+        await expect(move(s, 'opposing', 0, 1, 'player')).rejects.toThrow('cannot move');
+    });
+
+    it('skips a card with nowhere to go', async () => {
+        const s = scenario({ field: { player: ['moxG'], opposing: ['stoat', 'wolf', 'wolf', 'wolf'] }, hands: { player: ['mageHand'] } });
+        s.addSigils('player', 0, 'rooted');
+        for (const lane of [1, 2, 3]) s.addSigils('opposing', lane, 'rooted');
+        await begin(s);
+        expect(req(s).cards).toEqual([['player', 3]]);
+        await move(s, 'player', 3, 1);
+        expect(s.fight.waitingFor).toBeNull();
+    });
+
+    it('cancels the moves left when Mage Hand dies', async () => {
+        const s = await play();
+        s.addSigils('opposing', 1, 'sentry');
+        await begin(s);
+        s.at('player', 3)!.state.health = 1;
+        await move(s, 'player', 3, 1);
+        expect(lanes(s, 'player')).toEqual(['moxG', null, null, null]);
+        expect(s.fight.waitingFor).toBeNull();
+        expect(checkInvariants(s.host)).toEqual([]);
     });
 });
 
